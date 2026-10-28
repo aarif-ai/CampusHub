@@ -11,3 +11,4 @@ gunicorn>=22.0
 psycopg2-binary>=2.9
 pytest>=8.0
 psycopg[binary]
+resend==2.50.0
