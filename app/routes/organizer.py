@@ -1,6 +1,7 @@
 """Organizer / core team area."""
 import csv
 import io
+from datetime import datetime
 
 from flask import (
     Blueprint, Response, abort, current_app, flash, redirect, render_template,
@@ -12,9 +13,11 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import (
-    Club, Event, EventDocument, LogisticsTask, Registration, User, VolunteerApplication,
+    AttendanceVisit, Club, Event, EventDocument, LogisticsTask, Registration, User,
+    VolunteerApplication,
 )
 from app.services import accounts, analytics, audit, verification, volunteering
+from app.services import attendance as attendance_service
 from app.services import certificates as cert_service
 from app.services import event_changes
 from app.services import documents as doc_service
@@ -28,7 +31,7 @@ from app.utils import is_safe_redirect, now
 
 bp = Blueprint("organizer", __name__, url_prefix="/organizer")
 
-TABS = ("overview", "schedule", "registrations", "documents", "logistics",
+TABS = ("overview", "schedule", "registrations", "attendance", "documents", "logistics",
         "volunteers", "certificates", "announcements")
 
 
@@ -278,6 +281,9 @@ def event_manage(event_id):
         can_edit=event_service.can_edit(event, current_user),
         can_request_change=event_service.can_request_change(event, current_user),
         can_adjust_schedule=session_service.can_adjust_live(event, current_user),
+        attendance=(attendance_service.attendance_summary(event)
+                    if tab in ("attendance", "certificates") else None),
+        format_duration=attendance_service.format_duration,
         clashes=(event_service.clashes_for(event)
                  if event.status in C.VENUE_BOOKING_STATUSES or event.status == C.DRAFT else []),
         departments=C.DEPARTMENT_OPTIONS, now_local=now(),
@@ -500,11 +506,59 @@ def certificates_issue(event_id):
     event = _own_event(event_id)
     try:
         created = cert_service.issue_certificates(event, current_user)
-        flash(f"{created} new certificate(s) issued." if created
-              else "Every attendee already has a certificate.", "success" if created else "info")
+        below = attendance_service.attendance_summary(event)["counts"][C.ATT_BELOW]
+        note = (f" {below} student{'s' if below != 1 else ''} below "
+                f"{event.min_attendance_percent}% did not qualify." if below else "")
+        flash((f"{created} new certificate(s) issued." if created
+               else "Every eligible attendee already has a certificate.") + note,
+              "success" if created else "info")
     except ServiceError as exc:
         flash(exc.message, "danger")
     return _back_to(event, "certificates")
+
+
+@bp.route("/visits/<int:visit_id>/exit", methods=["POST"])
+@role_required(C.ORGANIZER)
+def visit_exit(visit_id):
+    """Enter an exit time the scanner never recorded."""
+    visit = db.get_or_404(AttendanceVisit, visit_id)
+    event = _own_event(visit.attendance.event_id)
+    raw = (request.form.get("exit_at") or "").strip()
+    try:
+        exit_at = datetime.strptime(raw, "%Y-%m-%dT%H:%M") if raw else None
+    except ValueError:
+        exit_at = None
+    try:
+        attendance_service.set_missing_exit(visit, current_user, exit_at,
+                                            request.form.get("reason", ""))
+        flash(f"Exit time saved for {visit.attendance.student.name}.", "success")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return _back_to(event, "attendance")
+
+
+@bp.route("/events/<int:event_id>/attendance.csv")
+@role_required(C.ORGANIZER)
+def attendance_export(event_id):
+    event = _own_event(event_id)
+    summary = attendance_service.attendance_summary(event)
+    fmt = attendance_service.format_duration
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["Student", "Registration ID", "Department", "Visits", "First entry",
+                     "Last exit", "Time inside", "Percent of event", "Status"])
+    for row in summary["rows"]:
+        writer.writerow([
+            row["student"].name, row["registration"].reg_code, row["student"].department or "",
+            len(row["visits"]),
+            row["first_entry"].strftime("%Y-%m-%d %H:%M") if row["first_entry"] else "",
+            row["last_exit"].strftime("%Y-%m-%d %H:%M") if row["last_exit"] else "",
+            fmt(row["seconds"]) if row["seconds"] is not None else "",
+            row["percent"] if row["percent"] is not None else "",
+            C.ATTENDANCE_STATE_LABELS[row["state"]],
+        ])
+    return Response(buffer.getvalue(), mimetype="text/csv", headers={
+        "Content-Disposition": f"attachment; filename=attendance-event-{event.id}.csv"})
 
 
 @bp.route("/events/<int:event_id>/announcements", methods=["POST"])

@@ -69,7 +69,13 @@ There is exactly one Organizer account, created and managed by the Faculty Mento
 **Logistics account** shows its status and lets you change the username and email, set a new password, generate a temporary password, and activate or deactivate it. The Logistics team cannot verify students or touch any credentials.
 
 ### Complete an event and issue certificates
-After a published event has started, open it and choose **Mark completed**. Certificates can be issued only after that, and only to verified students whose attendance was recorded. You can also assign approved volunteers to roles.
+After a published event has started, open it and choose **Mark completed** (every session must be done or skipped). Then:
+1. Open the **Attendance** tab. Each student's entries, exits, **time inside** and **percentage of the event** are listed. Time only counts between the event's start and end, and breaks are not counted.
+2. Students who never scanned out are listed as **Exit missing**. Enter when they left and a short reason; it is saved in the audit log and marked *Entered later*.
+3. Open **Certificates** and press **Issue certificates to eligible attendees**. Only verified students who spent at least the event's **attendance needed** (75% by default, set in the event form) receive one. The message tells you how many did not qualify.
+4. **Export CSV** on the Attendance tab downloads the full attendance record.
+
+You can also assign approved volunteers to roles.
 
 ### Create an event
 1. **Create event** → fill in title, description, category, club (optional), venue, date, start and end time, capacity, registration deadline, optional cover image.
@@ -130,15 +136,18 @@ If another submitted, approved or published event is booked at the same venue at
 ### Tick off sessions on the event day
 Open the event: **Session progress** lists the schedule. From the day of the event (published events only), press **Start** when a session begins, **Done** when it ends, or **Skip** if it is cancelled. **Undo** puts a session back if you pressed the wrong button. CollegeHub records the actual start and end times, so the organizer and Faculty see planned versus actual, and sessions starting late or running over are flagged.
 
-### Scan QR codes at the entrance
+### Scan QR codes at the door (entry and exit)
 1. Open the event and press **Open QR scanner** (only published events).
-2. Press **Start scanning** and allow camera access. Hold the student's QR code in view.
-3. The result box shows:
-   - **Green, Checked in**: welcome the student.
-   - **Amber, Already checked in**: someone already used this code. Do not admit twice.
-   - **Amber, Wrong event**: the student registered for a different event.
-   - **Red, Invalid QR code**: not a CollegeHub code. Ask for the Registration ID and use **Manual entry**.
-4. **Manual entry** accepts the Registration ID if the camera or QR is not usable.
+2. Choose **Entry** for people coming in or **Exit** for people leaving. Scan **every** exit, including short breaks: certificates depend on the time each student spends inside.
+3. Press **Start scanning** and allow camera access. Hold the student's QR code in view.
+4. The result box shows the **student's photo** (or initials). Check it matches the person in front of you, then:
+   - **Green, Checked in** / **Welcome back**: let them in.
+   - **Blue, Checked out**: shows their time inside so far.
+   - **Amber, Already inside**: they were scanned in and never out. If they are leaving, switch to Exit.
+   - **Amber, Not inside**: an exit scan for someone who is not in. If they are coming in, switch to Entry.
+   - **Amber, Just checked in**: an exit scan within 2 minutes of entering, usually an accidental double scan. Nothing was recorded.
+   - **Amber, Wrong event** or **Red, Invalid QR code**: as before; use **Manual entry** with the Registration ID if needed.
+5. **Inside now** at the top shows how many people are in the venue.
 
 > The camera needs a secure page (HTTPS) or `localhost`. If the camera will not open, use manual entry.
 

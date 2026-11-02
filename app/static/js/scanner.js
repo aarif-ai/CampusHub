@@ -1,6 +1,7 @@
-/* QR attendance scanner for the Logistics Team.
-   The browser only reads the QR text and sends it to the server. Every
-   decision (valid / duplicate / wrong event) is made by the backend. */
+/* Door scanner for the Logistics Team (entry and exit).
+   The browser only reads the QR text and the chosen mode and sends them to
+   the server. Every decision (valid / already inside / wrong event ...) is
+   made by the backend. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-scanner]');
@@ -17,6 +18,14 @@
   var recent = document.getElementById('recent-scans');
   var attendedEl = document.getElementById('count-attended');
   var registeredEl = document.getElementById('count-registered');
+  var insideEl = document.getElementById('count-inside');
+  var manualSubmit = document.getElementById('manual-submit');
+  var modeInputs = document.querySelectorAll('input[name="scan-mode"]');
+
+  function mode() {
+    var checked = document.querySelector('input[name="scan-mode"]:checked');
+    return checked ? checked.value : 'entry';
+  }
 
   var scanner = null;
   var busy = false;
@@ -25,7 +34,10 @@
 
   var VIEW = {
     success:     { icon: 'bi-check-circle-fill',  title: 'Checked in' },
-    duplicate:   { icon: 'bi-exclamation-triangle-fill', title: 'Already checked in' },
+    success_exit:{ icon: 'bi-box-arrow-right',    title: 'Checked out' },
+    duplicate:   { icon: 'bi-exclamation-triangle-fill', title: 'Already inside' },
+    not_inside:  { icon: 'bi-exclamation-triangle-fill', title: 'Not inside' },
+    too_soon:    { icon: 'bi-hourglass-split',    title: 'Just checked in' },
     wrong_event: { icon: 'bi-signpost-split-fill', title: 'Wrong event' },
     cancelled:   { icon: 'bi-x-octagon-fill',      title: 'Registration cancelled' },
     not_open:    { icon: 'bi-lock-fill',           title: 'Event not open' },
@@ -35,14 +47,29 @@
     idle:        { icon: 'bi-qr-code-scan',        title: 'Ready to scan' }
   };
 
-  function show(state, message) {
-    var view = VIEW[state] || VIEW.error;
-    resultBox.className = 'ch-result state-' + state;
+  function show(state, message, data) {
+    var exit = state === 'success' && data && data.direction === 'exit';
+    var view = (exit ? VIEW.success_exit : VIEW[state]) || VIEW.error;
+    resultBox.className = 'ch-result state-' + state + (exit ? ' dir-exit' : '');
     resultBox.setAttribute('role', state === 'success' ? 'status' : 'alert');
     resultBox.innerHTML = '';
-    var icon = document.createElement('i');
-    icon.className = 'bi ' + view.icon;
-    icon.setAttribute('aria-hidden', 'true');
+    var icon;
+    if (data && data.photo_url) {
+      /* Photo so the volunteer can confirm the person matches the ticket. */
+      icon = document.createElement('img');
+      icon.className = 'ch-result-photo';
+      icon.src = data.photo_url;
+      icon.alt = 'Photo of ' + (data.student_name || 'the student');
+    } else if (data && data.student_initials) {
+      icon = document.createElement('span');
+      icon.className = 'ch-result-initials';
+      icon.textContent = data.student_initials;
+      icon.setAttribute('aria-hidden', 'true');
+    } else {
+      icon = document.createElement('i');
+      icon.className = 'bi ' + view.icon;
+      icon.setAttribute('aria-hidden', 'true');
+    }
     var body = document.createElement('div');
     var h = document.createElement('h3');
     h.textContent = view.title;
@@ -69,8 +96,9 @@
     left.appendChild(name);
     left.appendChild(code);
     var time = document.createElement('span');
-    time.className = 'ch-badge ch-badge-success';
-    time.textContent = data.scanned_at;
+    var exit = data.direction === 'exit';
+    time.className = 'ch-badge ' + (exit ? 'ch-badge-info' : 'ch-badge-success');
+    time.textContent = (exit ? 'Out ' : 'In ') + data.scanned_at;
     li.appendChild(left);
     li.appendChild(time);
     recent.insertBefore(li, recent.firstChild);
@@ -87,11 +115,11 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CH.csrfToken() },
       credentials: 'same-origin',
-      body: JSON.stringify({ event_id: eventId, value: value })
+      body: JSON.stringify({ event_id: eventId, value: value, mode: mode() })
     })
       .then(function (response) { return response.json(); })
       .then(function (data) {
-        show(data.status, data.message);
+        show(data.status, data.message, data);
         if (data.status === 'success') {
           addRecent(data);
           if (navigator.vibrate) navigator.vibrate(120);
@@ -101,6 +129,7 @@
         if (typeof data.attended === 'number') {
           attendedEl.textContent = data.attended;
           registeredEl.textContent = data.registered;
+          if (insideEl && typeof data.inside === 'number') insideEl.textContent = data.inside;
         }
       })
       .catch(function () {
@@ -152,6 +181,15 @@
     if (!scanner) return;
     scanner.stop().then(function () { setRunning(false); }).catch(function () { setRunning(false); });
   }
+
+  modeInputs.forEach(function (input) {
+    input.addEventListener('change', function () {
+      lastValue = '';                         /* allow the same code in the new mode */
+      if (manualSubmit) manualSubmit.textContent = mode() === 'exit' ? 'Check out' : 'Check in';
+      show('idle', mode() === 'exit' ? 'Exit mode: scan students as they leave.'
+                                      : 'Entry mode: scan students as they come in.');
+    });
+  });
 
   startBtn.addEventListener('click', start);
   stopBtn.addEventListener('click', stop);

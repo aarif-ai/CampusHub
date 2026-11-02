@@ -6,7 +6,7 @@ import pytest
 from app import constants as C
 from app import create_app
 from app.extensions import db
-from app.models import Event, StudentProfile, User
+from app.models import Attendance, AttendanceVisit, Event, StudentProfile, User
 from app.services.achievements import seed_achievements
 from app.utils import now
 
@@ -74,6 +74,27 @@ def make_event(organizer, status=C.DRAFT, days_ahead=7, capacity=50, **overrides
     db.session.add(event)
     db.session.commit()
     return event
+
+
+def attend(registration, *stays):
+    """Record door attendance directly. ``stays`` are (minutes after the event
+    start in, minutes after start out or None) pairs; default: the whole event."""
+    event = registration.event
+    start = event.start_datetime
+    if not stays:
+        stays = ((0, int((event.end_datetime - start).total_seconds() // 60)),)
+    attendance = registration.attendance
+    if attendance is None:
+        attendance = Attendance(registration_id=registration.id, event_id=event.id,
+                                student_id=registration.student_id,
+                                scanned_at=start + timedelta(minutes=stays[0][0]))
+        db.session.add(attendance)
+    for minutes_in, minutes_out in stays:
+        db.session.add(AttendanceVisit(
+            attendance=attendance, entry_at=start + timedelta(minutes=minutes_in),
+            exit_at=start + timedelta(minutes=minutes_out) if minutes_out is not None else None))
+    db.session.commit()
+    return attendance
 
 
 def login(client, user):

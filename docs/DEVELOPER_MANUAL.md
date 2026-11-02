@@ -65,7 +65,7 @@ List them all: `flask --app wsgi routes`.
 | `event_changes.py` | change requests for approved/published events: submit, withdraw, Faculty approve (re-validates, applies changed fields in place, notifies students and Logistics) or reject |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |
-| `attendance.py` | `record_attendance`, the single place a scan becomes attendance |
+| `attendance.py` | `record_attendance(raw, event_id, scanner, mode)`: the single place an entry or exit scan becomes attendance; `student_attendance` / `attendance_summary`: time inside per student (visits clipped to the event window, summed), percentage and state; `set_missing_exit` for exits entered later (audited) |
 | `logistics.py` | default checklist, task updates, readiness summary |
 | `documents.py` | validate/store PDFs and cover images, path-traversal guard |
 | `certificates.py` | issue certificates, render PDF |
@@ -76,9 +76,13 @@ List them all: `flask --app wsgi routes`.
 
 1. Registration creates `reg_code` (`CH-<year>-<event>-<5 random chars>`).
 2. `student.qr_image` renders a PNG of `qr.make_token(reg_code)`: `"CH1." + itsdangerous.sign(reg_code)` with the app `SECRET_KEY`. A forged or edited code fails the signature.
-3. The scanner page (`static/js/scanner.js`) decodes the QR with `html5-qrcode` and `POST`s `{event_id, value}` to `/logistics/scan`.
-4. `attendance.record_attendance` checks in order: event exists and is published → token genuine (or typed registration ID) → registration exists → belongs to this event → confirmed → student exists → no attendance yet. It returns a status (`success`, `duplicate`, `wrong_event`, `cancelled`, `not_open`, `invalid`) and the route maps it to an HTTP code (200/409/422/400).
-5. `Attendance.registration_id` is `UNIQUE`; if two scans race, the database rejects the second and the service reports `duplicate`.
+3. The scanner page (`static/js/scanner.js`) decodes the QR with `html5-qrcode` and `POST`s `{event_id, value, mode}` (`entry` or `exit`) to `/logistics/scan`.
+4. `attendance.record_attendance` checks in order: event exists and is published → token genuine (or typed registration ID) → registration exists → belongs to this event → confirmed → student exists. Then:
+   - **entry**: refused as `duplicate` if a visit is open; otherwise opens a visit (and creates the `Attendance` row on the first entry).
+   - **exit**: `not_inside` if no visit is open; `too_soon` if the visit opened less than `MIN_VISIT_MINUTES` ago (accidental double scan); otherwise closes the visit.
+   The route maps statuses to HTTP codes (200/409/422/400) and adds `inside`, `attended`, `registered` counts and the student's `photo_url`.
+5. `Attendance.registration_id` is `UNIQUE` and `attendance_visits` has a partial unique index allowing one open visit per attendance; if two scans race, the database rejects the second and the service reports `duplicate`.
+6. Time inside = sum over visits of `min(exit, event end) − max(entry, event start)` (never negative). Eligibility compares in integers (`seconds × 100 ≥ threshold × event seconds`) so 75.0% is never lost to rounding. An open visit after the event is `exit_missing`; the organizer closes it with `set_missing_exit` (reason required, audited, `exit_method = "corrected"`).
 
 The browser never decides anything. Rotating `SECRET_KEY` invalidates all issued QR codes.
 
@@ -101,7 +105,7 @@ Organizer uploads → `documents.save_document`: extension must be `pdf`, size �
 
 ## 11. Certificate workflow
 
-`certificates.issue_certificates` (owner organizer or faculty, published event only) creates one `Certificate` per attendee that has none. `certificate_pdf` draws a landscape A4 PDF with ReportLab (name, event, date, certificate ID, signer role, QR to `/verify/<code>`). Students download only their own; `/verify/<code>` is public.
+`certificates.issue_certificates` (owner organizer or faculty, completed event only) refuses while any exit is missing, then creates one `Certificate` per **eligible** verified attendee (time inside ≥ `event.min_attendance_percent`, or a legacy check-in made before exit scans existed) that has none. `certificate_pdf` draws a landscape A4 PDF with ReportLab (name, event, date, certificate ID, signer role, QR to `/verify/<code>`). Students download only their own; `/verify/<code>` is public.
 
 ## 12. Templates and static files
 

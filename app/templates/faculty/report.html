@@ -40,15 +40,8 @@
   </div>
   <div class="col-lg-7">
     <div class="ch-card">
-      <div class="ch-card-head"><h2>Participants</h2></div>
-      {% if registrations %}
-      <div class="ch-table-wrap"><table class="ch-table">
-        <thead><tr><th>Student</th><th>Department</th><th>Status</th></tr></thead>
-        <tbody>{% for r in registrations %}
-          <tr><td>{{ r.student.name }}<span class="ch-sub ch-code">{{ r.reg_code }}</span></td><td>{{ r.student.department }}</td>
-            <td>{% if not r.is_confirmed %}{{ badge('Cancelled','danger') }}{% elif r.attendance %}{{ badge('Attended ' ~ (r.attendance.scanned_at|fmt_time),'success','bi-check2') }}{% else %}{{ badge('Registered','info') }}{% endif %}</td></tr>
-        {% endfor %}</tbody></table></div>
-      {% else %}{{ empty_state('bi-people', 'No participants yet') }}{% endif %}
+      <div class="ch-card-head"><h2>Participants and time inside</h2>{{ badge(attendance.eligible ~ ' eligible (' ~ attendance.threshold ~ '%+)', 'gold') }}</div>
+      {% include 'partials/_attendance_table.html' %}
     </div>
   </div>
 </div>

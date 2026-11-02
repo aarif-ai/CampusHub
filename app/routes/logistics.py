@@ -8,7 +8,8 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import (
-    Attendance, Event, EventSession, LogisticsTask, VolunteerApplication, VolunteerOpportunity,
+    Attendance, AttendanceVisit, Event, EventSession, LogisticsTask, VolunteerApplication,
+    VolunteerOpportunity,
 )
 from app.services import attendance as attendance_service
 from app.services import logistics as logistics_service
@@ -21,6 +22,8 @@ bp = Blueprint("logistics", __name__, url_prefix="/logistics")
 _STATUS_CODES = {
     attendance_service.SUCCESS: 200,
     attendance_service.DUPLICATE: 409,
+    attendance_service.NOT_INSIDE: 409,
+    attendance_service.TOO_SOON: 409,
     attendance_service.WRONG_EVENT: 422,
     attendance_service.CANCELLED: 422,
     attendance_service.NOT_OPEN: 422,
@@ -113,8 +116,8 @@ def task_update(task_id):
 @role_required(C.LOGISTICS)
 def scanner(event_id):
     event = _workable_event(event_id)
-    recent = Attendance.query.filter_by(event_id=event.id) \
-        .order_by(Attendance.scanned_at.desc()).limit(8).all()
+    recent = (AttendanceVisit.query.join(Attendance).filter(Attendance.event_id == event.id)
+              .order_by(AttendanceVisit.id.desc()).limit(8).all())
     return render_template("logistics/scanner.html", event=event, recent=recent)
 
 
@@ -128,9 +131,11 @@ def scan():
     except (TypeError, ValueError):
         return jsonify(status="invalid", ok=False, message="No event selected."), 400
     result = attendance_service.record_attendance(
-        str(payload.get("value", "")), event_id, current_user)
+        str(payload.get("value", "")), event_id, current_user,
+        str(payload.get("mode", C.SCAN_ENTRY)))
     event = db.session.get(Event, event_id)
     if event is not None:
         result["attended"] = event.attended_count
         result["registered"] = event.registered_count
+        result["inside"] = event.inside_count
     return jsonify(result), _STATUS_CODES.get(result["status"], 400)

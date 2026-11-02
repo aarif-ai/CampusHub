@@ -266,6 +266,8 @@ class Event(db.Model):
     __table_args__ = (
         db.Index("ix_events_status_date", "status", "event_date"),
         CheckConstraint(_in_list("status", C.EVENT_STATUSES), name="ck_events_status"),
+        CheckConstraint("min_attendance_percent BETWEEN 1 AND 100",
+                        name="ck_events_min_attendance_percent"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -290,6 +292,10 @@ class Event(db.Model):
     rules = db.Column(db.Text)
     contact_info = db.Column(db.String(200))
     completed_at = db.Column(db.DateTime)
+    # Share of the event's duration a student must spend inside to get a certificate.
+    min_attendance_percent = db.Column(
+        db.Integer, nullable=False, default=C.DEFAULT_MIN_ATTENDANCE_PERCENT,
+        server_default=str(C.DEFAULT_MIN_ATTENDANCE_PERCENT))
 
     organizer_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     club_id = db.Column(db.Integer, db.ForeignKey("clubs.id"))
@@ -393,7 +399,15 @@ class Event(db.Model):
 
     @property
     def attended_count(self) -> int:
+        """Students who checked in at least once."""
         return Attendance.query.filter_by(event_id=self.id).count()
+
+    @property
+    def inside_count(self) -> int:
+        """Students inside right now (an entry scan without an exit yet)."""
+        return (AttendanceVisit.query.join(Attendance)
+                .filter(Attendance.event_id == self.id, AttendanceVisit.exit_at.is_(None))
+                .count())
 
     @property
     def seats_left(self) -> int:
@@ -650,6 +664,49 @@ class Attendance(db.Model):
     event = db.relationship("Event", back_populates="attendances")
     student = db.relationship("User", foreign_keys=[student_id])
     scanned_by = db.relationship("User", foreign_keys=[scanned_by_id])
+    visits = db.relationship(
+        "AttendanceVisit", back_populates="attendance", cascade="all, delete-orphan",
+        order_by="AttendanceVisit.entry_at",
+    )
+
+    @property
+    def open_visit(self):
+        return next((v for v in self.visits if v.exit_at is None), None)
+
+
+class AttendanceVisit(db.Model):
+    """One stay inside the venue: an entry scan and (later) its exit scan.
+
+    ``Attendance`` marks that a student came at all (first check-in); visits
+    record every entry and exit so the time spent inside can be added up.
+    """
+    __tablename__ = "attendance_visits"
+    __table_args__ = (
+        CheckConstraint("exit_at IS NULL OR exit_at >= entry_at", name="ck_visits_exit_after_entry"),
+        # A student can be inside only once at a time (database-enforced).
+        Index("uq_visits_one_open", "attendance_id", unique=True,
+              sqlite_where=text("exit_at IS NULL"), postgresql_where=text("exit_at IS NULL")),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    attendance_id = db.Column(
+        db.Integer, db.ForeignKey("attendances.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    entry_at = db.Column(db.DateTime, nullable=False, default=now)
+    exit_at = db.Column(db.DateTime)
+    entry_method = db.Column(db.String(20), nullable=False, default="qr")
+    exit_method = db.Column(db.String(20))   # qr / manual (typed ID) / corrected (entered later)
+    entry_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    exit_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    exit_reason = db.Column(db.Text)          # required when an exit is entered later
+
+    attendance = db.relationship("Attendance", back_populates="visits")
+    entry_by = db.relationship("User", foreign_keys=[entry_by_id])
+    exit_by = db.relationship("User", foreign_keys=[exit_by_id])
+
+    @property
+    def is_corrected(self) -> bool:
+        return self.exit_method == "corrected"
 
 
 class LogisticsTask(db.Model):

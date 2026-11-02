@@ -62,6 +62,7 @@ AUDIT_ACTIONS = {
     "event.change_withdrawn": "Event change withdrawn",
     "event.schedule_changed": "Event schedule adjusted",
     "session.status_changed": "Session status updated",
+    "attendance.exit_entered": "Missing exit time entered",
 }
 
 # --- Event lifecycle ---------------------------------------------------
@@ -112,6 +113,7 @@ EVENT_FIELD_LABELS = {
     "end_time": "End time",
     "capacity": "Capacity",
     "registration_deadline": "Registration deadline",
+    "min_attendance_percent": "Attendance needed for certificate",
 }
 # Changes registered students and the Logistics Team must hear about.
 EVENT_LOGISTICS_FIELDS = ("venue", "event_date", "start_time", "end_time", "capacity", "sessions")
@@ -137,6 +139,33 @@ SESSION_TRANSITIONS = {
     SESSION_SKIPPED: (SESSION_UPCOMING,),
 }
 MAX_SESSIONS = 30
+
+# --- Door attendance (entry / exit scans) -------------------------------------
+SCAN_ENTRY = "entry"
+SCAN_EXIT = "exit"
+SCAN_MODES = (SCAN_ENTRY, SCAN_EXIT)
+DEFAULT_MIN_ATTENDANCE_PERCENT = 75
+# An exit scan this soon after the entry is treated as an accidental re-scan.
+MIN_VISIT_MINUTES = 2
+# Per-student attendance state, as shown to the organizer and Faculty.
+ATT_ABSENT = "absent"              # registered, never checked in
+ATT_INSIDE = "inside"              # checked in, event still running
+ATT_EXIT_MISSING = "exit_missing"  # still "inside" after the event ended
+ATT_ELIGIBLE = "eligible"          # enough time inside for a certificate
+ATT_BELOW = "below"                # attended, but under the threshold
+ATT_LEGACY = "legacy"              # checked in before exit scans existed
+ATTENDANCE_STATE_LABELS = {
+    ATT_ABSENT: "Did not attend",
+    ATT_INSIDE: "Inside now",
+    ATT_EXIT_MISSING: "Exit missing",
+    ATT_ELIGIBLE: "Eligible",
+    ATT_BELOW: "Below threshold",
+    ATT_LEGACY: "Checked in (no exit record)",
+}
+ATTENDANCE_STATE_TONES = {
+    ATT_ABSENT: "neutral", ATT_INSIDE: "info", ATT_EXIT_MISSING: "warning",
+    ATT_ELIGIBLE: "success", ATT_BELOW: "danger", ATT_LEGACY: "success",
+}
 DEFAULT_SESSION_TITLE = "Main programme"
 # Minutes past the planned start before a session counts as starting late.
 SESSION_LATE_GRACE_MINUTES = 5

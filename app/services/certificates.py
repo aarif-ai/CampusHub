@@ -32,11 +32,14 @@ def generate_cert_code() -> str:
 
 
 def issue_certificates(event: Event, issuer) -> int:
-    """Issue a certificate to every attendee who does not have one yet.
+    """Issue a certificate to every eligible attendee who does not have one yet.
 
-    The event must be completed, and only verified students whose attendance
-    was recorded are eligible. Returns the number of new certificates.
+    The event must be completed and every exit time must be known. Eligible
+    means a verified student who spent at least ``event.min_attendance_percent``
+    of the event inside (or who checked in before exit scans existed).
+    Returns the number of new certificates.
     """
+    from app.services.attendance import attendance_summary
     is_owner = issuer.role == C.ORGANIZER and event.organizer_id == issuer.id
     if not (is_owner or issuer.role == C.FACULTY):
         raise ServiceError("You cannot issue certificates for this event.", "forbidden")
@@ -48,8 +51,17 @@ def issue_certificates(event: Event, issuer) -> int:
     if not attendees:
         raise ServiceError("No attendance has been recorded yet.", "no_attendance")
 
+    summary = attendance_summary(event)
+    missing = summary["counts"][C.ATT_EXIT_MISSING]
+    if missing:
+        raise ServiceError(f"{missing} student{'s have' if missing != 1 else ' has'} no exit time. "
+                           "Enter the missing exits on the Attendance tab first, so everyone's "
+                           "time is complete.", "exit_missing")
+    eligible_ids = {row["attendance"].id for row in summary["rows"]
+                    if row["state"] in (C.ATT_ELIGIBLE, C.ATT_LEGACY)}
+
     created = 0
-    attendees = [a for a in attendees if a.student.is_verified]
+    attendees = [a for a in attendees if a.id in eligible_ids and a.student.is_verified]
     for attendance in attendees:
         exists = Certificate.query.filter_by(
             student_id=attendance.student_id, event_id=event.id

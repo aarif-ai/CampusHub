@@ -10,7 +10,7 @@ from app.services import qr, volunteering
 from app.services.attendance import NOT_OPEN, record_attendance
 from app.services.errors import ServiceError
 from app.services.registration import register_student
-from tests.conftest import login, make_event
+from tests.conftest import attend, login, make_event
 
 
 def test_event_statuses_match_the_spec():
@@ -56,7 +56,7 @@ def test_complete_route_and_permissions(client, users):
 
 def _attended(users, event):
     reg = register_student(users["student"], event)
-    record_attendance(qr.make_token(reg.reg_code), event.id, users["logistics"])
+    attend(reg)  # in for the whole event (an entry alone no longer qualifies)
 
 
 def test_certificates_need_a_completed_event(app, users):
