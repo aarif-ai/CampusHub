@@ -114,11 +114,21 @@ def test_approval_creates_logistics_checklist(app, users):
     assert event.readiness_percent == 0
 
 
-def test_submitted_events_are_not_editable(app, users):
+def test_submitted_events_are_editable_while_under_review(app, users):
+    # Faculty review the latest version, so the organizer may still fix it.
     event = make_event(users["organizer"], C.SUBMITTED)
-    assert not svc.can_edit(event, users["organizer"])
-    with pytest.raises(ServiceError):
-        svc.update_event(event, users["organizer"], {"title": "Changed title here"})
+    assert svc.can_edit(event, users["organizer"])
+    svc.update_event(event, users["organizer"], {"title": "Changed title here"})
+    assert event.title == "Changed title here" and event.status == C.SUBMITTED
+
+
+def test_live_events_need_a_change_request(app, users):
+    for status in (C.APPROVED, C.PUBLISHED):
+        event = make_event(users["organizer"], status)
+        assert not svc.can_edit(event, users["organizer"])
+        assert svc.can_request_change(event, users["organizer"])
+        with pytest.raises(ServiceError):
+            svc.update_event(event, users["organizer"], {"title": "Changed title here"})
 
 
 def test_faculty_review_flow_over_http(client, users):

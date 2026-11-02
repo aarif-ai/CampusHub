@@ -4,6 +4,10 @@
 {% block content %}
 <nav class="small mb-3"><a class="ch-link" href="{{ url_for('faculty.proposals') }}"><i class="bi bi-arrow-left"></i> Proposals</a></nav>
 {% call page_header(event.title, 'Proposal review') %}{{ status_badge(event.status) }}{% endcall %}
+{% if clashes %}
+<div class="alert alert-warning ch-alert" role="alert"><i class="bi bi-exclamation-triangle me-2"></i><strong>Venue clash.</strong>
+  {% for other in clashes %}'{{ other.title }}' ({{ other.status_label|lower }}) is also booked at {{ other.venue }} on {{ other.event_date|fmt_date }}, {{ other.start_time|fmt_time }}&ndash;{{ other.end_time|fmt_time }}.{{ ' ' if not loop.last }}{% endfor %}</div>
+{% endif %}
 <div class="row g-4">
   <div class="col-lg-8">
     <div class="ch-card ch-card-body mb-4">

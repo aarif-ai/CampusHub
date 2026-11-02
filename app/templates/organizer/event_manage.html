@@ -6,7 +6,8 @@
 {% call page_header(event.title, event.event_date|fmt_date ~ ' · ' ~ event.venue) %}
   {{ status_badge(event.status) }}
   <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.event_detail', event_id=event.id) }}">{{ 'Public page' if event.status == 'published' else 'Preview' }}</a>
-  {% if can_edit %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+  {% if can_edit %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+  {% elif can_request_change %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil-square me-1"></i>{{ 'Edit pending changes' if event.pending_change_request else 'Request changes' }}</a>{% endif %}
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
@@ -18,6 +19,23 @@
 
 {# ===== OVERVIEW ===== #}
 {% if tab == 'overview' %}
+{% if clashes %}
+<div class="alert alert-warning ch-alert" role="alert"><i class="bi bi-exclamation-triangle me-2"></i><strong>Venue clash.</strong>
+  {% for other in clashes %}'{{ other.title }}' ({{ other.status_label|lower }}) is also at {{ other.venue }}, {{ other.start_time|fmt_time }}&ndash;{{ other.end_time|fmt_time }}.{{ ' ' if not loop.last }}{% endfor %}
+  Consider another venue or time.</div>
+{% endif %}
+{% set pending_change = event.pending_change_request %}
+{% if pending_change %}
+<div class="ch-card mb-4">
+  <div class="ch-card-head"><h2><i class="bi bi-hourglass-split me-1"></i>Changes awaiting faculty approval</h2>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}">Edit</a>
+      {{ post_button(url_for('organizer.change_request_withdraw', event_id=event.id), 'Withdraw', 'outline-danger', confirm='Withdraw these changes? The event stays as it is.') }}
+    </div></div>
+  <div class="ch-card-body pb-0"><p class="small ch-muted">Sent {{ pending_change.created_at|fmt_datetime }}. Students see the current details until Faculty approve.{% if pending_change.note %} <strong>Your note:</strong> {{ pending_change.note }}{% endif %}</p></div>
+  {% with change = pending_change %}{% include 'partials/_change_diff.html' %}{% endwith %}
+</div>
+{% endif %}
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3">{{ stat_card('Registered', stats.registered ~ ' / ' ~ event.capacity, 'bi-ticket-perforated', hint=stats.fill_rate ~ '% full') }}</div>
   <div class="col-6 col-lg-3">{{ stat_card('Attended', stats.attended, 'bi-qr-code-scan', hint=stats.attendance_rate ~ '% of registered', tone='good') }}</div>
@@ -62,6 +80,17 @@
     </div>
   </div>
 </div>
+{% set history = event.change_requests|rejectattr('status', 'equalto', 'pending')|list %}
+{% if history %}
+<div class="ch-card mt-4">
+  <div class="ch-card-head"><h2>Change history</h2></div>
+  <ul class="ch-list">{% for c in history %}
+    <li class="ch-row"><div><strong class="small">{{ c.changed_labels|join(', ') or 'No field changes' }}</strong>
+      <span class="ch-sub">Requested {{ c.created_at|fmt_datetime }}{% if c.reviewed_by %} &middot; {{ c.status_label|lower }} by {{ c.reviewed_by.name }}, {{ c.reviewed_at|fmt_datetime }}{% endif %}{% if c.faculty_remarks %} &middot; &ldquo;{{ c.faculty_remarks }}&rdquo;{% endif %}</span></div>
+      {{ badge(c.status_label, {'approved':'success','rejected':'danger'}.get(c.status, 'neutral')) }}</li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
 
 {# ===== REGISTRATIONS ===== #}
 {% elif tab == 'registrations' %}

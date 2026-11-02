@@ -22,6 +22,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `audit_logs` | Who did what to whom, when and why | actor, target, action, reason, timestamp; written for verification decisions and staff account changes |
 | `clubs` | Communities that host events | `name` unique |
 | `events` | The event and its lifecycle `status` | index on (`status`, `event_date`); status validated |
+| `event_change_requests` | Organizer edits to approved/published events, waiting for Faculty | `status` pending / approved / rejected / withdrawn (CHECK); **partial unique index: at most one pending request per event**; `proposed` (JSON form values) and `changes` (JSON before/after) |
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
 | `attendances` | A recorded check-in | **`registration_id` unique**, so a second check-in is impossible at database level |

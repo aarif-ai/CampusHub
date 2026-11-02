@@ -33,7 +33,8 @@ ALLOWED_TRANSITIONS = {
     C.COMPLETED: {C.PUBLISHED},
 }
 
-EDITABLE_STATUSES = {C.DRAFT, C.REJECTED}
+# Submitted proposals stay editable: Faculty simply review the latest version.
+EDITABLE_STATUSES = set(C.DIRECT_EDIT_STATUSES)
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +151,7 @@ def create_event(organizer, data: dict) -> Event:
 
 
 def can_edit(event: Event, actor) -> bool:
+    """May ``actor`` change ``event`` directly (without a change request)?"""
     return (
         actor.role == C.ORGANIZER
         and event.organizer_id == actor.id
@@ -157,15 +159,93 @@ def can_edit(event: Event, actor) -> bool:
     )
 
 
+def can_request_change(event: Event, actor) -> bool:
+    """May ``actor`` propose a Faculty-approved change to a live event?"""
+    return (
+        actor.role == C.ORGANIZER
+        and event.organizer_id == actor.id
+        and event.status in C.CHANGE_REQUEST_EVENT_STATUSES
+    )
+
+
 def update_event(event: Event, actor, data: dict) -> Event:
     if not can_edit(event, actor):
         raise ServiceError(
-            "Only draft or rejected events can be edited by their organizer.", "forbidden"
+            "Only draft, submitted or rejected events can be edited directly. "
+            "Approved and published events need a change request.", "forbidden"
         )
     for key, value in data.items():
         setattr(event, key, value)
+    if event.status == C.SUBMITTED:
+        from app.models import User  # local import avoids a cycle at import time
+        for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
+            notify(faculty, f"Proposal updated by the organizer: '{event.title}'",
+                   f"/faculty/events/{event.id}/review")
     db.session.commit()
     return event
+
+
+def event_form_values(event: Event) -> dict:
+    """The event as the strings the edit form submits (one per editable field)."""
+    return {
+        "title": event.title, "description": event.description,
+        "category": event.category, "venue": event.venue,
+        "event_date": event.event_date.strftime("%Y-%m-%d"),
+        "start_time": event.start_time.strftime("%H:%M"),
+        "end_time": event.end_time.strftime("%H:%M"),
+        "capacity": str(event.capacity),
+        "registration_deadline": event.registration_deadline.strftime("%Y-%m-%dT%H:%M"),
+        "club_id": str(event.club_id) if event.club_id else "",
+        "department": event.department or "",
+        "faculty_coordinator": event.faculty_coordinator or "",
+        "eligibility": event.eligibility or "",
+        "schedule": event.schedule or "",
+        "rules": event.rules or "",
+        "contact_info": event.contact_info or "",
+    }
+
+
+def live_edit_errors(event: Event, data: dict) -> dict:
+    """Extra checks for editing an event that may already have registrations."""
+    errors = {}
+    registered = event.registered_count
+    if data.get("capacity") is not None and data["capacity"] < registered:
+        errors["capacity"] = (f"Capacity cannot be lower than the {registered} students "
+                              "already registered.")
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# Venue and time clashes
+# ---------------------------------------------------------------------------
+def _venue_key(venue: str | None) -> str:
+    """Venue names are typed freely, so compare them case- and space-insensitively."""
+    return " ".join((venue or "").lower().split())
+
+
+def find_clashes(venue, event_date, start_time, end_time, exclude_event_id=None) -> list:
+    """Other active events booked at the same venue with an overlapping time.
+
+    Two slots overlap when each starts before the other ends; back-to-back
+    events (one ends 12:00, the next starts 12:00) do not clash.
+    """
+    key = _venue_key(venue)
+    if not key or not (event_date and start_time and end_time):
+        return []
+    query = Event.query.filter(Event.event_date == event_date,
+                               Event.status.in_(C.VENUE_BOOKING_STATUSES))
+    if exclude_event_id is not None:
+        query = query.filter(Event.id != exclude_event_id)
+    return [
+        other for other in query.order_by(Event.start_time).all()
+        if _venue_key(other.venue) == key
+        and start_time < other.end_time and other.start_time < end_time
+    ]
+
+
+def clashes_for(event: Event) -> list:
+    return find_clashes(event.venue, event.event_date, event.start_time, event.end_time,
+                        exclude_event_id=event.id)
 
 
 def delete_event(event: Event, actor) -> None:

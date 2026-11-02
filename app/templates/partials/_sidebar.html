@@ -44,7 +44,7 @@
         {{ nav_item('main.events', 'bi-compass', 'Public events') }}
       {% elif current_user.role == 'faculty' %}
         {{ nav_item('faculty.dashboard', 'bi-grid-1x2', 'Dashboard') }}
-        {{ nav_item('faculty.proposals', 'bi-inbox', 'Event proposals', ['faculty.review'], badge=pending_proposals) }}
+        {{ nav_item('faculty.proposals', 'bi-inbox', 'Event proposals', ['faculty.review', 'faculty.change_review'], badge=pending_proposals) }}
         {{ nav_item('faculty.monitor', 'bi-activity', 'Monitor events', ['faculty.report']) }}
         {{ nav_item('faculty.announcements', 'bi-megaphone', 'Announcements') }}
         {{ nav_item('faculty.clubs', 'bi-people', 'Clubs & activity') }}

@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, status_badge, csrf, badge %}
+{% block title %}Changes: {{ event.title }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('faculty.proposals') }}"><i class="bi bi-arrow-left"></i> Proposals</a></nav>
+{% call page_header(event.title, 'Change request · ' ~ event.event_date|fmt_date ~ ' · ' ~ event.venue) %}{{ status_badge(event.status) }}{% endcall %}
+
+{% if clashes %}
+<div class="alert alert-warning ch-alert" role="alert"><i class="bi bi-exclamation-triangle me-2"></i><strong>The proposed venue and time clash with another event.</strong>
+  {% for other in clashes %}'{{ other.title }}' ({{ other.status_label|lower }}) is booked at {{ other.venue }}, {{ other.start_time|fmt_time }}&ndash;{{ other.end_time|fmt_time }}.{{ ' ' if not loop.last }}{% endfor %}</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ch-card mb-4">
+      <div class="ch-card-head"><h2>Proposed changes</h2>{{ badge(change.status_label, {'approved':'success','rejected':'danger','pending':'warning'}.get(change.status, 'neutral')) }}</div>
+      <div class="ch-card-body pb-0">
+        <p class="small ch-muted mb-2">Requested by {{ change.requested_by.name }}, {{ change.created_at|fmt_datetime }}{% if change.updated_at and change.updated_at != change.created_at %} (last edited {{ change.updated_at|fmt_datetime }}){% endif %}.</p>
+        {% if change.note %}<p class="small"><strong>Organizer's reason:</strong> {{ change.note }}</p>{% endif %}
+      </div>
+      {% include 'partials/_change_diff.html' %}
+    </div>
+    <div class="ch-card ch-card-body">
+      <h2 class="mb-2">What approval does</h2>
+      <ul class="small mb-0">
+        <li>Updates only the fields above on the live event.</li>
+        <li>Keeps all {{ registered }} registration{{ 's' if registered != 1 }}, QR tickets, attendance, logistics tasks, volunteers and documents.</li>
+        {% if event.status == 'published' and registered %}<li>Notifies the {{ registered }} registered student{{ 's' if registered != 1 }} about the change.</li>{% endif %}
+        <li>Notifies the Logistics Team when the venue, date, time or capacity changes.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ch-card ch-card-body ch-sticky-side">
+      <h2 class="mb-3">Decision</h2>
+      {% if change.status == 'pending' %}
+      <form method="post" action="{{ url_for('faculty.change_decide', request_id=change.id) }}">
+        {{ csrf() }}
+        <div class="mb-3"><label class="form-label" for="remarks">Remarks <span class="ch-muted">(required to reject)</span></label>
+          <textarea class="form-control" id="remarks" name="remarks" rows="4" maxlength="1000" placeholder="Feedback for the organizer"></textarea></div>
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" type="submit" name="decision" value="approve"><i class="bi bi-check-lg me-1"></i>Approve and apply</button>
+          <button class="btn btn-outline-danger" type="submit" name="decision" value="reject"><i class="bi bi-x-lg me-1"></i>Reject with remarks</button>
+        </div>
+      </form>
+      {% else %}
+        <p class="small">This change request was <strong>{{ change.status_label|lower }}</strong>{% if change.reviewed_by %} by {{ change.reviewed_by.name }}, {{ change.reviewed_at|fmt_datetime }}{% endif %}.</p>
+        {% if change.faculty_remarks %}<p class="small"><strong>Remarks:</strong> {{ change.faculty_remarks }}</p>{% endif %}
+      {% endif %}
+      <a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('faculty.report', event_id=event.id) }}">Open event report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
