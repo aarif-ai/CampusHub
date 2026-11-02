@@ -63,7 +63,17 @@ All timestamps are naive datetimes in college time (`APP_TIMEZONE`, default `Asi
 ## Migrating to PostgreSQL
 
 1. Create an empty database and set `DATABASE_URL=postgresql://user:password@host/dbname` (the legacy `postgres://` prefix is rewritten automatically).
-2. Start the app once. Tables are created on startup (`db.create_all()`), or run `flask --app wsgi init-db`.
-3. Optionally load demo data with `flask --app wsgi seed`.
+2. Run `flask --app wsgi init-db`. It applies the Alembic migrations in `migrations/` and creates every table.
+3. Optionally load demo data with `flask --app wsgi seed` (it also brings the schema up to date first).
 
-`create_all()` does not change existing tables, so this version needs a fresh database (`flask --app wsgi seed --reset` or delete `instance/collegehub.db`). If you later alter a model on a database that holds real data, add Flask-Migrate (Alembic). It was left out to keep the project understandable for a first database course.
+## Migrations
+
+The schema is managed with Flask-Migrate (Alembic). Each change to `app/models.py` comes with a migration file in `migrations/versions/`, so existing databases are **altered in place and keep their data**. `flask --app wsgi init-db` is the single command that brings any database up to date:
+
+| Database | What `init-db` does |
+|---|---|
+| Empty | Runs every migration (creates the tables) |
+| Created before migrations existed (by `db.create_all()`) | Marks it as the baseline revision `0001`, keeps the data, then runs newer migrations |
+| Already migrated | Runs only the pending migrations (nothing if up to date) |
+
+`flask --app wsgi seed --reset` drops every table (including Alembic's `alembic_version`) and rebuilds the schema from the migrations. Use it only on demo databases. See the Developer Manual for how to write a migration.
