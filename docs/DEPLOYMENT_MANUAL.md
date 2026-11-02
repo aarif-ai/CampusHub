@@ -48,7 +48,7 @@ flask --app wsgi run --host 0.0.0.0 --port 5000
 ### Consequences for CollegeHub
 
 1. **Use an external PostgreSQL** (Neon). Do not use SQLite on Render: the database file would be wiped at every spin-down.
-2. **Uploaded PDFs and cover images will disappear** when Render restarts or spins down. The text extracted from PDFs is stored in the database, so the **AI assistant keeps answering**, but the "Download" link for a PDF and uploaded cover images will break. For a demo: upload the documents shortly before presenting, or deploy locally. Long term: move uploads to object storage.
+2. **Uploaded PDFs, cover images, certificate logos and e-signatures will disappear** when Render restarts or spins down. Certificates are still generated, but without the missing logos or signature images (the PDF skips files it cannot find), so re-upload signatures before issuing certificates on a demo deployment. The text extracted from PDFs is stored in the database, so the **AI assistant keeps answering**, but the "Download" link for a PDF and uploaded cover images will break. For a demo: upload the documents shortly before presenting, or deploy locally. Long term: move uploads to object storage.
 3. **Seeding must run from your own computer** (Render's free tier has no shell). Point `DATABASE_URL` at Neon on your machine and run `flask --app wsgi seed` there.
 4. **Warm the site up** a minute before the demo by opening it once.
 5. The login throttle is per process and resets on restart. This is acceptable for a demo.

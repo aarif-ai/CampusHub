@@ -1,15 +1,17 @@
 """Faculty (institutional oversight) area."""
 from flask import (
-    Blueprint, abort, flash, redirect, render_template, request, url_for,
+    Blueprint, Response, abort, flash, redirect, render_template, request, url_for,
 )
 from flask_login import current_user
 
 from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
-from app.models import Event, EventChangeRequest, Registration
+from app.models import CertificateTemplate, Event, EventChangeRequest, Registration
 from app.services import accounts, analytics, audit, event_changes
 from app.services import attendance as attendance_service
+from app.services import certificate_templates as template_service
+from app.services import certificates as cert_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
 from app.services import sessions as session_service
@@ -49,7 +51,50 @@ def proposals():
         .order_by(EventChangeRequest.reviewed_at.desc()).limit(8).all()
     return render_template("faculty/proposals.html", pending=pending, recent=recent,
                            change_requests=event_changes.pending_requests(),
+                           templates=template_service.pending_templates(),
                            recent_changes=recent_changes)
+
+
+@bp.route("/certificate-templates/<int:template_id>")
+@role_required(C.FACULTY)
+def template_review(template_id):
+    template = db.get_or_404(CertificateTemplate, template_id)
+    resolved, missing = template_service.resolve_signatures(template.config)
+    return render_template("faculty/template_review.html", template=template,
+                           event=template.event, config=resolved, missing=missing)
+
+
+@bp.route("/certificate-templates/<int:template_id>/preview.pdf")
+@role_required(C.FACULTY)
+def template_preview(template_id):
+    template = db.get_or_404(CertificateTemplate, template_id)
+    pdf = cert_service.preview_pdf(
+        template.event, template.config,
+        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True))
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": "inline; filename=certificate-preview.pdf",
+                             "Cache-Control": "no-store"})
+
+
+@bp.route("/certificate-templates/<int:template_id>/decide", methods=["POST"])
+@role_required(C.FACULTY)
+def template_decide(template_id):
+    template = db.get_or_404(CertificateTemplate, template_id)
+    decision, remarks = request.form.get("decision"), request.form.get("remarks", "")
+    try:
+        if decision == "approve":
+            template_service.approve(template, current_user, remarks)
+            flash("Certificate design approved.", "success")
+        elif decision == "reject":
+            template_service.reject(template, current_user, remarks)
+            flash("Changes requested from the organizer.", "info")
+        else:
+            flash("Choose approve or request changes.", "danger")
+            return redirect(url_for("faculty.template_review", template_id=template.id))
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+        return redirect(url_for("faculty.template_review", template_id=template.id))
+    return redirect(url_for("faculty.proposals"))
 
 
 @bp.route("/change-requests/<int:request_id>")

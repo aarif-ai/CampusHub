@@ -62,6 +62,7 @@ List them all: `flask --app wsgi routes`.
 |--------|----------------|
 | `events.py` | form validation, create/update/delete, lifecycle state machine, venue/time clash detection (`find_clashes`) |
 | `sessions.py` | event schedule: parse and validate session rows (window, overlaps), sync rows to the database by id, default session on submit, live adjustments (organizer: edit only; Faculty: add/remove too), Logistics status ticks with actual times |
+| `certificate_templates.py` | certificate designs: private image store (`save_asset` re-encodes to PNG, removes white backgrounds from signatures), form parsing with a placeholder whitelist, signature resolution from staff profiles, draft → pending → approved/rejected, `issuing_config` (default, approved design, or refuse), lock after issue |
 | `event_changes.py` | change requests for approved/published events: submit, withdraw, Faculty approve (re-validates, applies changed fields in place, notifies students and Logistics) or reject |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |
@@ -105,7 +106,7 @@ Organizer uploads → `documents.save_document`: extension must be `pdf`, size �
 
 ## 11. Certificate workflow
 
-`certificates.issue_certificates` (owner organizer or faculty, completed event only) refuses while any exit is missing, then creates one `Certificate` per **eligible** verified attendee (time inside ≥ `event.min_attendance_percent`, or a legacy check-in made before exit scans existed) that has none. `certificate_pdf` draws a landscape A4 PDF with ReportLab (name, event, date, certificate ID, signer role, QR to `/verify/<code>`). Students download only their own; `/verify/<code>` is public.
+`certificates.issue_certificates` (owner organizer or faculty, completed event only) refuses while any exit is missing, then creates one `Certificate` per **eligible** verified attendee (time inside ≥ `event.min_attendance_percent`, or a legacy check-in made before exit scans existed) that has none. Each certificate stores `template_snapshot` (the approved design, or `NULL` for the default). `render_certificate(config, ...)` draws a landscape A4 PDF with ReportLab from any design: theme colours, optional background and logos, title, opening line, name, wording with placeholders filled by plain text replacement (`str` substitution, never a template engine), up to three signatures with images, certificate ID and a QR to `/verify/<code>`. `certificate_pdf` renders an issued certificate from its snapshot; `preview_pdf` renders a sample. Template images are private: served only to Organizer/Faculty through `/media/certificate-assets/<name>` (name must be 32 hex characters + `.png`), and missing files are skipped instead of breaking the PDF. Students download only their own; `/verify/<code>` is public.
 
 ## 12. Templates and static files
 

@@ -124,8 +124,10 @@ def _register_template_helpers(app: Flask) -> None:
         pending = pending_members = 0
         if current_user.is_authenticated and current_user.role == C.FACULTY:
             from app.models import EventChangeRequest
+            from app.models import CertificateTemplate
             pending = (Event.query.filter_by(status=C.SUBMITTED).count()
-                       + EventChangeRequest.query.filter_by(status=C.CR_PENDING).count())
+                       + EventChangeRequest.query.filter_by(status=C.CR_PENDING).count()
+                       + CertificateTemplate.query.filter_by(status=C.TPL_PENDING).count())
         if current_user.is_authenticated and current_user.role == C.ORGANIZER:
             from app.models import User
             pending_members = User.query.filter_by(

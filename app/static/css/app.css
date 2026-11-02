@@ -380,6 +380,16 @@ a.ch-stat:hover { border-color: var(--ch-border-strong); box-shadow: var(--ch-sh
 .btn-check:checked + .ch-mode-entry { background: var(--ch-success); border-color: var(--ch-success); color: #fff; }
 .btn-check:checked + .ch-mode-exit { background: var(--ch-info); border-color: var(--ch-info); color: #fff; }
 .ch-fix-row td { background: var(--ch-warning-bg); }
+/* Certificate design: asset thumbnails and signature slots */
+.ch-asset-thumb { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; height: 72px; padding: 6px; border: 1px dashed var(--ch-border-strong); border-radius: var(--ch-radius-sm); background: repeating-conic-gradient(#f2f4f7 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
+.ch-asset-thumb img { max-height: 100%; max-width: 100%; }
+.ch-asset-sig { height: 48px; }
+.ch-sig-slot { padding: var(--sp-3) 0; border-top: 1px solid var(--ch-border); }
+.ch-sig-slot:first-of-type { border-top: 0; }
+.ch-sig-slot.is-invalid-slot { border-left: 3px solid var(--ch-danger); padding-left: var(--sp-3); }
+.ch-signature-box { display: flex; align-items: center; justify-content: center; height: 140px; border: 1px dashed var(--ch-border-strong); border-radius: var(--ch-radius); background: repeating-conic-gradient(#f2f4f7 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.ch-signature-box img { max-height: 120px; max-width: 90%; }
+.ch-pdf-frame { width: 100%; aspect-ratio: 297 / 210; border: 1px solid var(--ch-border); border-radius: var(--ch-radius-sm); background: #fff; }
 .ch-result.state-invalid, .ch-result.state-error { background: var(--ch-danger-bg); border-color: #f1c4c0; color: #8f1d14; }
 .ch-result.state-invalid h3, .ch-result.state-error h3 { color: #8f1d14; }
 .ch-result.state-loading { color: var(--ch-muted); }

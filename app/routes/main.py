@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from flask import (
-    Blueprint, abort, jsonify, redirect, render_template, request,
+    Blueprint, abort, flash, jsonify, redirect, render_template, request,
     send_from_directory, url_for,
 )
 from flask_login import current_user, login_required
@@ -14,7 +14,10 @@ from app.models import (
     Announcement, Certificate, Club, Event, EventDocument, Notification,
     Registration, VolunteerOpportunity,
 )
+from app.decorators import role_required
+from app.services import certificate_templates as template_service
 from app.services import documents as doc_service
+from app.services.errors import ServiceError
 from app.utils import now
 
 bp = Blueprint("main", __name__)
@@ -137,6 +140,38 @@ def cover(filename):
 def avatar(filename):
     """Profile photos are only shown to signed-in users."""
     return send_from_directory(doc_service.avatar_directory(), filename, max_age=3600)
+
+
+@bp.route("/media/certificate-assets/<filename>")
+@role_required(C.ORGANIZER, C.FACULTY)
+def certificate_asset(filename):
+    """Certificate logos and e-signatures: never public, staff who design or
+    approve certificates only. Students only ever see them inside a PDF."""
+    path = template_service.asset_path(filename)
+    if path is None:
+        abort(404)
+    response = send_from_directory(path.parent, path.name, max_age=0)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@bp.route("/account/signature", methods=["GET", "POST"])
+@role_required(C.ORGANIZER, C.FACULTY)
+def signature():
+    """The signed-in Organizer or Faculty member's own e-signature."""
+    if request.method == "POST":
+        try:
+            if request.form.get("action") == "remove":
+                template_service.remove_signature(current_user)
+                flash("Your e-signature was removed. Certificates already approved or "
+                      "issued keep the old one.", "info")
+            else:
+                template_service.set_signature(current_user, request.files.get("signature"))
+                flash("E-signature saved.", "success")
+        except ServiceError as exc:
+            flash(exc.message, "danger")
+        return redirect(url_for("main.signature"))
+    return render_template("shared/signature.html")
 
 
 @bp.route("/documents/<int:document_id>")

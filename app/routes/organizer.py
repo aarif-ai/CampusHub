@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.services import accounts, analytics, audit, verification, volunteering
 from app.services import attendance as attendance_service
+from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
 from app.services import event_changes
 from app.services import documents as doc_service
@@ -515,6 +516,56 @@ def certificates_issue(event_id):
     except ServiceError as exc:
         flash(exc.message, "danger")
     return _back_to(event, "certificates")
+
+
+@bp.route("/events/<int:event_id>/certificate-template", methods=["GET", "POST"])
+@role_required(C.ORGANIZER)
+def certificate_template(event_id):
+    event = _own_event(event_id)
+    template = event.certificate_template
+    current = dict(template.config) if template else dict(C.DEFAULT_CERTIFICATE_CONFIG)
+    errors = {}
+    if request.method == "POST":
+        action = request.form.get("action", "save")
+        try:
+            if action == "discard":
+                template_service.discard(event, current_user)
+                flash("Custom design removed. Certificates will use the default design.", "info")
+                return _back_to(event, "certificates")
+            config, errors = template_service.config_from_form(
+                request.form, request.files, current, current_user)
+            if not errors:
+                template_service.save_draft(event, current_user, config)
+                if action == "submit":
+                    template_service.submit(event, current_user)
+                    flash("Design sent to Faculty for approval.", "success")
+                    return _back_to(event, "certificates")
+                flash("Design saved as a draft. Preview it, then submit it for approval.",
+                      "success")
+                return redirect(url_for("organizer.certificate_template", event_id=event.id))
+            current = config
+            flash("Please fix the highlighted fields.", "danger")
+        except ServiceError as exc:
+            flash(exc.message, "danger")
+            if exc.code == "signature_missing":
+                return redirect(url_for("organizer.certificate_template", event_id=event.id))
+    return render_template(
+        "organizer/certificate_template.html", event=event, template=template, config=current,
+        errors=errors, faculty=template_service.faculty_signers(),
+        locked=template_service.is_locked(event)), 400 if errors else 200
+
+
+@bp.route("/events/<int:event_id>/certificate-template/preview.pdf")
+@role_required(C.ORGANIZER)
+def certificate_template_preview(event_id):
+    event = _own_event(event_id)
+    template = event.certificate_template
+    pdf = cert_service.preview_pdf(
+        event, template.config if template else None,
+        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True))
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": "inline; filename=certificate-preview.pdf",
+                             "Cache-Control": "no-store"})
 
 
 @bp.route("/visits/<int:visit_id>/exit", methods=["POST"])

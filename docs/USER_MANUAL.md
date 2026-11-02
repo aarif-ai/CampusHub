@@ -75,6 +75,18 @@ After a published event has started, open it and choose **Mark completed** (ever
 3. Open **Certificates** and press **Issue certificates to eligible attendees**. Only verified students who spent at least the event's **attendance needed** (75% by default, set in the event form) receive one. The message tells you how many did not qualify.
 4. **Export CSV** on the Attendance tab downloads the full attendance record.
 
+### Design the certificate (optional)
+The default CollegeHub certificate needs no approval. To customise it, open **Certificates → Customise design**:
+1. **Wording**: certificate type (Participation, Appreciation, Achievement, Volunteering, Merit or a custom title), the opening line and the text after the student's name. Only these placeholders work: `{student_name}`, `{event_title}`, `{event_date}`, `{venue}`, `{club}`.
+2. **Look**: colour theme, a left and right logo, and optionally a background image instead of the border.
+3. **Signatures** (up to 3): *Me*, *a Faculty member*, or *someone else* (for example the HOD or Principal: type the name and upload their signature image). Your own and Faculty members' signatures come from **My e-signature** in the menu.
+4. **Preview saved design** opens a sample PDF. When it looks right, press **Save and submit for approval**. Every chosen signature must have an image first.
+
+Faculty approve the design (or ask for changes). Certificates cannot be issued with a custom design that was never approved. If you edit an approved design, certificates keep using the approved version until Faculty approve the new one. The student's name, the certificate ID and the verification QR code are always on the certificate. Once certificates are issued, the design is locked and issued certificates never change.
+
+### My e-signature (Organizer and Faculty)
+**My e-signature** in the menu: upload a photo of your signature on white paper (the white background is removed automatically) or a transparent PNG, up to 1 MB. It is stored privately and only appears inside certificate PDFs.
+
 You can also assign approved volunteers to roles.
 
 ### Create an event
@@ -164,6 +176,7 @@ Open the event: **Session progress** lists the schedule. From the day of the eve
    - **Reject with remarks**: remarks are required, so the organizer knows what to fix.
    - A **Venue clash** warning appears if another event is booked at the same venue and time.
 3a. **Changes to live events** (also under **Event proposals**): when the organizer edits an approved or published event, review the before/after table and the organizer's reason, then **Approve and apply** or **Reject with remarks**. Approval updates only those details; registrations and QR tickets are kept and registered students are notified.
+3b. **Certificate designs** (also under **Event proposals**): open the design, check the preview PDF and every signature. Signatures marked *uploaded by organizer* belong to people outside CollegeHub (HOD, Principal): approve only if they agreed to sign. **Approve design** or **Request changes** with remarks.
 4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for the live **schedule and progress** (planned versus actual times, late or overrunning sessions), participants and the checklist; **Print report** makes a paper copy. **Edit schedule** lets Faculty adjust, add or remove sessions of a live event directly; the organizer is notified.
 5. **Announcements**: publish to everyone, students, organizers or the logistics team, optionally tied to an event.
 6. **Clubs & activity**: published events and attendance for each club.

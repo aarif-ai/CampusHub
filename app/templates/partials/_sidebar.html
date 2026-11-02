@@ -36,19 +36,21 @@
         {{ nav_item('student.profile', 'bi-person-circle', 'Profile & achievements') }}
       {% elif current_user.role == 'organizer' %}
         {{ nav_item('organizer.dashboard', 'bi-grid-1x2', 'Dashboard') }}
-        {{ nav_item('organizer.events', 'bi-calendar-event', 'My events', ['organizer.event_manage', 'organizer.event_edit']) }}
+        {{ nav_item('organizer.events', 'bi-calendar-event', 'My events', ['organizer.event_manage', 'organizer.event_edit', 'organizer.certificate_template']) }}
         {{ nav_item('organizer.event_new', 'bi-plus-circle', 'Create event') }}
         {{ nav_item('organizer.members', 'bi-patch-check', 'Member verification', ['organizer.member_detail'], badge=pending_members) }}
         {{ nav_item('organizer.logistics_account', 'bi-key', 'Logistics account') }}
         {{ nav_item('organizer.analytics_page', 'bi-bar-chart-line', 'Analytics') }}
+        {{ nav_item('main.signature', 'bi-pen', 'My e-signature') }}
         {{ nav_item('main.events', 'bi-compass', 'Public events') }}
       {% elif current_user.role == 'faculty' %}
         {{ nav_item('faculty.dashboard', 'bi-grid-1x2', 'Dashboard') }}
-        {{ nav_item('faculty.proposals', 'bi-inbox', 'Event proposals', ['faculty.review', 'faculty.change_review'], badge=pending_proposals) }}
+        {{ nav_item('faculty.proposals', 'bi-inbox', 'Event proposals', ['faculty.review', 'faculty.change_review', 'faculty.template_review'], badge=pending_proposals) }}
         {{ nav_item('faculty.monitor', 'bi-activity', 'Monitor events', ['faculty.report']) }}
         {{ nav_item('faculty.announcements', 'bi-megaphone', 'Announcements') }}
         {{ nav_item('faculty.clubs', 'bi-people', 'Clubs & activity') }}
         {{ nav_item('faculty.organizer_account', 'bi-key', 'Organizer account') }}
+        {{ nav_item('main.signature', 'bi-pen', 'My e-signature') }}
       {% elif current_user.role == 'logistics' %}
         {{ nav_item('logistics.dashboard', 'bi-grid-1x2', 'Dashboard', ['logistics.event', 'logistics.scanner']) }}
         {{ nav_item('main.events', 'bi-compass', 'Public events') }}

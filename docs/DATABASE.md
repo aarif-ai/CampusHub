@@ -23,6 +23,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `clubs` | Communities that host events | `name` unique |
 | `events` | The event and its lifecycle `status` | index on (`status`, `event_date`); status validated; `min_attendance_percent` (1-100, default 75) is the certificate threshold |
 | `event_sessions` | The schedule: one row per session, with Logistics progress | `status` upcoming / in_progress / done / skipped (CHECK); CHECK `start_time < end_time`; `actual_start` / `actual_end` recorded on the day; deleted with the event |
+| `certificate_templates` | An event's custom certificate design | one per event (`event_id` unique); `status` draft / pending / approved / rejected (CHECK); `config` = working copy (JSON), `approved_config` = last approved design |
 | `event_change_requests` | Organizer edits to approved/published events, waiting for Faculty | `status` pending / approved / rejected / withdrawn (CHECK); **partial unique index: at most one pending request per event**; `proposed` (JSON form values) and `changes` (JSON before/after) |
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
@@ -30,7 +31,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `attendance_visits` | Every stay inside: entry time and exit time | **partial unique index: one open visit (no exit) per attendance**, so a student cannot be "inside" twice; CHECK exit ≥ entry; `exit_method` = qr / manual / corrected (entered later by the organizer, with `exit_reason`) |
 | `logistics_tasks` | Event-day checklist | status: pending / in_progress / completed |
 | `volunteer_opportunities` / `volunteer_applications` | Volunteer roles and applications | unique (`opportunity_id`, `student_id`) |
-| `certificates` | Issued certificates | unique (`student_id`, `event_id`); `cert_code` unique |
+| `certificates` | Issued certificates | unique (`student_id`, `event_id`); `cert_code` unique; `template_snapshot` (JSON) freezes the approved design used, `NULL` = default design |
 | `announcements` | Messages with an audience | audience: all / students / organizers / logistics |
 | `notifications` | In-app notifications | per user, `is_read` |
 | `achievements` / `user_achievements` | Achievement definitions and awards | unique (`user_id`, `achievement_id`) |

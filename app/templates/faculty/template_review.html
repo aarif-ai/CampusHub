@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, csrf, badge %}
+{% block title %}Certificate design: {{ event.title }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('faculty.proposals') }}"><i class="bi bi-arrow-left"></i> Proposals</a></nav>
+{% call page_header('Certificate design', event.title ~ ' · ' ~ event.event_date|fmt_date) %}
+  {{ badge(template.status_label, {'approved':'success','pending':'warning','rejected':'danger'}.get(template.status, 'neutral')) }}
+{% endcall %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ch-card mb-4">
+      <div class="ch-card-head"><h2>Preview (sample student)</h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('faculty.template_preview', template_id=template.id) }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Open PDF</a></div>
+      <div class="ch-card-body"><iframe class="ch-pdf-frame" src="{{ url_for('faculty.template_preview', template_id=template.id) }}" title="Certificate preview"></iframe></div>
+    </div>
+    <div class="ch-card">
+      <div class="ch-card-head"><h2>Signatures on this certificate</h2></div>
+      {% if config.signatories %}
+      <ul class="ch-list">{% for s in config.signatories %}
+        <li class="ch-row"><div class="d-flex align-items-center gap-3">
+            {% if s.image %}<div class="ch-asset-thumb ch-asset-sig"><img src="{{ url_for('main.certificate_asset', filename=s.image) }}" alt="Signature of {{ s.name }}"></div>{% endif %}
+            <div><strong>{{ s.name }}</strong><span class="ch-sub">{{ s.designation }}</span></div></div>
+          {% if s.kind == 'external' %}{{ badge('Uploaded by organizer: confirm it is authorised', 'warning', 'bi-exclamation-triangle') }}
+          {% elif s.kind == 'faculty' %}{{ badge('Faculty member\'s own e-signature', 'info') }}
+          {% else %}{{ badge('Organizer\'s own e-signature', 'info') }}{% endif %}</li>
+      {% endfor %}</ul>
+      {% else %}<div class="ch-card-body small ch-muted">No signatures chosen: the certificate shows the issuer's name only.</div>{% endif %}
+      {% if missing %}<div class="ch-card-body pt-0"><div class="alert alert-danger ch-alert small mb-0">Missing signature image: {{ missing|join('; ') }}</div></div>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ch-card ch-card-body ch-sticky-side">
+      <h2 class="mb-3">Decision</h2>
+      {% if template.status == 'pending' %}
+      <p class="small ch-muted">Check the wording, the logos and that every signature belongs to someone who agreed to sign.</p>
+      <form method="post" action="{{ url_for('faculty.template_decide', template_id=template.id) }}">
+        {{ csrf() }}
+        <div class="mb-3"><label class="form-label" for="remarks">Remarks <span class="ch-muted">(required to request changes)</span></label>
+          <textarea class="form-control" id="remarks" name="remarks" rows="4" maxlength="1000"></textarea></div>
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" type="submit" name="decision" value="approve"><i class="bi bi-check-lg me-1"></i>Approve design</button>
+          <button class="btn btn-outline-danger" type="submit" name="decision" value="reject"><i class="bi bi-arrow-return-left me-1"></i>Request changes</button>
+        </div>
+      </form>
+      {% else %}
+        <p class="small">This design is <strong>{{ template.status_label|lower }}</strong>{% if template.reviewed_by %}, reviewed by {{ template.reviewed_by.name }} on {{ template.reviewed_at|fmt_datetime }}{% endif %}.</p>
+        {% if template.faculty_remarks %}<p class="small"><strong>Remarks:</strong> {{ template.faculty_remarks }}</p>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
