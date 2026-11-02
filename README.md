@@ -84,7 +84,7 @@ collegehub/
 │   │                        #   accounts, verification, audit, throttle, mailer, ...
 │   │                        # ai/: extraction, processing, retrieval, provider, validation, assistant
 │   ├── templates/           # layouts, partials, components (macros), one folder per role
-│   └── static/              # css/app.css (design system), js/, img/
+│   └── static/              # css/app.css (design system), js/, img/, vendor/ (self-hosted Bootstrap, icons, fonts, QR library)
 ├── migrations/              # Alembic database migrations (Flask-Migrate)
 ├── tests/                   # pytest suite
 ├── docs/                    # manuals, plan, demo script, checklists

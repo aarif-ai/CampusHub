@@ -13,7 +13,7 @@
   {% if progress.current %}
   <p class="mb-3"><span class="ch-live-dot" aria-hidden="true"></span><strong>Now:</strong> {{ progress.current.title }}{% if progress.next %} <span class="ch-muted small">&middot; Next: {{ progress.next.title }} at {{ progress.next.start_time|fmt_time }}</span>{% endif %}</p>
   {% endif %}
-  <ol class="ch-timeline">
+  <ol class="ch-schedule">
   {% for s in event.sessions %}
     {% set state = s.timing_state(now_local) if event.status == 'published' else none %}
     <li class="ch-timeline-item ch-session-{{ s.status }}">

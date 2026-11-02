@@ -420,6 +420,31 @@ class Event(db.Model):
         return max(self.capacity - self.registered_count, 0)
 
     @property
+    def fill_percent(self) -> int:
+        """Share of seats taken, 0-100 (for the seats bar on event cards)."""
+        return min(100, round(self.registered_count * 100 / self.capacity)) if self.capacity else 0
+
+    @property
+    def seats_label(self) -> str:
+        left = self.seats_left
+        if left == 0:
+            return "Full"
+        if left <= max(5, self.capacity // 7):
+            return f"Almost full · {left} left"
+        return f"{left} seats left"
+
+    @property
+    def countdown_label(self) -> str:
+        """'Happening now', 'Today', 'Tomorrow', 'In 9 days' or 'Completed'."""
+        moment = now()
+        if self.status == C.COMPLETED or moment > self.end_datetime:
+            return "Completed"
+        if self.start_datetime <= moment:
+            return "Happening now"
+        days = (self.event_date - moment.date()).days
+        return "Today" if days == 0 else "Tomorrow" if days == 1 else f"In {days} days"
+
+    @property
     def is_full(self) -> bool:
         return self.registered_count >= self.capacity
 

@@ -12,4 +12,5 @@
     <footer class="ch-app-footer">{% with compact = true %}{% include "partials/_credit.html" %}{% endwith %}</footer>
   </div>
 </div>
+{% if current_user.is_authenticated and current_user.role == 'student' %}{% include "partials/_bottom_nav.html" %}{% endif %}
 {% endblock %}

@@ -13,6 +13,19 @@
     Event registration, volunteering and certificates unlock once you are verified.</p>
   <a class="small" href="{{ url_for('student.profile') }}#verification">View status{% if not current_user.profile or not current_user.profile.is_complete %} and complete your profile{% endif %}</a></div></div>
 {% endif %}
+{% if upcoming_regs %}{% set nxt = upcoming_regs[0] %}
+<section class="ch-next ch-cover-{{ nxt.event.category|lower }} mb-4" aria-label="Your next event">
+  <div>
+    <span class="ch-next-kicker">Your next event · {{ nxt.event.countdown_label }}</span>
+    <h2>{{ nxt.event.title }}</h2>
+    <p>{{ nxt.event.event_date|fmt_date }} · {{ nxt.event.start_time|fmt_time }} · {{ nxt.event.venue }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light btn-lg" href="{{ url_for('student.registration_detail', reg_id=nxt.id) }}"><i class="bi bi-qr-code me-2" aria-hidden="true"></i>Show my QR ticket</a>
+    <a class="btn btn-outline-light-ch btn-lg" href="{{ url_for('main.event_detail', event_id=nxt.event.id) }}">Event details</a>
+  </div>
+</section>
+{% endif %}
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">{{ stat_card('Registered events', stats.registered, 'bi-ticket-perforated', href=url_for('student.registrations')) }}</div>
   <div class="col-6 col-xl-3">{{ stat_card('Events attended', stats.attended, 'bi-qr-code-scan', hint=stats.attendance_rate ~ '% attendance', tone='good') }}</div>
