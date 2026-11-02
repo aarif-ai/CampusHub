@@ -20,6 +20,7 @@ from app.services import event_changes
 from app.services import documents as doc_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import sessions as session_service
 from app.services.announcements import create_announcement
 from app.services.errors import ServiceError
 from app.services.registration import cancel_registration
@@ -27,7 +28,7 @@ from app.utils import is_safe_redirect, now
 
 bp = Blueprint("organizer", __name__, url_prefix="/organizer")
 
-TABS = ("overview", "registrations", "documents", "logistics",
+TABS = ("overview", "schedule", "registrations", "documents", "logistics",
         "volunteers", "certificates", "announcements")
 
 
@@ -88,6 +89,11 @@ def _event_form(event: Event | None):
     club_options = [(c.id, c.name) for c in clubs]
     if request.method == "POST":
         data, errors = event_service.parse_event_form(request.form)
+        session_rows = session_service.rows_from_form(request.form)
+        clean_sessions, problems = session_service.validate_rows(
+            session_rows, data.get("start_time"), data.get("end_time"))
+        if problems:
+            errors["sessions"] = " ".join(problems)
         cover_name = None
         file = request.files.get("cover")
         if not errors and file and file.filename:
@@ -102,6 +108,8 @@ def _event_form(event: Event | None):
                     event = event_service.create_event(current_user, data)
                 else:
                     event_service.update_event(event, current_user, data)
+                session_service.sync_sessions(event, clean_sessions)
+                db.session.commit()
             except ServiceError as exc:
                 flash(exc.message, "danger")
                 return redirect(url_for("organizer.events"))
@@ -127,10 +135,12 @@ def _event_form(event: Event | None):
 
         flash("Please fix the highlighted fields.", "danger")
         return render_template("organizer/event_form.html", event=event, form=request.form,
-                               errors=errors, club_options=club_options), 400
+                               errors=errors, club_options=club_options,
+                               session_rows=session_rows), 400
 
     return render_template("organizer/event_form.html", event=event,
-                           form=_form_values(event), errors={}, club_options=club_options)
+                           form=_form_values(event), errors={}, club_options=club_options,
+                           session_rows=session_service.rows_from_event(event) if event else [])
 
 
 @bp.route("/events/new", methods=["GET", "POST"])
@@ -173,8 +183,9 @@ def _change_form(event: Event):
                     event, current_user, request.form, cover_name, request.form.get("note"))
             except ServiceError as exc:
                 flash(exc.message, "warning" if exc.code == "no_changes" else "danger")
-                return render_template("organizer/event_form.html", form=request.form,
-                                       errors={}, **context), 400
+                return render_template("organizer/event_form.html", form=request.form, errors={},
+                                       session_rows=session_service.rows_from_form(request.form),
+                                       **context), 400
             _warn_about_clashes(event_service.find_clashes(
                 data["venue"], data["event_date"], data["start_time"], data["end_time"],
                 exclude_event_id=event.id))
@@ -182,13 +193,41 @@ def _change_form(event: Event):
                   "until they approve.", "success")
             return redirect(url_for("organizer.event_manage", event_id=event.id))
         flash("Please fix the highlighted fields.", "danger")
-        return render_template("organizer/event_form.html", form=request.form,
-                               errors=errors, **context), 400
+        return render_template("organizer/event_form.html", form=request.form, errors=errors,
+                               session_rows=session_service.rows_from_form(request.form),
+                               **context), 400
 
     values = dict(pending.proposed) if pending else _form_values(event)
+    rows = session_service.rows_from_event(event)
     if pending:
         values["note"] = pending.note or ""
-    return render_template("organizer/event_form.html", form=values, errors={}, **context)
+        rows = pending.proposed.get("sessions", rows)
+    return render_template("organizer/event_form.html", form=values, errors={},
+                           session_rows=rows, **context)
+
+
+@bp.route("/events/<int:event_id>/schedule/edit", methods=["GET", "POST"])
+@role_required(C.ORGANIZER)
+def schedule_edit(event_id):
+    """Adjust session details of a live event directly (no add/remove)."""
+    event = _own_event(event_id)
+    if not session_service.can_adjust_live(event, current_user):
+        flash("The schedule of this event cannot be adjusted here.", "warning")
+        return _back_to(event, "schedule")
+    if request.method == "POST":
+        try:
+            changed = session_service.update_live_schedule(event, current_user, request.form)
+            flash("Schedule updated. Faculty have been notified." if changed
+                  else "Nothing was changed.", "success" if changed else "info")
+            return _back_to(event, "schedule")
+        except ServiceError as exc:
+            flash(exc.message, "danger")
+        rows = session_service.rows_from_form(request.form)
+    else:
+        rows = session_service.rows_from_event(event)
+    return render_template("shared/schedule_edit.html", event=event, session_rows=rows,
+                           can_add_remove=False,
+                           back_url=url_for("organizer.event_manage", event_id=event.id, tab="schedule"))
 
 
 @bp.route("/events/<int:event_id>/change-request/withdraw", methods=["POST"])
@@ -238,6 +277,7 @@ def event_manage(event_id):
         readiness=logistics_service.readiness_summary(event),
         can_edit=event_service.can_edit(event, current_user),
         can_request_change=event_service.can_request_change(event, current_user),
+        can_adjust_schedule=session_service.can_adjust_live(event, current_user),
         clashes=(event_service.clashes_for(event)
                  if event.status in C.VENUE_BOOKING_STATUSES or event.status == C.DRAFT else []),
         departments=C.DEPARTMENT_OPTIONS, now_local=now(),

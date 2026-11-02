@@ -61,6 +61,7 @@ List them all: `flask --app wsgi routes`.
 | Module | Responsibility |
 |--------|----------------|
 | `events.py` | form validation, create/update/delete, lifecycle state machine, venue/time clash detection (`find_clashes`) |
+| `sessions.py` | event schedule: parse and validate session rows (window, overlaps), sync rows to the database by id, default session on submit, live adjustments (organizer: edit only; Faculty: add/remove too), Logistics status ticks with actual times |
 | `event_changes.py` | change requests for approved/published events: submit, withdraw, Faculty approve (re-validates, applies changed fields in place, notifies students and Logistics) or reject |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |

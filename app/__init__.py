@@ -136,6 +136,7 @@ def _register_template_helpers(app: Flask) -> None:
             "pending_proposals": pending,
             "pending_members": pending_members,
             "now_year": now().year,
+            "now_local": now(),
             "ai_demo_mode": not app.config.get("AI_API_KEY"),
         }
 

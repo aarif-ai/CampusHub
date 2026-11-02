@@ -13,7 +13,7 @@ Entity overview (arrows are foreign keys):
 
 Timestamps are naive college-local times (see ``app.utils.now``).
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask_login import UserMixin
 from sqlalchemy import CheckConstraint, Index, UniqueConstraint, text
@@ -330,6 +330,10 @@ class Event(db.Model):
         "EventChangeRequest", back_populates="event", cascade="all, delete-orphan",
         order_by="EventChangeRequest.created_at.desc()",
     )
+    sessions = db.relationship(
+        "EventSession", back_populates="event", cascade="all, delete-orphan",
+        order_by="[EventSession.start_time, EventSession.id]",
+    )
 
     @validates("status")
     def _validate_status(self, _key, value):
@@ -340,6 +344,21 @@ class Event(db.Model):
     @property
     def pending_change_request(self):
         return next((r for r in self.change_requests if r.status == C.CR_PENDING), None)
+
+    @property
+    def session_progress(self) -> dict:
+        """How far through its schedule the event is."""
+        total = len(self.sessions)
+        done = sum(1 for s in self.sessions if s.status == C.SESSION_DONE)
+        skipped = sum(1 for s in self.sessions if s.status == C.SESSION_SKIPPED)
+        current = next((s for s in self.sessions if s.status == C.SESSION_IN_PROGRESS), None)
+        upcoming = next((s for s in self.sessions if s.status == C.SESSION_UPCOMING), None)
+        finished = done + skipped
+        return {
+            "total": total, "done": done, "skipped": skipped, "finished": finished,
+            "percent": round(finished * 100 / total) if total else 0,
+            "current": current, "next": upcoming,
+        }
 
     # ---- derived values -------------------------------------------------
     @property
@@ -410,6 +429,87 @@ class Event(db.Model):
 
     def __repr__(self):
         return f"<Event {self.id} {self.title!r} {self.status}>"
+
+
+class EventSession(db.Model):
+    """One block of an event's schedule, e.g. 10:30-12:00 Keynote.
+
+    Planned times are part of the proposal Faculty approve. On the day the
+    Logistics Team moves each session through upcoming -> in progress -> done
+    (or skipped), which records the actual start and end times.
+    """
+    __tablename__ = "event_sessions"
+    __table_args__ = (
+        CheckConstraint(_in_list("status", C.SESSION_STATUSES), name="ck_event_sessions_status"),
+        CheckConstraint("start_time < end_time", name="ck_event_sessions_time_order"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    title = db.Column(db.String(160), nullable=False)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time, nullable=False)
+    speaker = db.Column(db.String(120))
+    location = db.Column(db.String(120))   # room within the venue, if different
+    status = db.Column(db.String(20), nullable=False, default=C.SESSION_UPCOMING)
+    actual_start = db.Column(db.DateTime)
+    actual_end = db.Column(db.DateTime)
+    updated_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    updated_at = db.Column(db.DateTime, nullable=False, default=now, onupdate=now)
+
+    event = db.relationship("Event", back_populates="sessions")
+    updated_by = db.relationship("User")
+
+    @validates("status")
+    def _validate_status(self, _key, value):
+        if value not in C.SESSION_STATUSES:
+            raise ValueError(f"Invalid session status: {value}")
+        return value
+
+    @property
+    def status_label(self) -> str:
+        return C.SESSION_LABELS[self.status]
+
+    @property
+    def is_finished(self) -> bool:
+        return self.status in C.SESSION_FINISHED
+
+    @property
+    def planned_start(self) -> datetime:
+        return datetime.combine(self.event.event_date, self.start_time)
+
+    @property
+    def planned_end(self) -> datetime:
+        return datetime.combine(self.event.event_date, self.end_time)
+
+    @staticmethod
+    def _minutes(later, earlier):
+        if later is None or earlier is None:
+            return None
+        return round((later - earlier).total_seconds() / 60)
+
+    @property
+    def start_delay(self):
+        """Minutes the session started late (negative = early), or None."""
+        return self._minutes(self.actual_start, self.planned_start)
+
+    @property
+    def end_delay(self):
+        return self._minutes(self.actual_end, self.planned_end)
+
+    def timing_state(self, at: datetime):
+        """'late_start', 'overrunning' or None at the moment ``at``."""
+        if self.status == C.SESSION_UPCOMING and \
+                at > self.planned_start + timedelta(minutes=C.SESSION_LATE_GRACE_MINUTES):
+            return "late_start"
+        if self.status == C.SESSION_IN_PROGRESS and at > self.planned_end:
+            return "overrunning"
+        return None
+
+    def __repr__(self):
+        return f"<EventSession {self.id} {self.title!r} {self.status}>"
 
 
 class EventChangeRequest(db.Model):

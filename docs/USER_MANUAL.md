@@ -73,8 +73,15 @@ After a published event has started, open it and choose **Mark completed**. Cert
 
 ### Create an event
 1. **Create event** → fill in title, description, category, club (optional), venue, date, start and end time, capacity, registration deadline, optional cover image.
-2. Press **Save draft** to keep working later, or **Save and submit for approval**.
-3. The deadline must be before the event starts. The form explains any problem next to the field.
+2. Under **Schedule**, add the sessions of the day (start, end, title, optional speaker and room) with **Add session**. Sessions must fall within the event's time and must not overlap. If you leave it empty, one session covering the whole event is created when you submit.
+3. Press **Save draft** to keep working later, or **Save and submit for approval**. Faculty review the schedule with the proposal.
+4. The deadline must be before the event starts. The form explains any problem next to the field.
+
+### Schedule and progress
+The event's **Schedule** tab shows every session, the progress bar and, on the event day, which session is running now.
+- Before approval: edit the schedule in the event form.
+- After approval: **Adjust times** changes the time, title, speaker or room of existing sessions straight away (Faculty are notified). **Add or remove sessions** goes through **Request changes**, so Faculty approve it.
+- The event can be **marked completed only when every session is done or skipped**.
 
 ### Follow the approval
 Open **My events → Manage**. The **Overview** tab shows the status:
@@ -120,6 +127,9 @@ If another submitted, approved or published event is booked at the same venue at
 2. Open an event → **Checklist**. For each task set the person or team, **Status** (*Pending, In progress, Completed*), add notes, and press **Save**.
 3. **Add a task** for anything extra. Readiness = completed tasks ÷ all tasks.
 
+### Tick off sessions on the event day
+Open the event: **Session progress** lists the schedule. From the day of the event (published events only), press **Start** when a session begins, **Done** when it ends, or **Skip** if it is cancelled. **Undo** puts a session back if you pressed the wrong button. CollegeHub records the actual start and end times, so the organizer and Faculty see planned versus actual, and sessions starting late or running over are flagged.
+
 ### Scan QR codes at the entrance
 1. Open the event and press **Open QR scanner** (only published events).
 2. Press **Start scanning** and allow camera access. Hold the student's QR code in view.
@@ -145,7 +155,7 @@ If another submitted, approved or published event is booked at the same venue at
    - **Reject with remarks**: remarks are required, so the organizer knows what to fix.
    - A **Venue clash** warning appears if another event is booked at the same venue and time.
 3a. **Changes to live events** (also under **Event proposals**): when the organizer edits an approved or published event, review the before/after table and the organizer's reason, then **Approve and apply** or **Reject with remarks**. Approval updates only those details; registrations and QR tickets are kept and registered students are notified.
-4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for participants and the checklist; **Print report** makes a paper copy.
+4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for the live **schedule and progress** (planned versus actual times, late or overrunning sessions), participants and the checklist; **Print report** makes a paper copy. **Edit schedule** lets Faculty adjust, add or remove sessions of a live event directly; the organizer is notified.
 5. **Announcements**: publish to everyone, students, organizers or the logistics team, optionally tied to an event.
 6. **Clubs & activity**: published events and attendance for each club.
 

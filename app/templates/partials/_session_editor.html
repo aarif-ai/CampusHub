@@ -1,0 +1,37 @@
+{# Session rows editor. Expects ``session_rows`` (list of dicts with string values)
+   and optionally ``errors`` and ``can_add_remove`` (default true). #}
+{% set add_remove = can_add_remove if can_add_remove is defined else true %}
+{% set session_error = errors.get('sessions') if errors is defined and errors else '' %}
+<div class="ch-sessions" data-session-editor>
+  {% if session_error %}<div class="alert alert-danger ch-alert small" role="alert">{{ session_error }}</div>{% endif %}
+  <div class="ch-table-wrap"><table class="ch-table ch-session-table">
+    <thead><tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Session</th><th scope="col">Speaker <span class="ch-muted">(optional)</span></th><th scope="col">Room <span class="ch-muted">(optional)</span></th>{% if add_remove %}<th scope="col"><span class="visually-hidden">Remove</span></th>{% endif %}</tr></thead>
+    <tbody data-session-rows>
+    {% for row in session_rows %}
+      {% set n = loop.index %}
+      <tr data-session-row>
+        <td><input type="hidden" name="session_id" value="{{ row.id }}"><input class="form-control form-control-sm" type="time" name="session_start" value="{{ row.start }}" aria-label="Session {{ n }} start" required></td>
+        <td><input class="form-control form-control-sm" type="time" name="session_end" value="{{ row.end }}" aria-label="Session {{ n }} end" required></td>
+        <td><input class="form-control form-control-sm" name="session_title" value="{{ row.title }}" maxlength="160" placeholder="e.g. Keynote" aria-label="Session {{ n }} title" required></td>
+        <td><input class="form-control form-control-sm" name="session_speaker" value="{{ row.speaker }}" maxlength="120" aria-label="Session {{ n }} speaker"></td>
+        <td><input class="form-control form-control-sm" name="session_location" value="{{ row.location }}" maxlength="120" aria-label="Session {{ n }} room"></td>
+        {% if add_remove %}<td class="text-end"><button class="btn btn-outline-danger btn-sm" type="button" data-session-remove aria-label="Remove session {{ n }}"><i class="bi bi-x-lg"></i></button></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if add_remove %}
+  <template data-session-template>
+    <tr data-session-row>
+      <td><input type="hidden" name="session_id" value=""><input class="form-control form-control-sm" type="time" name="session_start" aria-label="Session start" required></td>
+      <td><input class="form-control form-control-sm" type="time" name="session_end" aria-label="Session end" required></td>
+      <td><input class="form-control form-control-sm" name="session_title" maxlength="160" placeholder="e.g. Keynote" aria-label="Session title" required></td>
+      <td><input class="form-control form-control-sm" name="session_speaker" maxlength="120" aria-label="Session speaker"></td>
+      <td><input class="form-control form-control-sm" name="session_location" maxlength="120" aria-label="Session room"></td>
+      <td class="text-end"><button class="btn btn-outline-danger btn-sm" type="button" data-session-remove aria-label="Remove session"><i class="bi bi-x-lg"></i></button></td>
+    </tr>
+  </template>
+  <button class="btn btn-outline-secondary btn-sm mt-2" type="button" data-session-add><i class="bi bi-plus-lg me-1"></i>Add session</button>
+  {% endif %}
+  <p class="form-text mb-0 mt-2">Sessions must fall within the event's start and end time and must not overlap.{% if add_remove %} Leave the list empty and one session covering the whole event is created when you submit.{% endif %}</p>
+</div>

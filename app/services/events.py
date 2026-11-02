@@ -21,6 +21,7 @@ from app.models import Club, Event
 from app.services.errors import ServiceError
 from app.services.logistics import create_default_tasks
 from app.services.notifications import notify
+from app.services.sessions import ensure_default_session, unfinished_titles
 from app.utils import now
 
 # target status -> statuses it may be reached from
@@ -127,7 +128,6 @@ def parse_event_form(form) -> tuple[dict, dict]:
         ("faculty_coordinator", 120, "Faculty coordinator"),
         ("eligibility", 300, "Eligibility"),
         ("contact_info", 200, "Contact information"),
-        ("schedule", 3000, "Schedule"),
         ("rules", 3000, "Rules"),
     ):
         value = (form.get(field) or "").strip()
@@ -199,7 +199,6 @@ def event_form_values(event: Event) -> dict:
         "department": event.department or "",
         "faculty_coordinator": event.faculty_coordinator or "",
         "eligibility": event.eligibility or "",
-        "schedule": event.schedule or "",
         "rules": event.rules or "",
         "contact_info": event.contact_info or "",
     }
@@ -291,12 +290,17 @@ def change_status(event: Event, target: str, actor, remarks: str | None = None) 
     if target == C.COMPLETED and now() < event.start_datetime:
         raise ServiceError("An event can only be marked completed once it has started.",
                            "invalid_state")
+    if target == C.COMPLETED and unfinished_titles(event):
+        raise ServiceError("Mark every session done or skipped before completing the event. "
+                           "Still open: " + ", ".join(unfinished_titles(event)) + ".",
+                           "sessions_open")
 
     if target == C.SUBMITTED:
         if event.event_date < now().date():
             raise ServiceError("This event's date has passed. Edit the date first.", "invalid_state")
         if not event.venue or not event.description:
             raise ServiceError("Complete all event details before submitting.", "invalid_state")
+        ensure_default_session(event)
         event.submitted_at = now()
 
     event.status = target

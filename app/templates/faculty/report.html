@@ -18,6 +18,13 @@
   <div class="col-6 col-lg-3">{{ stat_card('Volunteers', stats.volunteers, 'bi-hand-thumbs-up') }}</div>
 </div>
 <div class="row g-4">
+  <div class="col-12">
+    <div class="ch-card">
+      <div class="ch-card-head"><h2>Schedule and progress</h2>
+        {% if event.status in ('approved', 'published') %}<a class="btn btn-outline-secondary btn-sm no-print" href="{{ url_for('faculty.schedule_edit', event_id=event.id) }}"><i class="bi bi-pencil me-1"></i>Edit schedule</a>{% endif %}</div>
+      <div class="ch-card-body">{% include 'partials/_schedule.html' %}</div>
+    </div>
+  </div>
   <div class="col-lg-5">
     <div class="ch-card ch-card-body mb-4">
       <h2 class="mb-3">Logistics readiness</h2>

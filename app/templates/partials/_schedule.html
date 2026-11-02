@@ -1,0 +1,50 @@
+{# Session schedule with live progress. Expects ``event`` and ``now_local``;
+   optional ``can_tick`` (Logistics buttons) and ``public`` (student view). #}
+{% from "components/macros.html" import badge, meter, post_button %}
+{% set tick = can_tick if can_tick is defined else false %}
+{% set is_public = public if public is defined else false %}
+{% set progress = event.session_progress %}
+{% set tones = {'upcoming': 'neutral', 'in_progress': 'info', 'done': 'success', 'skipped': 'warning'} %}
+{% set actions = {'in_progress': ('Start', 'primary', 'bi-play-fill'), 'done': ('Done', 'success', 'bi-check2'), 'skipped': ('Skip', 'outline-secondary', 'bi-skip-forward'), 'upcoming': ('Undo', 'link', 'bi-arrow-counterclockwise')} %}
+{% if event.sessions %}
+  {% if not is_public %}
+  <div class="mb-3">{{ meter(progress.percent, progress.finished ~ ' of ' ~ progress.total ~ ' sessions finished', 'good' if progress.percent == 100 else '') }}</div>
+  {% endif %}
+  {% if progress.current %}
+  <p class="mb-3"><span class="ch-live-dot" aria-hidden="true"></span><strong>Now:</strong> {{ progress.current.title }}{% if progress.next %} <span class="ch-muted small">&middot; Next: {{ progress.next.title }} at {{ progress.next.start_time|fmt_time }}</span>{% endif %}</p>
+  {% endif %}
+  <ol class="ch-timeline">
+  {% for s in event.sessions %}
+    {% set state = s.timing_state(now_local) if event.status == 'published' else none %}
+    <li class="ch-timeline-item ch-session-{{ s.status }}">
+      <div class="ch-timeline-time">{{ s.start_time|fmt_time }}<span>{{ s.end_time|fmt_time }}</span></div>
+      <div class="ch-timeline-body">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <strong>{{ s.title }}</strong>
+          {% if not is_public or s.status == 'in_progress' %}{{ badge(s.status_label, tones[s.status]) }}{% endif %}
+          {% if not is_public and state == 'late_start' %}{{ badge('Late start', 'danger', 'bi-clock-history') }}{% endif %}
+          {% if not is_public and state == 'overrunning' %}{{ badge('Overrunning', 'danger', 'bi-hourglass-bottom') }}{% endif %}
+        </div>
+        {% if s.speaker or s.location %}<span class="ch-sub">{{ s.speaker or '' }}{% if s.speaker and s.location %} &middot; {% endif %}{{ s.location or '' }}</span>{% endif %}
+        {% if not is_public and (s.actual_start or s.actual_end) %}
+        <span class="ch-sub">Actual:
+          {% if s.actual_start %}started {{ s.actual_start|fmt_time }}{% if s.start_delay %} ({{ '%+d'|format(s.start_delay) }} min){% endif %}{% endif %}{% if s.actual_start and s.actual_end %}, {% endif %}
+          {% if s.actual_end %}ended {{ s.actual_end|fmt_time }}{% if s.end_delay %} ({{ '%+d'|format(s.end_delay) }} min){% endif %}{% endif %}</span>
+        {% endif %}
+        {% if tick %}
+        <div class="d-flex flex-wrap gap-1 mt-2">
+          {% for target in C.SESSION_TRANSITIONS[s.status] %}
+            {% set a = actions[target] %}
+            {{ post_button(url_for('logistics.session_status', session_id=s.id), a[0], a[1], a[2], extra_fields={'status': target}) }}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+{% elif event.schedule %}
+  <p class="ch-prewrap small mb-0">{{ event.schedule }}</p>
+{% else %}
+  <p class="ch-muted small mb-0">No schedule has been added yet.</p>
+{% endif %}

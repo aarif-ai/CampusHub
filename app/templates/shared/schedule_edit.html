@@ -1,0 +1,20 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, csrf %}
+{% block title %}Adjust schedule: {{ event.title }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ back_url }}"><i class="bi bi-arrow-left"></i> Back</a></nav>
+{% call page_header('Adjust schedule', event.title ~ ' · ' ~ event.event_date|fmt_date ~ ', ' ~ event.start_time|fmt_time ~ ' to ' ~ event.end_time|fmt_time) %}{% endcall %}
+<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>
+  {% if can_add_remove %}Changes apply immediately and are logged. The organizer is notified.
+  {% else %}Change times, titles, speakers or rooms of existing sessions. Changes apply immediately, are logged, and Faculty are notified. To <strong>add or remove</strong> sessions, use <strong>Request changes</strong> so Faculty can approve it.{% endif %}
+  Sessions already in progress or done keep their recorded actual times.</div>
+<form method="post" class="ch-card ch-card-body">
+  {{ csrf() }}
+  {% include 'partials/_session_editor.html' %}
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save schedule</button>
+    <a class="btn btn-link" href="{{ back_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/sessions.js') }}"></script>{% endblock %}

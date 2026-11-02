@@ -60,6 +60,8 @@ AUDIT_ACTIONS = {
     "event.change_approved": "Event change approved",
     "event.change_rejected": "Event change rejected",
     "event.change_withdrawn": "Event change withdrawn",
+    "event.schedule_changed": "Event schedule adjusted",
+    "session.status_changed": "Session status updated",
 }
 
 # --- Event lifecycle ---------------------------------------------------
@@ -102,7 +104,7 @@ EVENT_FIELD_LABELS = {
     "faculty_coordinator": "Faculty coordinator",
     "contact_info": "Contact information",
     "eligibility": "Eligibility",
-    "schedule": "Schedule",
+    "sessions": "Schedule",
     "rules": "Rules",
     "venue": "Venue",
     "event_date": "Date",
@@ -112,7 +114,32 @@ EVENT_FIELD_LABELS = {
     "registration_deadline": "Registration deadline",
 }
 # Changes registered students and the Logistics Team must hear about.
-EVENT_LOGISTICS_FIELDS = ("venue", "event_date", "start_time", "end_time", "capacity")
+EVENT_LOGISTICS_FIELDS = ("venue", "event_date", "start_time", "end_time", "capacity", "sessions")
+
+# --- Event sessions (the schedule) -------------------------------------------
+SESSION_UPCOMING = "upcoming"
+SESSION_IN_PROGRESS = "in_progress"
+SESSION_DONE = "done"
+SESSION_SKIPPED = "skipped"
+SESSION_STATUSES = (SESSION_UPCOMING, SESSION_IN_PROGRESS, SESSION_DONE, SESSION_SKIPPED)
+SESSION_LABELS = {
+    SESSION_UPCOMING: "Upcoming",
+    SESSION_IN_PROGRESS: "In progress",
+    SESSION_DONE: "Done",
+    SESSION_SKIPPED: "Skipped",
+}
+SESSION_FINISHED = (SESSION_DONE, SESSION_SKIPPED)
+# Which status a session may move to next (Logistics ticks; "upcoming" undoes).
+SESSION_TRANSITIONS = {
+    SESSION_UPCOMING: (SESSION_IN_PROGRESS, SESSION_DONE, SESSION_SKIPPED),
+    SESSION_IN_PROGRESS: (SESSION_DONE, SESSION_SKIPPED, SESSION_UPCOMING),
+    SESSION_DONE: (SESSION_IN_PROGRESS, SESSION_UPCOMING),
+    SESSION_SKIPPED: (SESSION_UPCOMING,),
+}
+MAX_SESSIONS = 30
+DEFAULT_SESSION_TITLE = "Main programme"
+# Minutes past the planned start before a session counts as starting late.
+SESSION_LATE_GRACE_MINUTES = 5
 
 STATUS_LABELS = {
     DRAFT: "Draft",

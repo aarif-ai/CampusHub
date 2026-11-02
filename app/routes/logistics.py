@@ -8,12 +8,13 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import (
-    Attendance, Event, LogisticsTask, VolunteerApplication, VolunteerOpportunity,
+    Attendance, Event, EventSession, LogisticsTask, VolunteerApplication, VolunteerOpportunity,
 )
 from app.services import attendance as attendance_service
 from app.services import logistics as logistics_service
+from app.services import sessions as session_service
 from app.services.errors import ServiceError
-from app.utils import is_safe_redirect
+from app.utils import is_safe_redirect, now
 
 bp = Blueprint("logistics", __name__, url_prefix="/logistics")
 
@@ -60,7 +61,21 @@ def event(event_id):
         readiness=logistics_service.readiness_summary(event),
         volunteers=volunteers,
         areas=sorted({t.area for t in event.tasks} | {"General"}),
+        can_tick=session_service.can_tick(event, current_user), now_local=now(),
     )
+
+
+@bp.route("/sessions/<int:session_id>/status", methods=["POST"])
+@role_required(C.LOGISTICS)
+def session_status(session_id):
+    session = db.get_or_404(EventSession, session_id)
+    _workable_event(session.event_id)
+    try:
+        session_service.set_status(session, request.form.get("status", ""), current_user)
+        flash(f"'{session.title}' is now {session.status_label.lower()}.", "success")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return redirect(url_for("logistics.event", event_id=session.event_id) + "#schedule")
 
 
 @bp.route("/events/<int:event_id>/tasks", methods=["POST"])

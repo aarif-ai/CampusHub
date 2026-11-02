@@ -18,20 +18,24 @@ from app.extensions import db
 from app.models import Club, EventChangeRequest, Registration, User
 from app.services import audit
 from app.services import events as event_service
+from app.services import sessions as session_service
 from app.services.accounts import managed_account
 from app.services.errors import ServiceError
 from app.services.notifications import notify
 from app.utils import fmt_date, fmt_datetime, fmt_time, now
 
-FIELDS = tuple(C.EVENT_FIELD_LABELS)
+# Plain event columns; the schedule ("sessions") is a list handled separately.
+FIELDS = tuple(f for f in C.EVENT_FIELD_LABELS if f != "sessions")
 
 
 # ---------------------------------------------------------------------------
 # Comparing old and new values
 # ---------------------------------------------------------------------------
 def _clean(form) -> dict:
-    """Keep only the editable fields, as stripped strings."""
-    return {field: str(form.get(field) or "").strip() for field in FIELDS}
+    """Keep only the editable fields, as stripped strings, plus the schedule."""
+    proposed = {field: str(form.get(field) or "").strip() for field in FIELDS}
+    proposed["sessions"] = session_service.rows_from_form(form)
+    return proposed
 
 
 def _readable(field: str, value: str) -> str:
@@ -56,11 +60,18 @@ def _readable(field: str, value: str) -> str:
 def compute_changes(event, proposed: dict) -> dict:
     """``{field: [old, new]}`` for every field whose value differs."""
     current = event_service.event_form_values(event)
-    return {
+    changes = {
         field: [_readable(field, current[field]), _readable(field, proposed[field])]
         for field in FIELDS
         if current[field].strip() != proposed[field]
     }
+    # Requests made before schedules existed carry no "sessions": leave them alone.
+    if "sessions" in proposed:
+        old = session_service.readable(session_service.rows_from_event(event))
+        new = session_service.readable(proposed["sessions"])
+        if old != new:
+            changes["sessions"] = [old, new]
+    return changes
 
 
 def validate(event, form) -> tuple[dict, dict]:
@@ -68,6 +79,15 @@ def validate(event, form) -> tuple[dict, dict]:
     data, errors = event_service.parse_event_form(form)
     if not errors:
         errors.update(event_service.live_edit_errors(event, data))
+    has_schedule = hasattr(form, "getlist") or "sessions" in form
+    if has_schedule:
+        clean, problems = session_service.validate_rows(
+            session_service.rows_from_form(form), data.get("start_time"), data.get("end_time"))
+        if not clean and event.sessions:
+            problems.append("An event needs at least one session.")
+        if problems:
+            errors["sessions"] = " ".join(problems)
+        data["sessions"] = clean
     return data, errors
 
 
@@ -149,9 +169,16 @@ def approve_change_request(request_, actor, remarks: str | None = None):
         raise ServiceError("This change can no longer be applied: "
                            + " ".join(dict.fromkeys(errors.values())), "invalid_change")
 
-    changes = compute_changes(event, _clean(request_.proposed))
-    for field in changes:
-        setattr(event, field, data[field])
+    changes = compute_changes(event, dict(request_.proposed))
+    try:
+        for field in changes:
+            if field != "sessions":
+                setattr(event, field, data[field])
+        if "sessions" in changes:
+            session_service.sync_sessions(event, data["sessions"], allow_add_remove=True)
+    except ServiceError:
+        db.session.rollback()
+        raise
     if request_.new_image:
         event.image = request_.new_image
 

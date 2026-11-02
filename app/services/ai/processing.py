@@ -88,6 +88,14 @@ def event_listing_chunks(event) -> list[Chunk]:
         facts.append(f"Eligibility, who can attend: {event.eligibility}")
     if event.contact_info:
         facts.append(f"Contact information: {event.contact_info}.")
+    for session in event.sessions:
+        line = (f"Schedule session: {session.title}, from {session.start_time:%H:%M} "
+                f"to {session.end_time:%H:%M}")
+        if session.speaker:
+            line += f", speaker {session.speaker}"
+        if session.location:
+            line += f", in {session.location}"
+        facts.append(line + ".")
     chunks = [Chunk(LISTING_SOURCE, fact) for fact in facts]
     chunks.extend(_group_units(event.description or "", LISTING_SOURCE))
     for text in (event.schedule, event.rules):
