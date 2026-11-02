@@ -367,8 +367,19 @@ a.ch-stat:hover { border-color: var(--ch-border-strong); box-shadow: var(--ch-sh
 .ch-result.state-idle { color: var(--ch-muted); background: #fafbfc; }
 .ch-result.state-success { background: var(--ch-success-bg); border-color: #bfe3cf; color: #145a37; }
 .ch-result.state-success h3 { color: #145a37; }
-.ch-result.state-duplicate, .ch-result.state-wrong_event, .ch-result.state-cancelled, .ch-result.state-not_open { background: var(--ch-warning-bg); border-color: #ecd9a3; color: #6b4600; }
-.ch-result.state-duplicate h3, .ch-result.state-wrong_event h3, .ch-result.state-cancelled h3, .ch-result.state-not_open h3 { color: #6b4600; }
+.ch-result.state-duplicate, .ch-result.state-wrong_event, .ch-result.state-cancelled, .ch-result.state-not_open, .ch-result.state-not_inside, .ch-result.state-too_soon { background: var(--ch-warning-bg); border-color: #ecd9a3; color: #6b4600; }
+.ch-result.state-duplicate h3, .ch-result.state-wrong_event h3, .ch-result.state-cancelled h3, .ch-result.state-not_open h3, .ch-result.state-not_inside h3, .ch-result.state-too_soon h3 { color: #6b4600; }
+.ch-result.state-success.dir-exit { background: var(--ch-info-bg); border-color: #b9d0f5; color: #134aa6; }
+.ch-result.state-success.dir-exit h3 { color: #134aa6; }
+.ch-result-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid #fff; box-shadow: var(--ch-shadow-sm); }
+.ch-result-initials { width: 72px; height: 72px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--ch-ink); color: #fff; font-weight: 600; font-size: 1.4rem; }
+/* Entry / exit mode switch on the door scanner */
+.ch-mode { border: 0; padding: 0; margin: 0; }
+.ch-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.ch-mode-switch .btn { border: 2px solid var(--ch-border-strong); background: #fff; color: var(--ch-text); font-weight: 600; }
+.btn-check:checked + .ch-mode-entry { background: var(--ch-success); border-color: var(--ch-success); color: #fff; }
+.btn-check:checked + .ch-mode-exit { background: var(--ch-info); border-color: var(--ch-info); color: #fff; }
+.ch-fix-row td { background: var(--ch-warning-bg); }
 .ch-result.state-invalid, .ch-result.state-error { background: var(--ch-danger-bg); border-color: #f1c4c0; color: #8f1d14; }
 .ch-result.state-invalid h3, .ch-result.state-error h3 { color: #8f1d14; }
 .ch-result.state-loading { color: var(--ch-muted); }

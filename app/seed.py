@@ -15,7 +15,8 @@ from reportlab.pdfgen import canvas
 from app import constants as C
 from app.extensions import db
 from app.models import (
-    Announcement, Attendance, Certificate, Club, Event, EventDocument, EventSession,
+    Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventDocument,
+    EventSession,
     Registration, StudentProfile, User, VolunteerApplication,
     VolunteerOpportunity,
 )
@@ -377,21 +378,35 @@ def seed_demo_data() -> str:
     db.session.flush()
 
     # --- Registrations, attendance, certificates ----------------------------
-    def register(student, event, attended=False, minutes_after_start=5):
+    def register(student, event, stays=()):
+        """``stays``: (minutes after start in, minutes after start out) per visit."""
         reg = Registration(reg_code=generate_reg_code(event.id), student_id=student.id,
                            event_id=event.id,
                            created_at=min(now(), event.start_datetime) - timedelta(days=2))
         db.session.add(reg)
         db.session.flush()
-        if attended:
-            db.session.add(Attendance(
+        if stays:
+            attendance = Attendance(
                 registration_id=reg.id, event_id=event.id, student_id=student.id,
                 scanned_by_id=logi.id, method="qr",
-                scanned_at=event.start_datetime + timedelta(minutes=minutes_after_start)))
+                scanned_at=event.start_datetime + timedelta(minutes=stays[0][0]))
+            db.session.add(attendance)
+            for minutes_in, minutes_out in stays:
+                db.session.add(AttendanceVisit(
+                    attendance=attendance, entry_by_id=logi.id, exit_by_id=logi.id,
+                    entry_at=event.start_datetime + timedelta(minutes=minutes_in),
+                    exit_at=event.start_datetime + timedelta(minutes=minutes_out),
+                    exit_method="qr"))
         return reg
 
+    # The past workshop ran 10:00-13:00 (180 minutes; certificates need 75%).
+    past_stays = [
+        [(3, 182)], [(4, 181)], [(5, 185)], [(6, 180)],
+        [(7, 90), (105, 183)],      # took a 15-minute break: still eligible
+        [(8, 70)],                  # left after about an hour: below 75%
+    ]
     for i, student in enumerate(verified[:8]):
-        register(student, past, attended=i < 6, minutes_after_start=3 + i)
+        register(student, past, stays=past_stays[i] if i < len(past_stays) else ())
     for student in verified[:7]:
         register(student, ai_summit)
     for student in verified[2:6]:
@@ -400,7 +415,7 @@ def seed_demo_data() -> str:
         register(student, debate_ev)
     db.session.flush()
 
-    for student in verified[:6]:
+    for student in verified[:5]:    # the five who stayed long enough
         db.session.add(Certificate(
             cert_code=generate_cert_code(), student_id=student.id, event_id=past.id,
             issued_by_id=org.id))

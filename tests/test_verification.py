@@ -237,11 +237,9 @@ def test_verified_student_can_register_and_volunteer(client, users):
 
 def test_certificates_skip_students_who_lost_verification(app, users):
     event = make_event(users["organizer"], C.PUBLISHED)
-    from app.services import qr
-    from app.services.attendance import record_attendance
+    from tests.conftest import attend
     for key in ("student", "student2"):
-        reg = register_student(users[key], event)
-        record_attendance(qr.make_token(reg.reg_code), event.id, users["logistics"])
+        attend(register_student(users[key], event))
     event.status = C.COMPLETED
     ver.suspend(users["student2"], users["organizer"], "Suspended after the event.")
     assert certs.issue_certificates(event, users["organizer"]) == 1

@@ -21,12 +21,13 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `student_profiles` | Student details: photo, phone, department, branch, semester, section, optional student ID, skills, interests, bio, links | one per user (`user_id` unique); `enrollment_no` optional, unique when present |
 | `audit_logs` | Who did what to whom, when and why | actor, target, action, reason, timestamp; written for verification decisions and staff account changes |
 | `clubs` | Communities that host events | `name` unique |
-| `events` | The event and its lifecycle `status` | index on (`status`, `event_date`); status validated |
+| `events` | The event and its lifecycle `status` | index on (`status`, `event_date`); status validated; `min_attendance_percent` (1-100, default 75) is the certificate threshold |
 | `event_sessions` | The schedule: one row per session, with Logistics progress | `status` upcoming / in_progress / done / skipped (CHECK); CHECK `start_time < end_time`; `actual_start` / `actual_end` recorded on the day; deleted with the event |
 | `event_change_requests` | Organizer edits to approved/published events, waiting for Faculty | `status` pending / approved / rejected / withdrawn (CHECK); **partial unique index: at most one pending request per event**; `proposed` (JSON form values) and `changes` (JSON before/after) |
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
-| `attendances` | A recorded check-in | **`registration_id` unique**, so a second check-in is impossible at database level |
+| `attendances` | That a student came at all (first check-in) | **`registration_id` unique**: one row per registration |
+| `attendance_visits` | Every stay inside: entry time and exit time | **partial unique index: one open visit (no exit) per attendance**, so a student cannot be "inside" twice; CHECK exit ≥ entry; `exit_method` = qr / manual / corrected (entered later by the organizer, with `exit_reason`) |
 | `logistics_tasks` | Event-day checklist | status: pending / in_progress / completed |
 | `volunteer_opportunities` / `volunteer_applications` | Volunteer roles and applications | unique (`opportunity_id`, `student_id`) |
 | `certificates` | Issued certificates | unique (`student_id`, `event_id`); `cert_code` unique |

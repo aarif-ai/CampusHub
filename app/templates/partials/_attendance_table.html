@@ -1,0 +1,39 @@
+{# Per-student door attendance. Expects ``attendance`` (attendance_summary),
+   ``format_duration`` and ``event``; optional ``can_fix`` lets the organizer
+   enter missing exit times. #}
+{% from "components/macros.html" import badge, avatar, csrf %}
+{% set fix = can_fix if can_fix is defined else false %}
+{% if attendance.rows %}
+<div class="ch-table-wrap"><table class="ch-table">
+  <thead><tr><th>Student</th><th>Entries and exits</th><th>Time inside</th><th>% of event</th><th>Status</th></tr></thead>
+  <tbody>{% for row in attendance.rows %}
+    <tr>
+      <td><div class="d-flex align-items-center gap-2">{{ avatar(row.student, 'sm') }}<div>{{ row.student.name }}<span class="ch-sub ch-code">{{ row.registration.reg_code }}</span></div></div></td>
+      <td class="small">
+        {% for v in row.visits %}
+          <div>{{ v.entry_at|fmt_time }} &rarr; {% if v.exit_at %}{{ v.exit_at|fmt_time }}{% if v.is_corrected %} {{ badge('Entered later', 'warning', 'bi-pencil') }}{% endif %}{% else %}<em class="ch-muted">no exit</em>{% endif %}</div>
+        {% else %}{% if row.state == 'legacy' %}{{ row.attendance.scanned_at|fmt_time }} (entry only){% else %}<span class="ch-muted">-</span>{% endif %}{% endfor %}
+      </td>
+      <td>{{ format_duration(row.seconds) if row.seconds is not none else '-' }}</td>
+      <td>{% if row.percent is not none %}<strong>{{ row.percent }}%</strong>{% else %}-{% endif %}</td>
+      <td>{{ badge(C.ATTENDANCE_STATE_LABELS[row.state], C.ATTENDANCE_STATE_TONES[row.state]) }}</td>
+    </tr>
+    {% if fix and row.state == 'exit_missing' %}
+    {% set v = row.open_visit %}
+    {% set suggested = event.end_datetime if event.end_datetime > v.entry_at else v.entry_at %}
+    <tr class="ch-fix-row"><td colspan="5">
+      <form method="post" action="{{ url_for('organizer.visit_exit', visit_id=v.id) }}" class="row g-2 align-items-end">
+        {{ csrf() }}
+        <div class="col-md-3"><label class="form-label small mb-1" for="exit-{{ v.id }}">Exit time for {{ row.student.name }}</label>
+          <input class="form-control form-control-sm" type="datetime-local" id="exit-{{ v.id }}" name="exit_at" value="{{ suggested.strftime('%Y-%m-%dT%H:%M') }}" min="{{ v.entry_at.strftime('%Y-%m-%dT%H:%M') }}" required></div>
+        <div class="col-md-7"><label class="form-label small mb-1" for="reason-{{ v.id }}">Reason (kept in the audit log)</label>
+          <input class="form-control form-control-sm" id="reason-{{ v.id }}" name="reason" minlength="5" maxlength="500" placeholder="e.g. Left with the group at the end; exit was not scanned" required></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-warning btn-sm" type="submit">Save exit</button></div>
+      </form>
+    </td></tr>
+    {% endif %}
+  {% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="ch-card-body ch-muted small">No confirmed registrations yet.</div>
+{% endif %}

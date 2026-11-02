@@ -40,8 +40,9 @@
       <div class="col-md-4">{{ field('event_date', 'Date', form.get('event_date',''), 'date', errors, true) }}</div>
       <div class="col-md-4">{{ field('start_time', 'Start time', form.get('start_time',''), 'time', errors, true) }}</div>
       <div class="col-md-4">{{ field('end_time', 'End time', form.get('end_time',''), 'time', errors, true) }}</div>
-      <div class="col-md-6">{{ field('capacity', 'Capacity', form.get('capacity',''), 'number', errors, true, attrs='min="1" max="5000"') }}</div>
-      <div class="col-md-6">{{ field('registration_deadline', 'Registration deadline', form.get('registration_deadline',''), 'datetime-local', errors, true, help='Must be before the event starts.') }}</div>
+      <div class="col-md-4">{{ field('capacity', 'Capacity', form.get('capacity',''), 'number', errors, true, attrs='min="1" max="5000"') }}</div>
+      <div class="col-md-4">{{ field('registration_deadline', 'Registration deadline', form.get('registration_deadline',''), 'datetime-local', errors, true, help='Must be before the event starts.') }}</div>
+      <div class="col-md-4">{{ field('min_attendance_percent', 'Attendance needed for certificate (%)', form.get('min_attendance_percent','') or C.DEFAULT_MIN_ATTENDANCE_PERCENT, 'number', errors, true, attrs='min="1" max="100"', help='Share of the event time a student must spend inside.') }}</div>
     </div>
   </div>
 

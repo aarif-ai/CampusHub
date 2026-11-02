@@ -8,11 +8,9 @@ from app.extensions import db
 from app.models import Certificate, LogisticsTask
 from app.services import certificates as certs
 from app.services import logistics as logi
-from app.services import qr
-from app.services.attendance import record_attendance
 from app.services.errors import ServiceError
 from app.services.registration import register_student
-from tests.conftest import login, make_event
+from tests.conftest import attend, login, make_event
 
 
 @pytest.fixture()
@@ -69,7 +67,7 @@ def attended(app, users):
     event = make_event(users["organizer"], C.PUBLISHED)
     reg = register_student(users["student"], event)
     register_student(users["student2"], event)  # registered but never scanned
-    record_attendance(qr.make_token(reg.reg_code), event.id, users["logistics"])
+    attend(reg)  # inside for the whole event
     event.status = C.COMPLETED  # certificates are only issued after completion
     db.session.commit()
     return event

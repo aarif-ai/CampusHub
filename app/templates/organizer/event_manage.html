@@ -11,7 +11,7 @@
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
-  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements'} %}
+  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements'} %}
   {% for t in tabs %}
   <li class="nav-item"><a class="nav-link {{ 'active' if t == tab }}" href="{{ url_for('organizer.event_manage', event_id=event.id, tab=t) }}">{{ labels[t] }}</a></li>
   {% endfor %}
@@ -230,12 +230,33 @@
 </div>
 
 {# ===== CERTIFICATES ===== #}
+{% elif tab == 'attendance' %}
+{% set counts = attendance.counts %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg">{{ stat_card('Checked in', attendance.checked_in ~ ' / ' ~ attendance.registered, 'bi-person-check') }}</div>
+  <div class="col-6 col-lg">{{ stat_card('Inside now', counts.inside, 'bi-door-open', tone='good') }}</div>
+  <div class="col-6 col-lg">{{ stat_card('Exit missing', counts.exit_missing, 'bi-exclamation-triangle', tone='warn' if counts.exit_missing else '') }}</div>
+  <div class="col-6 col-lg">{{ stat_card('Eligible (' ~ attendance.threshold ~ '%+)', attendance.eligible, 'bi-patch-check', tone='gold') }}</div>
+  <div class="col-6 col-lg">{{ stat_card('Below ' ~ attendance.threshold ~ '%', counts.below, 'bi-hourglass-split') }}</div>
+</div>
+{% if counts.exit_missing %}
+<div class="alert alert-warning ch-alert"><i class="bi bi-exclamation-triangle me-2"></i><strong>{{ counts.exit_missing }} student{{ 's' if counts.exit_missing != 1 }} never scanned out.</strong> Enter when they left (the form under each name). Certificates cannot be issued until every exit time is known.</div>
+{% endif %}
+<div class="ch-card">
+  <div class="ch-card-head"><h2>Door attendance</h2>
+    {% if attendance.rows %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.attendance_export', event_id=event.id) }}"><i class="bi bi-download me-1"></i>Export CSV</a>{% endif %}</div>
+  <p class="small ch-muted px-3 pt-3 mb-0">Time inside adds up every entry and exit, counted only between {{ event.start_time|fmt_time }} and {{ event.end_time|fmt_time }}. A certificate needs at least {{ attendance.threshold }}% of the event.</p>
+  {% with can_fix = true %}{% include 'partials/_attendance_table.html' %}{% endwith %}
+</div>
+
+{# ===== CERTIFICATES ===== #}
 {% elif tab == 'certificates' %}
 <div class="ch-card ch-card-body">
   <h2 class="mb-2">Certificates of participation</h2>
-  <p class="ch-muted">Only verified students whose attendance was recorded by QR scan receive a certificate, and only after the event is completed. {{ stats.attended }} attended, {{ stats.certificates }} certificate{{ '' if stats.certificates == 1 else 's' }} issued.</p>
+  <p class="ch-muted">Certificates go to verified students who spent at least <strong>{{ event.min_attendance_percent }}%</strong> of the event inside, and only after the event is completed. {{ attendance.eligible }} eligible, {{ attendance.counts.below }} below the threshold, {{ stats.certificates }} certificate{{ '' if stats.certificates == 1 else 's' }} issued.</p>
+  {% if attendance.counts.exit_missing %}<div class="alert alert-warning ch-alert"><i class="bi bi-exclamation-triangle me-2"></i>{{ attendance.counts.exit_missing }} exit time{{ 's are' if attendance.counts.exit_missing != 1 else ' is' }} missing. <a href="{{ url_for('organizer.event_manage', event_id=event.id, tab='attendance') }}">Enter them on the Attendance tab</a> before issuing.</div>{% endif %}
   {% if event.status == 'completed' %}
-    {{ post_button(url_for('organizer.certificates_issue', event_id=event.id), 'Issue certificates to attendees', 'primary', 'bi-patch-check', 'Issue certificates to every checked-in attendee who does not have one yet?', size='md') }}
+    {{ post_button(url_for('organizer.certificates_issue', event_id=event.id), 'Issue certificates to eligible attendees', 'primary', 'bi-patch-check', 'Issue certificates to every eligible attendee who does not have one yet?', size='md') }}
   {% elif event.status == 'published' %}
     <p class="small ch-muted">Mark the event as completed once it has taken place. Attendance scanning closes at that point.</p>
     {% if event.start_datetime <= now_local %}

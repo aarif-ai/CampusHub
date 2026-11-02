@@ -102,6 +102,16 @@ def parse_event_form(form) -> tuple[dict, dict]:
         errors["capacity"] = "Capacity must be a whole number between 1 and 5000."
     data["capacity"] = capacity
 
+    raw_percent = (form.get("min_attendance_percent") or "").strip()
+    try:
+        percent = int(raw_percent) if raw_percent else C.DEFAULT_MIN_ATTENDANCE_PERCENT
+        if not 1 <= percent <= 100:
+            raise ValueError
+    except ValueError:
+        percent = None
+        errors["min_attendance_percent"] = "Attendance needed must be a whole number from 1 to 100."
+    data["min_attendance_percent"] = percent
+
     deadline = _parse(form.get("registration_deadline"), "%Y-%m-%dT%H:%M")
     if deadline is None:
         errors["registration_deadline"] = "Enter a valid registration deadline."
@@ -194,6 +204,7 @@ def event_form_values(event: Event) -> dict:
         "start_time": event.start_time.strftime("%H:%M"),
         "end_time": event.end_time.strftime("%H:%M"),
         "capacity": str(event.capacity),
+        "min_attendance_percent": str(event.min_attendance_percent),
         "registration_deadline": event.registration_deadline.strftime("%Y-%m-%dT%H:%M"),
         "club_id": str(event.club_id) if event.club_id else "",
         "department": event.department or "",

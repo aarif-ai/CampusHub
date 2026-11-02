@@ -4,13 +4,25 @@
 {% block head %}<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>{% endblock %}
 {% block content %}
 <nav class="small mb-3"><a class="ch-link" href="{{ url_for('logistics.event', event_id=event.id) }}"><i class="bi bi-arrow-left"></i> {{ event.title }}</a></nav>
-{% call page_header('QR attendance scanner', event.title ~ ' · ' ~ event.event_date|fmt_date ~ ' · ' ~ event.venue) %}{% endcall %}
+{% call page_header('Door scanner', event.title ~ ' · ' ~ event.event_date|fmt_date ~ ' · ' ~ event.venue) %}{% endcall %}
 
 <div data-scanner data-scan-url="{{ url_for('logistics.scan') }}" data-event-id="{{ event.id }}">
-  <div class="row g-3 mb-4">
-    <div class="col-6">{{ stat_card('Checked in', event.attended_count, 'bi-person-check', tone='good', value_id='count-attended') }}</div>
-    <div class="col-6">{{ stat_card('Registered', event.registered_count, 'bi-ticket-perforated', value_id='count-registered') }}</div>
+  <div class="row g-3 mb-3">
+    <div class="col-4">{{ stat_card('Inside now', event.inside_count, 'bi-door-open', tone='good', value_id='count-inside') }}</div>
+    <div class="col-4">{{ stat_card('Checked in', event.attended_count, 'bi-person-check', value_id='count-attended') }}</div>
+    <div class="col-4">{{ stat_card('Registered', event.registered_count, 'bi-ticket-perforated', value_id='count-registered') }}</div>
   </div>
+
+  <fieldset class="ch-mode mb-4">
+    <legend class="form-label">Scanning</legend>
+    <div class="ch-mode-switch" role="radiogroup">
+      <input type="radio" class="btn-check" name="scan-mode" id="mode-entry" value="entry" checked>
+      <label class="btn btn-lg ch-mode-entry" for="mode-entry"><i class="bi bi-box-arrow-in-right me-2"></i>Entry</label>
+      <input type="radio" class="btn-check" name="scan-mode" id="mode-exit" value="exit">
+      <label class="btn btn-lg ch-mode-exit" for="mode-exit"><i class="bi bi-box-arrow-right me-2"></i>Exit</label>
+    </div>
+    <p class="small ch-muted mt-2 mb-0">Scan everyone who comes in with <strong>Entry</strong> and everyone who leaves, even for a short break, with <strong>Exit</strong>. Time inside decides who gets a certificate ({{ event.min_attendance_percent }}% of the event).</p>
+  </fieldset>
 
   <div class="ch-scanner">
     <div>
@@ -26,19 +38,20 @@
         <label class="form-label" for="manual-value">Manual entry (if a camera is not available)</label>
         <div class="d-flex gap-2">
           <input class="form-control ch-code" id="manual-value" placeholder="CH-2026-004-7K2QX" maxlength="60">
-          <button class="btn btn-outline-secondary" type="submit">Check in</button>
+          <button class="btn btn-outline-secondary" type="submit" id="manual-submit">Check in</button>
         </div>
       </form>
     </div>
     <div>
       <div id="scan-result" class="ch-result state-idle mb-4" aria-live="assertive"></div>
       <div class="ch-card">
-        <div class="ch-card-head"><h2>Recent check-ins</h2></div>
+        <div class="ch-card-head"><h2>Recent scans</h2></div>
         <ul class="ch-list" id="recent-scans">
-          {% for a in recent %}
-          <li class="ch-row"><div><strong>{{ a.student.name }}</strong><span class="ch-sub ch-code">{{ a.registration.reg_code }}</span></div><span class="ch-badge ch-badge-success">{{ a.scanned_at|fmt_datetime }}</span></li>
+          {% for v in recent %}
+          <li class="ch-row"><div><strong>{{ v.attendance.student.name }}</strong><span class="ch-sub ch-code">{{ v.attendance.registration.reg_code }}</span></div>
+            <span class="text-end small">{{ v.entry_at|fmt_time }} &rarr; {{ v.exit_at|fmt_time if v.exit_at else 'inside' }}</span></li>
           {% else %}
-          <li class="ch-muted small" id="recent-empty">No check-ins yet.</li>
+          <li class="ch-muted small" id="recent-empty">No scans yet.</li>
           {% endfor %}
         </ul>
       </div>

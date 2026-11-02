@@ -9,6 +9,7 @@ from app.decorators import role_required
 from app.extensions import db
 from app.models import Event, EventChangeRequest, Registration
 from app.services import accounts, analytics, audit, event_changes
+from app.services import attendance as attendance_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
 from app.services import sessions as session_service
@@ -188,6 +189,8 @@ def report(event_id):
         .order_by(Registration.created_at).all()
     return render_template(
         "faculty/report.html", event=event, stats=analytics.event_stats(event),
+        attendance=attendance_service.attendance_summary(event),
+        format_duration=attendance_service.format_duration,
         readiness=logistics_service.readiness_summary(event),
         registrations=registrations, now_local=now(),
     )
