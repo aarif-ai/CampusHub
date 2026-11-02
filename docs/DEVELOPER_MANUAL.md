@@ -16,11 +16,23 @@ request ─► route (app/routes/<area>.py) ─► service (app/services/*.py) �
 
 ## 2. Application factory (`app/__init__.py`)
 
-`create_app(config_name)`: loads `.env`, picks a config class, refuses to start in production without a real `SECRET_KEY`, initialises extensions, registers blueprints, template filters, error handlers (400/403/404/500, CSRF), security headers, CLI commands, then `db.create_all()`.
+`create_app(config_name)`: loads `.env`, picks a config class, refuses to start in production without a real `SECRET_KEY`, initialises extensions, registers blueprints, template filters, error handlers (400/403/404/500, CSRF), security headers and CLI commands. It does **not** create tables: the schema is owned by Alembic migrations (see section 3).
 
 ## 3. Database and models
 
 See `docs/DATABASE.md`. Notable choices: one `users` table with a validated `role`; `Registration` unique on (student, event); `Attendance.registration_id` unique; status values validated with `@validates`; counts such as `Event.registered_count` are computed properties so they can never drift from the data.
+
+### Changing the database schema (migrations)
+
+The schema lives in `migrations/` (Flask-Migrate / Alembic). `flask --app wsgi init-db` brings any database up to date and is safe to repeat; Render runs it on every start.
+
+1. Change the model in `app/models.py`.
+2. Generate a migration: `flask --app wsgi db migrate -m "add exit time to attendance"`.
+3. **Read the generated file** in `migrations/versions/`. Autogenerate misses some things (renamed columns look like drop + add, which loses data) and needs a `server_default` when adding a `NOT NULL` column to a table that already has rows.
+4. Apply it locally: `flask --app wsgi init-db` (or `flask --app wsgi db upgrade`).
+5. Commit the model change and the migration together. `tests/test_migrations.py` fails if the models and migrations disagree.
+
+`init-db` also handles databases created before migrations existed (by `db.create_all()`): it stamps them with the baseline revision `0001` and keeps their data. `migrations/env.py` uses `render_as_batch=True` so Alembic can alter tables on SQLite.
 
 ## 4. Authentication
 
@@ -103,7 +115,7 @@ Organizer uploads → `documents.save_document`: extension must be `pdf`, size �
 
 ## 14. Testing
 
-`python -m pytest -q`. Fixtures in `tests/conftest.py` create an in-memory app and a user of every role. Files: auth, authorization, events (validation + state machine), registration, attendance (QR), logistics + certificates, AI + documents (including mocked provider answers and fabricated-answer blocking). Set `TEST_DATABASE_URL` to run against PostgreSQL on an *empty* database.
+`python -m pytest -q`. Fixtures in `tests/conftest.py` create an in-memory app and a user of every role. Files: auth, authorization, events (validation + state machine), registration, attendance (QR), logistics + certificates, AI + documents (including mocked provider answers and fabricated-answer blocking). Set `TEST_DATABASE_URL` to run against PostgreSQL on an *empty* database. `test_migrations.py` builds the schema from the migrations on a temporary SQLite file and checks it matches the models exactly.
 
 ## 15. Debugging
 

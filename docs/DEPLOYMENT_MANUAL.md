@@ -77,7 +77,8 @@ flask --app wsgi create-faculty --username dr_example --email faculty@your-colle
 2. Settings:
    - **Runtime**: Python
    - **Build command**: `pip install -r requirements.txt`
-   - **Start command**: `gunicorn wsgi:app --workers 2 --timeout 60`
+   - **Start command**: `flask --app wsgi init-db && gunicorn wsgi:app --workers 2 --timeout 60`
+     (`init-db` applies any pending database migrations before the server starts; it is safe to run on every deploy.)
    - **Instance type**: Free
 3. **Environment variables**:
 
@@ -98,8 +99,8 @@ flask --app wsgi create-faculty --username dr_example --email faculty@your-colle
 - **Logs**: Render dashboard → your service → **Logs**.
 - **Update**: push to the branch Render tracks (usually `main`). Render rebuilds and redeploys automatically. Manual redeploy: **Manual Deploy → Deploy latest commit**.
 - **Rollback**: Render keeps previous deploys; choose an earlier one and redeploy it.
-- **Upgrading from the earlier version**: the user table changed (`username`, `account_status`, `verification_status`, audit log, one-Organizer/one-Logistics indexes). Re-seed a demo database; for real data you must write an Alembic migration.
-- **Changing models**: `create_all()` creates *new* tables but does not alter existing ones. If you add a column after the database holds data, use a migration tool (Alembic/Flask-Migrate) or re-seed a demo database.
+- **Database migrations**: schema changes ship as migration files in `migrations/versions/`. The start command runs `flask --app wsgi init-db`, so every deploy applies pending migrations automatically and keeps existing data. A database created before migrations existed is detected and marked as the baseline on its first run.
+- **Switching an existing service to migrations**: change the start command (above) *before* deploying the commit that adds migrations. If the deploy fails, check the log for the `init-db` output.
 
 ### Production configuration checklist
 

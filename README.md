@@ -72,7 +72,7 @@ collegehub/
 │   ├── __init__.py          # application factory, error handlers, security headers
 │   ├── config.py            # configuration from environment variables
 │   ├── constants.py         # roles, statuses, categories, default checklist
-│   ├── extensions.py        # db, login manager, CSRF
+│   ├── extensions.py        # db, migrations, login manager, CSRF
 │   ├── models.py            # all database models
 │   ├── decorators.py        # role_required, verified_required
 │   ├── utils.py             # time helpers, safe redirects, template filters
@@ -85,6 +85,7 @@ collegehub/
 │   │                        # ai/: extraction, processing, retrieval, provider, validation, assistant
 │   ├── templates/           # layouts, partials, components (macros), one folder per role
 │   └── static/              # css/app.css (design system), js/, img/
+├── migrations/              # Alembic database migrations (Flask-Migrate)
 ├── tests/                   # pytest suite
 ├── docs/                    # manuals, plan, demo script, checklists
 ├── .github/                 # CI workflow, issue and PR templates, CODEOWNERS
@@ -130,13 +131,13 @@ Never commit `.env`. It is in `.gitignore`.
 
 ## 9. Database setup
 
-Tables are created automatically on first start. To create them explicitly:
+The schema is managed by migrations (Flask-Migrate / Alembic, in `migrations/`). Create or upgrade the database with:
 
 ```bash
 flask --app wsgi init-db
 ```
 
-There are no migrations. After pulling a version that changes the schema (this one does: `username`, `account_status`, `verification_status`, audit log, partial unique indexes), run `flask --app wsgi seed --reset` on a demo database, or delete `instance/collegehub.db`.
+Run it again after every `git pull`: it applies only the migrations your database is missing and keeps your data. A database created by an older version without migrations is detected and upgraded in place. To start over with fresh demo data: `flask --app wsgi seed --reset` (deletes everything).
 
 On a real deployment there is no seeded Faculty account. Create the first one from the command line (the password is prompted, never stored in source code):
 

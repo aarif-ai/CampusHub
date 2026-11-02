@@ -12,8 +12,11 @@ load_dotenv()
 
 from app import constants as C  # noqa: E402
 from app.config import CONFIGS, DEV_SECRET  # noqa: E402
-from app.extensions import csrf, db, login_manager  # noqa: E402
+from app.extensions import csrf, db, login_manager, migrate  # noqa: E402
 from app.utils import fmt_date, fmt_datetime, fmt_short_date, fmt_time  # noqa: E402
+
+MIGRATIONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              "migrations")
 
 ROLE_HOME = {
     C.STUDENT: "student.dashboard",
@@ -46,6 +49,9 @@ def create_app(config_name: str | None = None) -> Flask:
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     db.init_app(app)
+    # render_as_batch lets Alembic alter tables on SQLite, which has very
+    # limited ALTER TABLE support (it rebuilds the table instead).
+    migrate.init_app(app, db, directory=MIGRATIONS_DIR, render_as_batch=True)
     csrf.init_app(app)
     login_manager.init_app(app)
 
@@ -82,10 +88,6 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.cli import register_account_cli, register_cli
     register_cli(app)
     register_account_cli(app)
-
-    # Create tables if they do not exist yet (safe to repeat).
-    with app.app_context():
-        db.create_all()
 
     if not app.debug and not app.testing:
         logging.basicConfig(level=logging.INFO)

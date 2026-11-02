@@ -1,15 +1,51 @@
-"""Flask CLI commands: ``flask init-db`` and ``flask seed``."""
+"""Flask CLI commands: ``flask init-db``, ``flask seed`` and account set-up.
+
+The schema is owned by Alembic migrations in ``migrations/``. ``init-db`` is
+the one command that brings any database up to date, and it is safe to run on
+every deploy (Render's start command runs it before gunicorn).
+"""
 import click
+from flask_migrate import stamp, upgrade
+from sqlalchemy import inspect, text
 
 from app.extensions import db
+
+# The first migration describes the schema that existed before migrations were
+# introduced. Databases created back then by ``db.create_all()`` are stamped
+# with it instead of having their tables created a second time.
+BASELINE_REVISION = "0001"
+
+
+def upgrade_database() -> str:
+    """Bring the database to the latest migration. Returns what was done.
+
+    * empty database          -> every migration runs (tables are created)
+    * pre-migration database  -> stamped as the baseline, then newer
+                                 migrations run (existing data is kept)
+    * migrated database       -> only pending migrations run
+    """
+    tables = set(inspect(db.engine).get_table_names())
+    note = ""
+    if "alembic_version" not in tables and "users" in tables:
+        stamp(revision=BASELINE_REVISION)
+        note = "Existing database detected and marked as the baseline schema. "
+    upgrade()
+    return note + "Database schema is up to date."
+
+
+def reset_database() -> None:
+    """Drop every table, including Alembic's version table, then rebuild."""
+    db.drop_all()
+    with db.engine.begin() as conn:
+        conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
+    upgrade()
 
 
 def register_cli(app):
     @app.cli.command("init-db")
     def init_db():
-        """Create all database tables."""
-        db.create_all()
-        click.echo("Database tables created.")
+        """Create or upgrade the database schema (safe to repeat)."""
+        click.echo(upgrade_database())
 
     @app.cli.command("seed")
     @click.option("--reset", is_flag=True, help="Drop all tables first (deletes data).")
@@ -17,8 +53,9 @@ def register_cli(app):
         """Fill the database with realistic demo data."""
         from app.seed import seed_demo_data
         if reset:
-            db.drop_all()
-            db.create_all()
+            reset_database()
+        else:
+            upgrade_database()
         summary = seed_demo_data()
         click.echo(summary)
 
