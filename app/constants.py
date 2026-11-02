@@ -63,6 +63,10 @@ AUDIT_ACTIONS = {
     "event.schedule_changed": "Event schedule adjusted",
     "session.status_changed": "Session status updated",
     "attendance.exit_entered": "Missing exit time entered",
+    "certificate_template.submitted": "Certificate template submitted",
+    "certificate_template.approved": "Certificate template approved",
+    "certificate_template.rejected": "Certificate template rejected",
+    "signature.updated": "E-signature uploaded",
 }
 
 # --- Event lifecycle ---------------------------------------------------
@@ -139,6 +143,52 @@ SESSION_TRANSITIONS = {
     SESSION_SKIPPED: (SESSION_UPCOMING,),
 }
 MAX_SESSIONS = 30
+
+# --- Certificate templates -------------------------------------------------------
+TPL_DRAFT = "draft"
+TPL_PENDING = "pending"
+TPL_APPROVED = "approved"
+TPL_REJECTED = "rejected"
+TEMPLATE_STATUSES = (TPL_DRAFT, TPL_PENDING, TPL_APPROVED, TPL_REJECTED)
+TEMPLATE_STATUS_LABELS = {
+    TPL_DRAFT: "Draft (not submitted)",
+    TPL_PENDING: "Awaiting faculty approval",
+    TPL_APPROVED: "Approved",
+    TPL_REJECTED: "Changes requested",
+}
+CERTIFICATE_TITLES = (
+    "Certificate of Participation", "Certificate of Appreciation",
+    "Certificate of Achievement", "Certificate of Volunteering", "Certificate of Merit",
+)
+# The only placeholders certificate wording may use (plain text replacement).
+CERTIFICATE_PLACEHOLDERS = {
+    "student_name": "the student's full name",
+    "event_title": "the event title",
+    "event_date": "the event date, e.g. 14 November 2026",
+    "venue": "the venue",
+    "club": "the hosting club (or CollegeHub)",
+}
+# Colour themes: (label, primary, accent)
+CERTIFICATE_THEMES = {
+    "navy_gold": ("Navy and gold", "#12263f", "#a67c2d"),
+    "maroon": ("Maroon and gold", "#6d1a2b", "#b8892f"),
+    "forest": ("Forest green", "#1f4d3a", "#9c7a2c"),
+    "royal": ("Royal blue", "#1d3f8f", "#c08a2e"),
+    "charcoal": ("Charcoal and silver", "#2d3138", "#7b8592"),
+}
+SIGNATORY_SELF = "self"          # the organizer's own e-signature
+SIGNATORY_FACULTY = "faculty"    # a Faculty member's own e-signature
+SIGNATORY_EXTERNAL = "external"  # e.g. HOD or Principal: image uploaded by the organizer
+SIGNATORY_KINDS = (SIGNATORY_SELF, SIGNATORY_FACULTY, SIGNATORY_EXTERNAL)
+MAX_SIGNATORIES = 3
+DEFAULT_CERTIFICATE_CONFIG = {
+    "title": "Certificate of Participation",
+    "intro": "This is to certify that",
+    "body": "has successfully participated in {event_title}, held on {event_date} at {venue}.",
+    "theme": "navy_gold",
+    "logo_left": None, "logo_right": None, "background": None,
+    "signatories": [],
+}
 
 # --- Door attendance (entry / exit scans) -------------------------------------
 SCAN_ENTRY = "entry"

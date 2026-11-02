@@ -27,6 +27,15 @@
     {% endfor %}</tbody></table></div>
   {% else %}{{ empty_state('bi-pencil-square', 'No pending changes', 'When an organizer edits an approved or published event, the change appears here for approval.') }}{% endif %}
 </div>
+{% if templates %}
+<h2 class="mb-3">Certificate designs ({{ templates|length }})</h2>
+<div class="ch-card mb-4">
+  <ul class="ch-list">{% for t in templates %}
+    <li class="ch-row"><div><a class="ch-table-title" href="{{ url_for('faculty.template_review', template_id=t.id) }}">{{ t.event.title }}</a><span class="ch-sub">{{ t.config.title }} &middot; {{ t.config.signatories|length }} signature{{ 's' if t.config.signatories|length != 1 }} &middot; submitted {{ t.submitted_at|fmt_datetime }}</span></div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('faculty.template_review', template_id=t.id) }}">Review</a></li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
 {% if recent_changes %}
 <h2 class="mb-3">Recently decided changes</h2>
 <div class="ch-card mb-4">

@@ -60,6 +60,9 @@ def issue_certificates(event: Event, issuer) -> int:
     eligible_ids = {row["attendance"].id for row in summary["rows"]
                     if row["state"] in (C.ATT_ELIGIBLE, C.ATT_LEGACY)}
 
+    from app.services.certificate_templates import issuing_config
+    design = issuing_config(event)   # raises if a custom design is not approved
+
     created = 0
     attendees = [a for a in attendees if a.id in eligible_ids and a.student.is_verified]
     for attendance in attendees:
@@ -73,6 +76,7 @@ def issue_certificates(event: Event, issuer) -> int:
             student_id=attendance.student_id,
             event_id=event.id,
             issued_by_id=issuer.id,
+            template_snapshot=design,
         ))
         db.session.flush()
         notify(attendance.student,
@@ -87,95 +91,150 @@ def issue_certificates(event: Event, issuer) -> int:
     return created
 
 
-def certificate_pdf(certificate: Certificate, verify_url: str) -> bytes:
-    """Render a landscape A4 certificate of participation as PDF bytes."""
-    event = certificate.event
+def _hex(value: str):
+    return HexColor(value)
+
+
+def _draw_image(pdf, filename, x, y, max_w, max_h, align="center"):
+    """Draw a stored template image scaled into the box; skip it if missing."""
+    from app.services.certificate_templates import asset_path
+    path = asset_path(filename)
+    if path is None:
+        return False
+    reader = ImageReader(str(path))
+    iw, ih = reader.getSize()
+    scale = min(max_w / iw, max_h / ih)
+    w, h = iw * scale, ih * scale
+    left = {"center": x - w / 2, "left": x, "right": x - w}[align]
+    pdf.drawImage(reader, left, y, w, h, mask="auto")
+    return True
+
+
+def render_certificate(config: dict | None, *, student_name: str, event: Event, cert_code: str,
+                       issued_at, verify_url: str, issuer=None) -> bytes:
+    """Draw a landscape A4 certificate from a template ``config``
+    (``None`` = the default CollegeHub design) and return PDF bytes."""
+    from app.services.certificate_templates import fill
+    config = {**C.DEFAULT_CERTIFICATE_CONFIG, **(config or {})}
+    _label, primary_hex, accent_hex = C.CERTIFICATE_THEMES.get(
+        config["theme"], C.CERTIFICATE_THEMES["navy_gold"])
+    primary, accent = _hex(primary_hex), _hex(accent_hex)
+
     width, height = landscape(A4)
     buffer = io.BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=(width, height))
-    pdf.setTitle(f"Certificate of Participation - {event.title}")
+    pdf.setTitle(f"{config['title']} - {event.title}")
     pdf.setAuthor("CollegeHub")
 
-    # Border
-    pdf.setStrokeColor(NAVY)
-    pdf.setLineWidth(3)
-    pdf.rect(24, 24, width - 48, height - 48)
-    pdf.setStrokeColor(GOLD)
-    pdf.setLineWidth(1)
-    pdf.rect(34, 34, width - 68, height - 68)
+    # Background image, or the default double border
+    if not _draw_image(pdf, config.get("background"), width / 2, 0, width, height):
+        pdf.setStrokeColor(primary)
+        pdf.setLineWidth(3)
+        pdf.rect(24, 24, width - 48, height - 48)
+        pdf.setStrokeColor(accent)
+        pdf.setLineWidth(1)
+        pdf.rect(34, 34, width - 68, height - 68)
+
+    _draw_image(pdf, config.get("logo_left"), 60, height - 125, 80, 80, align="left")
+    _draw_image(pdf, config.get("logo_right"), width - 60, height - 125, 80, 80, align="right")
 
     centre = width / 2
-    pdf.setFillColor(NAVY)
+    pdf.setFillColor(primary)
     pdf.setFont("Helvetica-Bold", 20)
     pdf.drawCentredString(centre, height - 88, "CollegeHub")
     pdf.setFillColor(GREY)
     pdf.setFont("Helvetica", 10)
     pdf.drawCentredString(centre, height - 104, "COLLEGE EVENT, ENGAGEMENT AND OPERATIONS PLATFORM")
 
-    pdf.setFillColor(NAVY)
-    pdf.setFont("Times-Bold", 38)
-    pdf.drawCentredString(centre, height - 165, "Certificate of Participation")
-    pdf.setStrokeColor(GOLD)
+    title_size = 38
+    while stringWidth(config["title"], "Times-Bold", title_size) > width - 200 and title_size > 22:
+        title_size -= 1
+    pdf.setFillColor(primary)
+    pdf.setFont("Times-Bold", title_size)
+    pdf.drawCentredString(centre, height - 165, config["title"])
+    pdf.setStrokeColor(accent)
     pdf.setLineWidth(1.5)
     pdf.line(centre - 90, height - 180, centre + 90, height - 180)
 
-    pdf.setFillColor(GREY)
-    pdf.setFont("Times-Italic", 15)
-    pdf.drawCentredString(centre, height - 215, "This is to certify that")
+    if config.get("intro"):
+        pdf.setFillColor(GREY)
+        pdf.setFont("Times-Italic", 15)
+        pdf.drawCentredString(centre, height - 215, config["intro"])
 
     # Student name, shrunk to fit the page if it is long
-    name = certificate.student.name
     size = 34
-    while stringWidth(name, "Times-BoldItalic", size) > width - 140 and size > 16:
+    while stringWidth(student_name, "Times-BoldItalic", size) > width - 140 and size > 16:
         size -= 1
-    pdf.setFillColor(NAVY)
+    pdf.setFillColor(primary)
     pdf.setFont("Times-BoldItalic", size)
-    pdf.drawCentredString(centre, height - 258, name)
+    pdf.drawCentredString(centre, height - 258, student_name)
 
+    values = {
+        "student_name": student_name, "event_title": event.title,
+        "event_date": event.event_date.strftime("%d %B %Y"), "venue": event.venue,
+        "club": event.club.name if event.club else "CollegeHub",
+    }
+    body = fill(config["body"], values)
     pdf.setFillColor(GREY)
-    pdf.setFont("Times-Italic", 15)
-    pdf.drawCentredString(centre, height - 290, "has successfully participated in")
-
-    pdf.setFillColor(NAVY)
-    pdf.setFont("Helvetica-Bold", 20)
-    y = height - 322
-    for line in simpleSplit(event.title, "Helvetica-Bold", 20, width - 160)[:2]:
+    pdf.setFont("Times-Roman", 15)
+    y = height - 292
+    for line in simpleSplit(body, "Times-Roman", 15, width - 180)[:4]:
         pdf.drawCentredString(centre, y, line)
-        y -= 26
+        y -= 21
 
-    pdf.setFillColor(GREY)
-    pdf.setFont("Helvetica", 12)
-    pdf.drawCentredString(
-        centre, y - 6,
-        f"held on {event.event_date.strftime('%d %B %Y')} at {event.venue}"[:110],
-    )
-
-    # Footer: certificate ID, QR verification, signature
-    pdf.setFont("Helvetica", 9)
-    pdf.drawString(70, 78, f"Certificate ID: {certificate.cert_code}")
-    pdf.drawString(70, 64, f"Issued on: {certificate.issued_at.strftime('%d %B %Y')}")
-
+    # Footer: verification QR and certificate ID on the left
     qr_img = qrcode.make(verify_url)
     qr_buf = io.BytesIO()
     qr_img.save(qr_buf, format="PNG")
     qr_buf.seek(0)
-    pdf.drawImage(ImageReader(qr_buf), centre - 28, 52, 56, 56)
-    pdf.setFont("Helvetica", 7)
-    pdf.drawCentredString(centre, 44, "Scan to verify")
-
-    issuer = certificate.issued_by
-    signer = issuer.name if issuer else event.organizer.name
-    role = C.ROLE_LABELS.get(issuer.role, "Organizer") if issuer else "Organizer"
-    pdf.setStrokeColor(NAVY)
-    pdf.setLineWidth(0.8)
-    pdf.line(width - 270, 92, width - 70, 92)
-    pdf.setFillColor(NAVY)
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.drawCentredString(width - 170, 78, signer)
+    pdf.drawImage(ImageReader(qr_buf), 64, 70, 58, 58)
     pdf.setFillColor(GREY)
+    pdf.setFont("Helvetica", 7)
+    pdf.drawCentredString(93, 62, "Scan to verify")
     pdf.setFont("Helvetica", 9)
-    pdf.drawCentredString(width - 170, 64, f"Authorized by {role}, CollegeHub")
+    pdf.drawString(132, 104, f"Certificate ID: {cert_code}")
+    pdf.drawString(132, 90, f"Issued on: {issued_at.strftime('%d %B %Y')}")
+
+    signatories = config.get("signatories") or []
+    if not signatories:      # default design: the issuer, without an image
+        signer = issuer or event.organizer
+        role = C.ROLE_LABELS.get(signer.role, "Organizer") if signer else "Organizer"
+        signatories = [{"name": signer.name if signer else "", "image": None,
+                        "designation": f"Authorized by {role}, CollegeHub"}]
+    left_edge, right_edge = 330, width - 60
+    slot_w = (right_edge - left_edge) / len(signatories)
+    for index, slot in enumerate(signatories):
+        x = left_edge + slot_w * (index + 0.5)
+        line_w = min(170, slot_w - 20)
+        _draw_image(pdf, slot.get("image"), x, 96, line_w, 46)
+        pdf.setStrokeColor(primary)
+        pdf.setLineWidth(0.8)
+        pdf.line(x - line_w / 2, 92, x + line_w / 2, 92)
+        pdf.setFillColor(primary)
+        pdf.setFont("Helvetica-Bold", 10)
+        pdf.drawCentredString(x, 78, slot.get("name") or "")
+        pdf.setFillColor(GREY)
+        pdf.setFont("Helvetica", 8.5)
+        pdf.drawCentredString(x, 65, (slot.get("designation") or "")[:60])
 
     pdf.showPage()
     pdf.save()
     return buffer.getvalue()
+
+
+def certificate_pdf(certificate: Certificate, verify_url: str) -> bytes:
+    """The PDF for an issued certificate, in the design it was issued with."""
+    return render_certificate(
+        certificate.template_snapshot, student_name=certificate.student.name,
+        event=certificate.event, cert_code=certificate.cert_code,
+        issued_at=certificate.issued_at, verify_url=verify_url, issuer=certificate.issued_by)
+
+
+def preview_pdf(event: Event, config: dict | None, verify_url: str) -> bytes:
+    """A sample certificate with a placeholder name, for checking a design."""
+    from app.services.certificate_templates import resolve_signatures
+    if config is not None:
+        config, _missing = resolve_signatures(config)
+    return render_certificate(config, student_name="Sample Student Name", event=event,
+                              cert_code="CERT-PREVIEW", issued_at=now(),
+                              verify_url=verify_url)

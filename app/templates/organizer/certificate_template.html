@@ -1,0 +1,109 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, csrf, badge %}
+{% block title %}Certificate design · {{ event.title }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('organizer.event_manage', event_id=event.id, tab='certificates') }}"><i class="bi bi-arrow-left"></i> {{ event.title }}</a></nav>
+{% call page_header('Certificate design', event.title) %}
+  {% if template %}{{ badge(template.status_label, {'approved':'success','pending':'warning','rejected':'danger'}.get(template.status, 'neutral')) }}{% endif %}
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.certificate_template_preview', event_id=event.id) }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>Preview saved design</a>
+{% endcall %}
+
+{% if locked %}
+<div class="alert alert-secondary ch-alert"><i class="bi bi-lock me-2"></i>Certificates have been issued with this design, so it can no longer be changed.</div>
+{% endif %}
+{% if template and template.status == 'rejected' and template.faculty_remarks %}
+<div class="alert alert-danger ch-alert"><i class="bi bi-chat-left-text me-2"></i><strong>Faculty asked for changes:</strong> {{ template.faculty_remarks }}</div>
+{% elif template and template.status == 'draft' and template.approved_config %}
+<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>You changed an approved design. Until Faculty approve the new version, certificates are issued with the previously approved one.</div>
+{% elif not template %}
+<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>This event uses the <strong>default design</strong>. Customise it below; Faculty approve your design before it is used.</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="ch-mw-md" novalidate>
+  {{ csrf() }}
+  <fieldset {{ 'disabled' if locked }}>
+  <div class="ch-card ch-card-body mb-4">
+    <h2 class="mb-3">Wording</h2>
+    {% set custom_title = config.title not in C.CERTIFICATE_TITLES %}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="title">Certificate type</label>
+        <select class="form-select{{ ' is-invalid' if errors.title }}" id="title" name="title" data-toggle-custom>
+          {% for t in C.CERTIFICATE_TITLES %}<option value="{{ t }}" {{ 'selected' if t == config.title }}>{{ t }}</option>{% endfor %}
+          <option value="custom" {{ 'selected' if custom_title }}>Custom title...</option>
+        </select></div>
+      <div class="col-md-6" data-custom-title {{ 'hidden' if not custom_title }}><label class="form-label" for="title_custom">Custom title</label>
+        <input class="form-control{{ ' is-invalid' if errors.title }}" id="title_custom" name="title_custom" maxlength="80" value="{{ config.title if custom_title else '' }}" placeholder="e.g. Certificate of Excellence">
+        {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}</div>
+      <div class="col-12"><label class="form-label" for="intro">Opening line</label>
+        <input class="form-control{{ ' is-invalid' if errors.intro }}" id="intro" name="intro" maxlength="120" value="{{ config.intro }}">
+        {% if errors.intro %}<div class="invalid-feedback">{{ errors.intro }}</div>{% endif %}
+        <div class="form-text">Shown above the student's name.</div></div>
+      <div class="col-12"><label class="form-label" for="body">Text after the name</label>
+        <textarea class="form-control{{ ' is-invalid' if errors.body }}" id="body" name="body" rows="3" maxlength="400">{{ config.body }}</textarea>
+        {% if errors.body %}<div class="invalid-feedback">{{ errors.body }}</div>{% endif %}
+        <div class="form-text">You can use: {% for key, meaning in C.CERTIFICATE_PLACEHOLDERS.items() %}<code>{{ '{' ~ key ~ '}' }}</code> ({{ meaning }}){{ ', ' if not loop.last }}{% endfor %}.</div></div>
+      <div class="col-md-6"><label class="form-label" for="theme">Colour theme</label>
+        <select class="form-select" id="theme" name="theme">{% for key, t in C.CERTIFICATE_THEMES.items() %}<option value="{{ key }}" {{ 'selected' if key == config.theme }}>{{ t[0] }}</option>{% endfor %}</select></div>
+    </div>
+    <p class="small ch-muted mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>Every certificate always shows the student's name, the certificate ID and a QR code anyone can scan to verify it. These cannot be removed.</p>
+  </div>
+
+  <div class="ch-card ch-card-body mb-4">
+    <h2 class="mb-3">Logos and background <span class="ch-muted small fw-normal">(optional)</span></h2>
+    <div class="row g-3">
+      {% for key, label, help in (('logo_left', 'Left logo', 'e.g. the college logo'), ('logo_right', 'Right logo', 'e.g. the club logo'), ('background', 'Background image', 'Replaces the border. Landscape A4, keep the centre light so text stays readable.')) %}
+      <div class="col-md-4">
+        <label class="form-label" for="{{ key }}">{{ label }}</label>
+        {% if config[key] %}<div class="ch-asset-thumb mb-2"><img src="{{ url_for('main.certificate_asset', filename=config[key]) }}" alt="Current {{ label|lower }}"></div>
+          <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" id="remove_{{ key }}" name="remove_{{ key }}" value="1"><label class="form-check-label" for="remove_{{ key }}">Remove</label></div>{% endif %}
+        <input class="form-control form-control-sm{{ ' is-invalid' if errors[key] }}" type="file" id="{{ key }}" name="{{ key }}" accept="image/png,image/jpeg,image/webp">
+        {% if errors[key] %}<div class="invalid-feedback">{{ errors[key] }}</div>{% endif %}
+        <div class="form-text">{{ help }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="ch-card ch-card-body mb-4">
+    <h2 class="mb-1">Signatures</h2>
+    <p class="small ch-muted mb-3">Choose up to {{ C.MAX_SIGNATORIES }}. Every chosen signature must have an image before you can submit. Your own and Faculty members' signatures come from <a href="{{ url_for('main.signature') }}">My e-signature</a>; signatures of other people (HOD, Principal) are uploaded here and Faculty confirm them when they approve the design.</p>
+    {% for i in range(C.MAX_SIGNATORIES) %}
+    {% set slot = config.signatories[i] if i < config.signatories|length else {} %}
+    <div class="ch-sig-slot{{ ' is-invalid-slot' if errors['sig_' ~ i] }}" data-sig-slot>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small" for="sig_kind_{{ i }}">Signature {{ i + 1 }}</label>
+          <select class="form-select form-select-sm" id="sig_kind_{{ i }}" name="sig_kind_{{ i }}" data-sig-kind>
+            <option value="" {{ 'selected' if not slot.kind }}>Not used</option>
+            <option value="self" {{ 'selected' if slot.kind == 'self' }}>Me ({{ current_user.name }})</option>
+            <option value="faculty" {{ 'selected' if slot.kind == 'faculty' }}>A Faculty member</option>
+            <option value="external" {{ 'selected' if slot.kind == 'external' }}>Someone else (upload)</option>
+          </select></div>
+        <div class="col-md-3" data-show="faculty"><label class="form-label small" for="sig_faculty_{{ i }}">Faculty member</label>
+          <select class="form-select form-select-sm" id="sig_faculty_{{ i }}" name="sig_faculty_{{ i }}">
+            {% for f in faculty %}<option value="{{ f.id }}" {{ 'selected' if slot.user_id == f.id }}>{{ f.name }}{{ '' if f.signature_file else ' (no signature yet)' }}</option>{% endfor %}
+          </select></div>
+        <div class="col-md-3" data-show="external"><label class="form-label small" for="sig_name_{{ i }}">Name</label>
+          <input class="form-control form-control-sm" id="sig_name_{{ i }}" name="sig_name_{{ i }}" maxlength="80" value="{{ slot.name if slot.kind == 'external' else '' }}" placeholder="e.g. Prof. A. Khan"></div>
+        <div class="col-md-3" data-show="any"><label class="form-label small" for="sig_designation_{{ i }}">Designation</label>
+          <input class="form-control form-control-sm" id="sig_designation_{{ i }}" name="sig_designation_{{ i }}" maxlength="80" value="{{ slot.designation or '' }}" placeholder="e.g. Head of Department"></div>
+        <div class="col-md-3" data-show="external"><label class="form-label small" for="sig_image_{{ i }}">Signature image</label>
+          <input class="form-control form-control-sm" type="file" id="sig_image_{{ i }}" name="sig_image_{{ i }}" accept="image/png,image/jpeg,image/webp">
+          {% if slot.kind == 'external' and slot.image %}<div class="ch-asset-thumb ch-asset-sig mt-1"><img src="{{ url_for('main.certificate_asset', filename=slot.image) }}" alt="Uploaded signature"></div>{% endif %}</div>
+      </div>
+      {% if errors['sig_' ~ i] %}<div class="text-danger small mt-1">{{ errors['sig_' ~ i] }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% if not current_user.signature_file %}<p class="small text-warning-emphasis mt-2 mb-0"><i class="bi bi-exclamation-circle me-1"></i>You have not uploaded your own e-signature yet.</p>{% endif %}
+  </div>
+  </fieldset>
+
+  {% if not locked %}
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-secondary" type="submit" name="action" value="save">Save draft</button>
+    <button class="btn btn-primary" type="submit" name="action" value="submit"><i class="bi bi-send me-1"></i>Save and submit for approval</button>
+    {% if template %}<button class="btn btn-link text-danger" type="submit" name="action" value="discard" formnovalidate data-confirm-click="Remove the custom design and use the default one?">Use default design</button>{% endif %}
+  </div>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/certificate_template.js') }}"></script>{% endblock %}

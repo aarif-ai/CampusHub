@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, csrf %}
+{% block title %}My e-signature{% endblock %}
+{% block content %}
+{% call page_header('My e-signature', 'Used on certificates you sign. Only you can upload it.') %}{% endcall %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ch-card ch-card-body">
+      <h2 class="mb-3">Current signature</h2>
+      {% if current_user.signature_file %}
+        <div class="ch-signature-box mb-3"><img src="{{ url_for('main.certificate_asset', filename=current_user.signature_file) }}" alt="Your e-signature"></div>
+        <form method="post" data-confirm="Remove your e-signature? Approved designs and issued certificates keep the old one.">
+          {{ csrf() }}<input type="hidden" name="action" value="remove">
+          <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i>Remove</button>
+        </form>
+      {% else %}
+        <p class="ch-muted mb-0">You have not uploaded a signature yet. Certificate designs that use your signature cannot be submitted until you do.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <form method="post" enctype="multipart/form-data" class="ch-card ch-card-body">
+      {{ csrf() }}
+      <h2 class="mb-3">{{ 'Replace' if current_user.signature_file else 'Upload' }} signature</h2>
+      <label class="form-label" for="signature">Signature image</label>
+      <input class="form-control mb-2" type="file" id="signature" name="signature" accept="image/png,image/jpeg,image/webp" required>
+      <ul class="small ch-muted mb-3">
+        <li>Sign on plain white paper with a dark pen and take a clear, well-lit photo, or use a PNG with a transparent background.</li>
+        <li>A white background is removed automatically. PNG, JPG or WEBP, up to 1 MB.</li>
+        <li>The image is stored privately and only appears inside certificate PDFs.</li>
+      </ul>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Save signature</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

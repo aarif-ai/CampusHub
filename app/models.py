@@ -68,6 +68,8 @@ class User(UserMixin, db.Model):
     department = db.Column(db.String(120))
     account_status = db.Column(db.String(12), nullable=False, default=C.ACCOUNT_ACTIVE)
     must_change_password = db.Column(db.Boolean, nullable=False, default=False)
+    # Organizer / Faculty e-signature image (private file, used on certificates).
+    signature_file = db.Column(db.String(255))
     password_changed_at = db.Column(db.DateTime)
 
     verification_status = db.Column(db.String(12))
@@ -336,6 +338,10 @@ class Event(db.Model):
         "EventChangeRequest", back_populates="event", cascade="all, delete-orphan",
         order_by="EventChangeRequest.created_at.desc()",
     )
+    certificate_template = db.relationship(
+        "CertificateTemplate", back_populates="event", uselist=False,
+        cascade="all, delete-orphan",
+    )
     sessions = db.relationship(
         "EventSession", back_populates="event", cascade="all, delete-orphan",
         order_by="[EventSession.start_time, EventSession.id]",
@@ -443,6 +449,44 @@ class Event(db.Model):
 
     def __repr__(self):
         return f"<Event {self.id} {self.title!r} {self.status}>"
+
+
+class CertificateTemplate(db.Model):
+    """An event's custom certificate design, approved by Faculty.
+
+    ``config`` is the organizer's working copy; ``approved_config`` is the
+    last version Faculty approved and the one certificates are issued with.
+    """
+    __tablename__ = "certificate_templates"
+    __table_args__ = (
+        CheckConstraint(_in_list("status", C.TEMPLATE_STATUSES),
+                        name="ck_certificate_templates_status"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"),
+                         nullable=False, unique=True)
+    status = db.Column(db.String(20), nullable=False, default=C.TPL_DRAFT)
+    config = db.Column(db.JSON, nullable=False)
+    approved_config = db.Column(db.JSON)
+    submitted_at = db.Column(db.DateTime)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    reviewed_at = db.Column(db.DateTime)
+    faculty_remarks = db.Column(db.Text)
+    updated_at = db.Column(db.DateTime, nullable=False, default=now, onupdate=now)
+
+    event = db.relationship("Event", back_populates="certificate_template")
+    reviewed_by = db.relationship("User")
+
+    @validates("status")
+    def _validate_status(self, _key, value):
+        if value not in C.TEMPLATE_STATUSES:
+            raise ValueError(f"Invalid template status: {value}")
+        return value
+
+    @property
+    def status_label(self) -> str:
+        return C.TEMPLATE_STATUS_LABELS[self.status]
 
 
 class EventSession(db.Model):
@@ -812,6 +856,9 @@ class Certificate(db.Model):
     student = db.relationship("User", foreign_keys=[student_id], backref="certificates")
     event = db.relationship("Event", back_populates="certificates")
     issued_by = db.relationship("User", foreign_keys=[issued_by_id])
+    # The approved template design frozen at issue time (None = default design),
+    # so later template edits never change an issued certificate.
+    template_snapshot = db.Column(db.JSON)
 
 
 class Announcement(db.Model):
