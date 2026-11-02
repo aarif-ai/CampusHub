@@ -1,12 +1,12 @@
 {% extends "layouts/app.html" %}
 {% from "components/macros.html" import page_header, stat_card, status_badge %}
 {% block title %}QR scanner · {{ event.title }}{% endblock %}
-{% block head %}<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='vendor/html5-qrcode/html5-qrcode.min.js') }}"></script>{% endblock %}
 {% block content %}
 <nav class="small mb-3"><a class="ch-link" href="{{ url_for('logistics.event', event_id=event.id) }}"><i class="bi bi-arrow-left"></i> {{ event.title }}</a></nav>
 {% call page_header('Door scanner', event.title ~ ' · ' ~ event.event_date|fmt_date ~ ' · ' ~ event.venue) %}{% endcall %}
 
-<div data-scanner data-scan-url="{{ url_for('logistics.scan') }}" data-event-id="{{ event.id }}">
+<div class="ch-scan-dark" data-scanner data-scan-url="{{ url_for('logistics.scan') }}" data-event-id="{{ event.id }}">
   <div class="row g-3 mb-3">
     <div class="col-4">{{ stat_card('Inside now', event.inside_count, 'bi-door-open', tone='good', value_id='count-inside') }}</div>
     <div class="col-4">{{ stat_card('Checked in', event.attended_count, 'bi-person-check', value_id='count-attended') }}</div>
@@ -34,16 +34,16 @@
         <button class="btn btn-primary" id="scan-start" type="button"><i class="bi bi-camera me-1"></i>Start scanning</button>
         <button class="btn btn-outline-secondary d-none" id="scan-stop" type="button"><i class="bi bi-stop-circle me-1"></i>Stop camera</button>
       </div>
-      <form id="manual-form" class="ch-card ch-card-body" data-no-loading autocomplete="off">
+    </div>
+    <div>
+      <div id="scan-result" class="ch-result state-idle mb-4" aria-live="assertive"></div>
+      <form id="manual-form" class="ch-card ch-card-body mb-4" data-no-loading autocomplete="off">
         <label class="form-label" for="manual-value">Manual entry (if a camera is not available)</label>
         <div class="d-flex gap-2">
           <input class="form-control ch-code" id="manual-value" placeholder="CH-2026-004-7K2QX" maxlength="60">
           <button class="btn btn-outline-secondary" type="submit" id="manual-submit">Check in</button>
         </div>
       </form>
-    </div>
-    <div>
-      <div id="scan-result" class="ch-result state-idle mb-4" aria-live="assertive"></div>
       <div class="ch-card">
         <div class="ch-card-head"><h2>Recent scans</h2></div>
         <ul class="ch-list" id="recent-scans">

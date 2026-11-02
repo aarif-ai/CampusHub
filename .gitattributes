@@ -1,0 +1,5 @@
+# Binary assets: never touch line endings
+*.woff2 binary
+*.woff binary
+*.png binary
+*.pdf binary

@@ -15,6 +15,7 @@ from app.models import (
     VolunteerOpportunity,
 )
 from app.services import achievements, analytics, qr, verification, volunteering
+from app.services import attendance as attendance_service
 from app.services import documents as doc_service
 from app.services import certificates as cert_service
 from app.services.announcements import announcements_for
@@ -251,7 +252,9 @@ def registration_detail(reg_id):
     certificate = Certificate.query.filter_by(
         student_id=current_user.id, event_id=registration.event_id).first()
     return render_template("student/registration_detail.html",
-                           registration=registration, certificate=certificate)
+                           registration=registration, certificate=certificate,
+                           presence=attendance_service.student_attendance(registration),
+                           format_duration=attendance_service.format_duration)
 
 
 @bp.route("/registrations/<int:reg_id>/qr.png")

@@ -78,39 +78,48 @@
 {% endmacro %}
 
 {# ---- Events ------------------------------------------------------------- #}
-{% macro event_cover(event) %}
-{% if event.image %}
-  <img class="ch-event-img" src="{{ url_for('main.cover', filename=event.image) }}" alt="" loading="lazy">
-{% else %}
-  <div class="ch-event-img ch-cover-{{ event.category|lower }}" aria-hidden="true"><i class="bi {{ event.icon }}"></i></div>
-{% endif %}
+{% macro event_cover(event, overlay=false) %}
+<div class="ch-cover ch-cover-{{ event.category|lower }}">
+  {% if event.image %}
+    <img class="ch-event-img" src="{{ url_for('main.cover', filename=event.image) }}" alt="" loading="lazy">
+  {% else %}
+    <i class="bi {{ event.icon }} ch-cover-icon" aria-hidden="true"></i>
+  {% endif %}
+  {% if overlay %}
+  <div class="ch-cover-overlay">
+    <span class="ch-cover-pill">{{ event.category }}</span>
+    <span class="ch-cover-pill ch-cover-pill-light">{{ event.countdown_label }}</span>
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro seats_bar(event) %}
+<div class="ch-seats{{ ' is-full' if event.is_full }}{{ ' is-low' if 'Almost' in event.seats_label }}">
+  <div class="ch-seats-track" aria-hidden="true"><span style="width: {{ event.fill_percent }}%"></span></div>
+  <span class="ch-seats-label">{{ event.seats_label }}</span>
+</div>
 {% endmacro %}
 
 {% macro event_card(event, registered=false) %}
 <article class="ch-event-card">
   <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="ch-event-cover-link" tabindex="-1" aria-hidden="true">
-    {{ event_cover(event) }}
+    {{ event_cover(event, overlay=true) }}
   </a>
   <div class="ch-event-body">
-    <div class="ch-event-meta">
-      <span class="ch-chip"><i class="bi {{ event.icon }}" aria-hidden="true"></i>{{ event.category }}</span>
-      {% if registered %}<span class="ch-badge ch-badge-success"><i class="bi bi-check2" aria-hidden="true"></i>Registered</span>{% endif %}
-    </div>
     <h3 class="ch-event-title"><a href="{{ url_for('main.event_detail', event_id=event.id) }}">{{ event.title }}</a></h3>
     <ul class="ch-event-facts">
-      <li><i class="bi bi-calendar3" aria-hidden="true"></i>{{ event.event_date|fmt_date }}</li>
-      <li><i class="bi bi-clock" aria-hidden="true"></i>{{ event.start_time|fmt_time }} &ndash; {{ event.end_time|fmt_time }}</li>
+      <li><i class="bi bi-calendar3" aria-hidden="true"></i>{{ event.event_date|fmt_date }} &middot; {{ event.start_time|fmt_time }}</li>
       <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ event.venue }}</li>
     </ul>
     <div class="ch-event-foot">
       {% if event.is_past %}
         <span class="ch-muted small">Event completed</span>
-      {% elif event.is_full %}
-        <span class="ch-badge ch-badge-danger">Full</span>
       {% else %}
-        <span class="ch-muted small">{{ event.seats_left }} of {{ event.capacity }} seats left</span>
+        {{ seats_bar(event) }}
       {% endif %}
-      <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="ch-link">View <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="btn {{ 'btn-success' if registered else 'btn-light' }} w-100">
+        {% if registered %}<i class="bi bi-check2 me-1" aria-hidden="true"></i>Registered{% elif event.registration_open %}View and register{% else %}View event{% endif %}</a>
     </div>
   </div>
 </article>

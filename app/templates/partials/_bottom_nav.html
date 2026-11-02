@@ -1,0 +1,16 @@
+{# Phone-only bottom navigation for students (hidden from the large breakpoint up). #}
+{% set items = [
+  ('student.dashboard', 'bi-house', 'Home', []),
+  ('main.events', 'bi-compass', 'Explore', ['main.event_detail']),
+  ('student.registrations', 'bi-ticket-perforated', 'Tickets', ['student.registration_detail']),
+  ('student.assistant', 'bi-chat-square-text', 'Assistant', []),
+  ('student.profile', 'bi-person-circle', 'Profile', ['student.profile_edit', 'student.certificates']),
+] %}
+<nav class="ch-bottom-nav d-lg-none" aria-label="Main">
+  {% for endpoint, icon, label, match in items %}
+    {% set active = request.endpoint == endpoint or request.endpoint in match %}
+    <a href="{{ url_for(endpoint) }}" class="{{ 'active' if active }}" {% if active %}aria-current="page"{% endif %}>
+      <i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span>
+    </a>
+  {% endfor %}
+</nav>

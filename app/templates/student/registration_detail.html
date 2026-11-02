@@ -3,28 +3,55 @@
 {% block title %}Registration {{ registration.reg_code }}{% endblock %}
 {% block content %}
 <nav class="small mb-3"><a class="ch-link" href="{{ url_for('student.registrations') }}"><i class="bi bi-arrow-left"></i> My registrations</a></nav>
-{% call page_header(registration.event.title, 'Show this QR code to the logistics team at the entrance.') %}
+{% set ev = registration.event %}
+{% call page_header('Your ticket', 'Show it at the door when you go in and when you leave.') %}
   <a class="btn btn-outline-secondary" href="{{ url_for('main.event_detail', event_id=registration.event.id) }}">Event page</a>
 {% endcall %}
 
 <div class="row g-4">
   <div class="col-lg-5">
-    <div class="ch-qr-card {{ 'ch-qr-cancelled' if not registration.is_confirmed }}">
-      {% if registration.is_confirmed %}
-        <img src="{{ url_for('student.qr_image', reg_id=registration.id) }}" alt="Your personal QR code for {{ registration.event.title }}" width="280" height="280">
-      {% else %}
-        <p class="ch-muted my-5">This registration was cancelled.</p>
-      {% endif %}
-      <div class="ch-reg-code">{{ registration.reg_code }}</div>
-      <div class="mt-2">
-        {% if not registration.is_confirmed %}{{ badge('Cancelled', 'danger') }}
-        {% elif registration.attendance %}{{ badge('Checked in ' ~ (registration.attendance.scanned_at|fmt_datetime), 'success', 'bi-check2-circle') }}
-        {% else %}{{ badge('Confirmed, not yet checked in', 'info') }}{% endif %}
+    <article class="ch-ticket {{ 'ch-qr-cancelled' if not registration.is_confirmed }}" aria-label="Event ticket">
+      <header class="ch-ticket-head ch-cover-{{ ev.category|lower }}">
+        <span>{{ ev.category }} · Admit one</span>
+        <h2>{{ ev.title }}</h2>
+      </header>
+      <dl class="ch-ticket-facts">
+        <div><dt>Date</dt><dd>{{ ev.event_date|fmt_short_date }}</dd></div>
+        <div><dt>Time</dt><dd>{{ ev.start_time|fmt_time }} &ndash; {{ ev.end_time|fmt_time }}</dd></div>
+        <div class="wide"><dt>Venue</dt><dd>{{ ev.venue }}</dd></div>
+        <div><dt>Attendee</dt><dd>{{ registration.student.name }}</dd></div>
+        <div><dt>Certificate</dt><dd>Stay {{ ev.min_attendance_percent }}%+</dd></div>
+      </dl>
+      <div class="ch-ticket-tear" aria-hidden="true"></div>
+      <div class="ch-ticket-qr">
+        {% if registration.is_confirmed %}
+          <img src="{{ url_for('student.qr_image', reg_id=registration.id) }}" alt="Your personal QR code for {{ ev.title }}" width="220" height="220">
+        {% else %}
+          <p class="ch-muted my-4">This registration was cancelled.</p>
+        {% endif %}
+        <div class="ch-reg-code">{{ registration.reg_code }}</div>
+        <div>
+          {% if not registration.is_confirmed %}{{ badge('Cancelled', 'danger') }}
+          {% elif presence.state == 'inside' %}{{ badge('Inside now', 'info', 'bi-door-open') }}
+          {% elif registration.attendance %}{{ badge('Checked in ' ~ (registration.attendance.scanned_at|fmt_datetime), 'success', 'bi-check2-circle') }}
+          {% else %}{{ badge('Confirmed, not yet checked in', 'info') }}{% endif %}
+        </div>
+        <p class="small ch-muted mt-2 mb-0">Personal to you. Do not share this code.</p>
       </div>
-      <p class="small ch-muted mt-3 mb-0">Personal to you. Do not share this code.</p>
-    </div>
+    </article>
   </div>
   <div class="col-lg-7">
+    {% if presence.seconds is not none %}
+    <div class="ch-card ch-card-body mb-4">
+      <h2 class="mb-3">Your time inside</h2>
+      <div class="d-flex flex-wrap align-items-baseline gap-3 mb-2">
+        <strong class="ch-stat-value">{{ format_duration(presence.seconds) }}</strong>
+        <span class="ch-muted">{{ presence.percent }}% of the event &middot; {{ C.ATTENDANCE_STATE_LABELS[presence.state] }}</span>
+      </div>
+      <div class="ch-seats{{ ' is-low' if presence.percent < ev.min_attendance_percent }}"><div class="ch-seats-track" aria-hidden="true"><span style="width: {{ [presence.percent, 100]|min }}%"></span></div><span class="ch-seats-label">{{ ev.min_attendance_percent }}% needed for a certificate</span></div>
+      <p class="small ch-muted mt-3 mb-0">{% for v in presence.visits %}In {{ v.entry_at|fmt_time }} &rarr; {{ v.exit_at|fmt_time if v.exit_at else 'still inside' }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+    </div>
+    {% endif %}
     <div class="ch-card ch-card-body mb-4">
       <h2 class="mb-3">Registration details</h2>
       <dl class="ch-kv">
