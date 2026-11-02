@@ -11,6 +11,7 @@ from app.models import Event, EventChangeRequest, Registration
 from app.services import accounts, analytics, audit, event_changes
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import sessions as session_service
 from app.services.announcements import announcements_for, create_announcement
 from app.services.errors import ServiceError
 from app.utils import now
@@ -141,6 +142,30 @@ def complete(event_id):
     except ServiceError as exc:
         flash(exc.message, "danger")
     return redirect(url_for("faculty.report", event_id=event.id))
+
+
+@bp.route("/events/<int:event_id>/schedule/edit", methods=["GET", "POST"])
+@role_required(C.FACULTY)
+def schedule_edit(event_id):
+    """Faculty adjust, add or remove sessions of a live event directly."""
+    event = db.get_or_404(Event, event_id)
+    if not session_service.can_adjust_live(event, current_user):
+        flash("Only approved or published events can be adjusted here.", "warning")
+        return redirect(url_for("faculty.report", event_id=event.id))
+    if request.method == "POST":
+        try:
+            changed = session_service.update_live_schedule(event, current_user, request.form)
+            flash("Schedule updated. The organizer has been notified." if changed
+                  else "Nothing was changed.", "success" if changed else "info")
+            return redirect(url_for("faculty.report", event_id=event.id))
+        except ServiceError as exc:
+            flash(exc.message, "danger")
+        rows = session_service.rows_from_form(request.form)
+    else:
+        rows = session_service.rows_from_event(event)
+    return render_template("shared/schedule_edit.html", event=event, session_rows=rows,
+                           can_add_remove=True,
+                           back_url=url_for("faculty.report", event_id=event.id))
 
 
 @bp.route("/events")

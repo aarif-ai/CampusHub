@@ -11,7 +11,7 @@
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
-  {% set labels = {'overview':'Overview','registrations':'Registrations','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements'} %}
+  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements'} %}
   {% for t in tabs %}
   <li class="nav-item"><a class="nav-link {{ 'active' if t == tab }}" href="{{ url_for('organizer.event_manage', event_id=event.id, tab=t) }}">{{ labels[t] }}</a></li>
   {% endfor %}
@@ -91,6 +91,21 @@
   {% endfor %}</ul>
 </div>
 {% endif %}
+
+{# ===== SCHEDULE ===== #}
+{% elif tab == 'schedule' %}
+<div class="ch-card">
+  <div class="ch-card-head"><h2>Schedule and progress</h2>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_edit %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}#schedule"><i class="bi bi-pencil me-1"></i>Edit schedule</a>{% endif %}
+      {% if can_adjust_schedule %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.schedule_edit', event_id=event.id) }}"><i class="bi bi-clock me-1"></i>Adjust times</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}#schedule"><i class="bi bi-plus-slash-minus me-1"></i>Add or remove sessions</a>{% endif %}
+    </div></div>
+  <div class="ch-card-body">
+    {% include 'partials/_schedule.html' %}
+    {% if event.status == 'published' %}<p class="small ch-muted mt-3 mb-0">The Logistics Team marks sessions as they start and finish on the event day. The event can be marked completed once every session is done or skipped.</p>{% endif %}
+  </div>
+</div>
 
 {# ===== REGISTRATIONS ===== #}
 {% elif tab == 'registrations' %}

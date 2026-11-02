@@ -15,6 +15,13 @@
 </div>
 <div class="row g-4">
   <div class="col-lg-8">
+    <div class="ch-card mb-4" id="schedule">
+      <div class="ch-card-head"><h2>Session progress</h2></div>
+      <div class="ch-card-body">
+        {% include 'partials/_schedule.html' %}
+        {% if event.sessions and not can_tick %}<p class="small ch-muted mt-3 mb-0">{% if event.status != 'published' %}Session progress opens once the event is published.{% else %}You can mark sessions from the day of the event.{% endif %}</p>{% endif %}
+      </div>
+    </div>
     <div class="ch-card mb-4">
       <div class="ch-card-head"><h2>Event day checklist</h2></div>
       {% if event.tasks %}

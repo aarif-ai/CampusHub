@@ -26,6 +26,10 @@
       <p class="ch-prewrap mb-0">{{ event.description }}</p>
     </div>
     <div class="ch-card mb-4">
+      <div class="ch-card-head"><h2>Proposed schedule</h2></div>
+      <div class="ch-card-body">{% include 'partials/_schedule.html' %}</div>
+    </div>
+    <div class="ch-card mb-4">
       <div class="ch-card-head"><h2>Supporting documents</h2></div>
       {% if event.documents %}<ul class="ch-list">{% for d in event.documents %}
         <li class="ch-row"><div><i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ d.original_filename }}<span class="ch-sub">{{ d.page_count }} pages</span></div>

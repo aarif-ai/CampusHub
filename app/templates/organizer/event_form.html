@@ -29,7 +29,6 @@
       <div class="col-md-6">{{ field('faculty_coordinator', 'Faculty coordinator (optional)', form.get('faculty_coordinator',''), 'text', errors) }}</div>
       <div class="col-md-6">{{ field('contact_info', 'Contact information (optional)', form.get('contact_info',''), 'text', errors, placeholder='Email or phone for questions') }}</div>
       <div class="col-12">{{ field('eligibility', 'Eligibility (optional)', form.get('eligibility',''), 'text', errors, placeholder='e.g. All verified members; 2nd year and above') }}</div>
-      <div class="col-12">{{ textarea_field('schedule', 'Schedule (optional)', form.get('schedule',''), errors, false, 3, 'e.g. 10:00 Opening | 10:30 Keynote', maxlength=3000) }}</div>
       <div class="col-12">{{ textarea_field('rules', 'Rules (optional)', form.get('rules',''), errors, false, 3, maxlength=3000) }}</div>
     </div>
   </div>
@@ -44,6 +43,12 @@
       <div class="col-md-6">{{ field('capacity', 'Capacity', form.get('capacity',''), 'number', errors, true, attrs='min="1" max="5000"') }}</div>
       <div class="col-md-6">{{ field('registration_deadline', 'Registration deadline', form.get('registration_deadline',''), 'datetime-local', errors, true, help='Must be before the event starts.') }}</div>
     </div>
+  </div>
+
+  <div class="ch-card ch-card-body mb-4" id="schedule">
+    <h2 class="mb-1">Schedule</h2>
+    <p class="small ch-muted mb-3">The sessions of the day. Faculty review them with the proposal, and the Logistics Team ticks them off on the event day.</p>
+    {% include 'partials/_session_editor.html' %}
   </div>
 
   <div class="ch-card ch-card-body mb-4">
@@ -78,3 +83,4 @@
   </div>
 </form>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/sessions.js') }}"></script>{% endblock %}

@@ -15,7 +15,7 @@ from reportlab.pdfgen import canvas
 from app import constants as C
 from app.extensions import db
 from app.models import (
-    Announcement, Attendance, Certificate, Club, Event, EventDocument,
+    Announcement, Attendance, Certificate, Club, Event, EventDocument, EventSession,
     Registration, StudentProfile, User, VolunteerApplication,
     VolunteerOpportunity,
 )
@@ -234,8 +234,6 @@ def seed_demo_data() -> str:
         faculty_remarks="Approved. Coordinate seating with logistics.")
 
     ai_summit.department = "Artificial Intelligence & Data Science"
-    ai_summit.schedule = ("09:30 Check-in | 10:00 Opening | 10:30 Keynote | 12:00 Live demos | "
-                          "14:30 Project showcase | 16:00 Closing")
     ai_summit.rules = "Carry your college ID. Recording the keynote is not permitted."
 
     # --- 3. Upcoming hackathon ----------------------------------------------
@@ -340,6 +338,43 @@ def seed_demo_data() -> str:
         ("What to bring", "Bring your own laptop, charger and extension board. Internet access and meals "
                           "are provided by the organizers."),
     ])
+
+    # --- Session schedules ----------------------------------------------------
+    def schedule(event, rows, finished=False):
+        """rows: (start "HH:MM", end "HH:MM", title, speaker). A finished event
+        gets every session done, with realistic actual times."""
+        for start, end, title, speaker in rows:
+            s_time = datetime.strptime(start, "%H:%M").time()
+            e_time = datetime.strptime(end, "%H:%M").time()
+            session = EventSession(event_id=event.id, title=title, start_time=s_time,
+                                   end_time=e_time, speaker=speaker)
+            if finished:
+                session.status = C.SESSION_DONE
+                session.actual_start = datetime.combine(event.event_date, s_time) + timedelta(minutes=4)
+                session.actual_end = datetime.combine(event.event_date, e_time) + timedelta(minutes=6)
+                session.updated_by_id = logi.id
+            db.session.add(session)
+
+    schedule(past, [
+        ("10:00", "10:20", "Welcome and setup check", None),
+        ("10:20", "11:30", "Hands-on: your first classifier", farhana.name),
+        ("11:30", "11:45", "Tea break", None),
+        ("11:45", "13:00", "Evaluating models and Q&A", "ML Club mentors"),
+    ], finished=True)
+    schedule(ai_summit, [
+        ("10:00", "10:30", "Opening and welcome", "Organizing team"),
+        ("10:30", "12:00", "Keynote: AI in study, work and research", "Guest speaker"),
+        ("12:00", "13:00", "Live demos", "AI & ML Club"),
+        ("13:00", "14:30", "Lunch break", None),
+        ("14:30", "16:00", "Student project showcase", None),
+        ("16:00", "16:30", "Closing and certificates information", "Faculty coordinator"),
+    ])
+    schedule(hackathon, [
+        ("09:00", "10:00", "Team check-in and theme reveal", None),
+        ("10:00", "17:00", "Build sprint (mentors on the floor)", "Mentor panel"),
+        ("17:00", "18:00", "Demos, judging and prizes", "Judging panel"),
+    ])
+    db.session.flush()
 
     # --- Registrations, attendance, certificates ----------------------------
     def register(student, event, attended=False, minutes_after_start=5):
