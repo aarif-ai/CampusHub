@@ -403,6 +403,12 @@ a.ch-stat:hover { border-color: var(--ch-border-strong); box-shadow: var(--ch-sh
 .ch-rule { border: 0; border-top: 1px solid var(--ch-border); margin: var(--sp-5) 0; }
 .ch-truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-prewrap { white-space: pre-wrap; }
+/* Before/after table for event change requests */
+.ch-diff tbody th { text-transform: none; letter-spacing: 0; font-size: var(--ch-text-sm); color: var(--ch-text); background: transparent; white-space: nowrap; vertical-align: top; }
+.ch-diff td { vertical-align: top; font-size: var(--ch-text-sm); max-width: 28rem; overflow-wrap: anywhere; }
+.ch-diff-old { background: var(--ch-danger-bg); color: var(--ch-text); }
+.ch-diff-old span { text-decoration: line-through; text-decoration-color: rgba(180, 35, 24, .45); }
+.ch-diff-new { background: var(--ch-success-bg); color: var(--ch-text); font-weight: 500; }
 .ch-mw-sm { max-width: 560px; }
 .ch-mw-md { max-width: 760px; }
 

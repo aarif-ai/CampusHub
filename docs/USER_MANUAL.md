@@ -82,10 +82,23 @@ Open **My events → Manage**. The **Overview** tab shows the status:
 | Status | What you can do |
 |--------|-----------------|
 | Draft | Edit, submit, or delete |
-| Pending approval | Wait, or withdraw it back to a draft |
-| Approved | Press **Publish event** when ready (students can then see it) |
-| Published | Run the event |
+| Pending approval | Edit it (Faculty review your latest version), wait, or withdraw it back to a draft |
+| Approved | Press **Publish event** when ready (students can then see it), or **Request changes** |
+| Published | Run the event, or **Request changes** |
 | Rejected | Read the faculty remarks, edit, and resubmit |
+| Completed | Locked: the event can no longer be edited |
+
+### Change an approved or published event
+1. On the event page press **Request changes**, edit the details (venue, date, time, capacity, description and so on) and optionally add a reason for Faculty.
+2. Press **Send changes for approval**. **Nothing changes for students yet**: they keep seeing the current details.
+3. The Overview tab shows **Changes awaiting faculty approval** with a before/after table. You can **Edit** the pending request again or **Withdraw** it.
+4. When Faculty approve, only the changed details are updated. **Registrations, QR tickets, attendance, logistics tasks, volunteers and documents are all kept.** Registered students and the Logistics Team are notified. If Faculty reject, the event stays as it was and you see their remarks.
+5. Every decided request is listed under **Change history**.
+
+Rules: capacity cannot go below the number of students already registered, the date cannot be in the past, and the registration deadline must be before the event starts. Only one pending request per event.
+
+### Venue clashes
+If another submitted, approved or published event is booked at the same venue at an overlapping time on the same day, CollegeHub shows a **Venue clash** warning when you save, on the event's Overview, and to Faculty during review. It is a warning, not a block: choose another venue or time, or explain in your note. Venue names are compared ignoring capitals and extra spaces, so spell the venue the same way each time.
 
 ### Upload the official document (powers the AI)
 **Documents & AI** tab → choose a PDF → **Upload**. Use a PDF with real text (not a photo of a page). The AI assistant answers student questions from it. The page tells you if no readable text was found.
@@ -130,6 +143,8 @@ Open **My events → Manage**. The **Overview** tab shows the status:
 3. Decide on the right-hand panel:
    - **Approve event**: creates the logistics checklist and notifies the organizer.
    - **Reject with remarks**: remarks are required, so the organizer knows what to fix.
+   - A **Venue clash** warning appears if another event is booked at the same venue and time.
+3a. **Changes to live events** (also under **Event proposals**): when the organizer edits an approved or published event, review the before/after table and the organizer's reason, then **Approve and apply** or **Reject with remarks**. Approval updates only those details; registrations and QR tickets are kept and registered students are notified.
 4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for participants and the checklist; **Print report** makes a paper copy.
 5. **Announcements**: publish to everyone, students, organizers or the logistics team, optionally tied to an event.
 6. **Clubs & activity**: published events and attendance for each club.

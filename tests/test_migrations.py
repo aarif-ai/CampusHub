@@ -56,15 +56,20 @@ def test_upgrade_is_repeatable(file_app):
 
 
 def test_existing_database_is_stamped_and_keeps_data(file_app):
+    from flask_migrate import upgrade
     from app.models import Club
-    db.create_all()  # a database made before migrations existed
+    # Recreate a database made before migrations existed: exactly the
+    # baseline schema, without Alembic's version table.
+    upgrade(revision=BASELINE_REVISION)
+    with db.engine.begin() as conn:
+        conn.execute(text("DROP TABLE alembic_version"))
     db.session.add(Club(name="Legacy Club"))
     db.session.commit()
 
     message = upgrade_database()
 
     assert "Existing database" in message
-    assert _version() is not None
+    assert _version() != BASELINE_REVISION      # newer migrations were applied too
     assert Club.query.filter_by(name="Legacy Club").count() == 1
 
 

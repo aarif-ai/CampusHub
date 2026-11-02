@@ -1,0 +1,17 @@
+{# Before/after table for one EventChangeRequest. Expects ``change``. #}
+<div class="ch-table-wrap"><table class="ch-table ch-diff">
+  <thead><tr><th scope="col">Field</th><th scope="col">Current</th><th scope="col">Proposed</th></tr></thead>
+  <tbody>
+  {% for field, label in C.EVENT_FIELD_LABELS.items() if field in change.changes %}
+    <tr><th scope="row">{{ label }}</th>
+      <td class="ch-diff-old"><span class="ch-prewrap">{{ change.changes[field][0] }}</span></td>
+      <td class="ch-diff-new"><span class="ch-prewrap">{{ change.changes[field][1] }}</span></td></tr>
+  {% endfor %}
+  {% if change.new_image %}
+    <tr><th scope="row">Cover image</th><td class="ch-diff-old">Current image</td><td class="ch-diff-new">New image uploaded</td></tr>
+  {% endif %}
+  {% if not change.changes and not change.new_image %}
+    <tr><td colspan="3" class="ch-muted small">No field changes.</td></tr>
+  {% endif %}
+  </tbody>
+</table></div>

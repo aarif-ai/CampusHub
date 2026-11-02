@@ -326,12 +326,20 @@ class Event(db.Model):
     announcements = db.relationship(
         "Announcement", back_populates="event", cascade="all, delete-orphan",
     )
+    change_requests = db.relationship(
+        "EventChangeRequest", back_populates="event", cascade="all, delete-orphan",
+        order_by="EventChangeRequest.created_at.desc()",
+    )
 
     @validates("status")
     def _validate_status(self, _key, value):
         if value not in C.EVENT_STATUSES:
             raise ValueError(f"Invalid event status: {value}")
         return value
+
+    @property
+    def pending_change_request(self):
+        return next((r for r in self.change_requests if r.status == C.CR_PENDING), None)
 
     # ---- derived values -------------------------------------------------
     @property
@@ -402,6 +410,66 @@ class Event(db.Model):
 
     def __repr__(self):
         return f"<Event {self.id} {self.title!r} {self.status}>"
+
+
+class EventChangeRequest(db.Model):
+    """An organizer's proposed edit to an approved or published event.
+
+    The live event is not touched until Faculty approve; then only the changed
+    fields are updated in place, so registrations, QR tickets, attendance,
+    tasks and documents are never affected.
+    """
+    __tablename__ = "event_change_requests"
+    __table_args__ = (
+        CheckConstraint(_in_list("status", C.CHANGE_REQUEST_STATUSES),
+                        name="ck_change_requests_status"),
+        # At most one pending request per event (database-enforced).
+        Index("uq_change_requests_one_pending", "event_id", unique=True,
+              sqlite_where=text("status = 'pending'"),
+              postgresql_where=text("status = 'pending'")),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    requested_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default=C.CR_PENDING)
+    # Proposed values for every editable field, as submitted by the form.
+    proposed = db.Column(db.JSON, nullable=False)
+    # {field: [old, new]} readable values, frozen when requested or decided.
+    changes = db.Column(db.JSON, nullable=False)
+    new_image = db.Column(db.String(255))  # replacement cover image filename
+    note = db.Column(db.Text)              # organizer's reason for the change
+    faculty_remarks = db.Column(db.Text)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    reviewed_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, nullable=False, default=now)
+    updated_at = db.Column(db.DateTime, nullable=False, default=now, onupdate=now)
+
+    event = db.relationship("Event", back_populates="change_requests")
+    requested_by = db.relationship("User", foreign_keys=[requested_by_id])
+    reviewed_by = db.relationship("User", foreign_keys=[reviewed_by_id])
+
+    @validates("status")
+    def _validate_status(self, _key, value):
+        if value not in C.CHANGE_REQUEST_STATUSES:
+            raise ValueError(f"Invalid change request status: {value}")
+        return value
+
+    @property
+    def status_label(self) -> str:
+        return C.CHANGE_REQUEST_LABELS[self.status]
+
+    @property
+    def changed_labels(self) -> list[str]:
+        labels = [C.EVENT_FIELD_LABELS.get(f, f) for f in self.changes]
+        if self.new_image:
+            labels.append("Cover image")
+        return labels
+
+    def __repr__(self):
+        return f"<EventChangeRequest {self.id} event={self.event_id} {self.status}>"
 
 
 class EventDocument(db.Model):

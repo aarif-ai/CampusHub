@@ -1,8 +1,16 @@
 {% extends "layouts/app.html" %}
 {% from "components/macros.html" import page_header, field, textarea_field, select_field, csrf %}
-{% block title %}{{ 'Edit event' if event else 'Create event' }}{% endblock %}
+{% block title %}{{ 'Request changes' if change_mode else ('Edit event' if event else 'Create event') }}{% endblock %}
 {% block content %}
+{% if change_mode %}
+{% call page_header('Request changes: ' ~ event.title, 'Changes go to Faculty for approval. Until they approve, students keep seeing the current event.') %}{% endcall %}
+<div class="alert alert-info ch-alert"><i class="bi bi-shield-check me-2"></i>Only the event details change. Registrations, QR tickets, attendance, logistics tasks, volunteers and documents are kept exactly as they are.{% if registered %} <strong>{{ registered }}</strong> student{{ 's' if registered != 1 }} registered, so capacity cannot go below {{ registered }}.{% endif %}</div>
+{% if pending %}<div class="alert alert-warning ch-alert"><i class="bi bi-hourglass-split me-2"></i>You are editing your pending change request (sent {{ pending.created_at|fmt_datetime }}). Saving replaces it.</div>{% endif %}
+{% elif event and event.status == 'submitted' %}
+{% call page_header('Edit proposal', 'Your proposal is waiting for faculty review. Saved changes are what Faculty will review.') %}{% endcall %}
+{% else %}
 {% call page_header('Edit event' if event else 'Create event', 'Save as a draft any time. Submit when you are ready for faculty review.') %}{% endcall %}
+{% endif %}
 
 {% if event and event.status == 'rejected' and event.faculty_remarks %}
 <div class="alert alert-danger ch-alert"><i class="bi bi-chat-left-text me-2"></i><strong>Faculty remarks:</strong> {{ event.faculty_remarks }}</div>
@@ -48,10 +56,25 @@
     </div>
   </div>
 
+  {% if change_mode %}
+  <div class="ch-card ch-card-body mb-4">
+    <h2 class="mb-3">Reason for the change</h2>
+    {{ textarea_field('note', 'Note for Faculty (optional)', form.get('note',''), errors, false, 3, 'e.g. Seminar Hall is under repair, moving to the Auditorium.', maxlength=1000) }}
+  </div>
+  {% endif %}
+
   <div class="d-flex flex-wrap gap-2">
+    {% if change_mode %}
+    <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Send changes for approval</button>
+    <a class="btn btn-link" href="{{ url_for('organizer.event_manage', event_id=event.id) }}">Cancel</a>
+    {% elif event and event.status == 'submitted' %}
+    <button class="btn btn-primary" type="submit" name="action" value="save"><i class="bi bi-check2 me-1"></i>Save changes</button>
+    <a class="btn btn-link" href="{{ url_for('organizer.event_manage', event_id=event.id) }}">Cancel</a>
+    {% else %}
     <button class="btn btn-outline-secondary" type="submit" name="action" value="draft">Save draft</button>
     <button class="btn btn-primary" type="submit" name="action" value="submit"><i class="bi bi-send me-1"></i>Save and submit for approval</button>
     <a class="btn btn-link" href="{{ url_for('organizer.events') }}">Cancel</a>
+    {% endif %}
   </div>
 </form>
 {% endblock %}

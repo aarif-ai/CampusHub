@@ -56,6 +56,10 @@ AUDIT_ACTIONS = {
     "logistics.activated": "Logistics activated",
     "logistics.deactivated": "Logistics deactivated",
     "logistics.updated": "Logistics username/email updated",
+    "event.change_requested": "Event change requested",
+    "event.change_approved": "Event change approved",
+    "event.change_rejected": "Event change rejected",
+    "event.change_withdrawn": "Event change withdrawn",
 }
 
 # --- Event lifecycle ---------------------------------------------------
@@ -69,6 +73,47 @@ COMPLETED = "completed"
 EVENT_STATUSES = (DRAFT, SUBMITTED, APPROVED, REJECTED, PUBLISHED, COMPLETED)
 # Statuses students and the public may see.
 PUBLIC_STATUSES = (PUBLISHED, COMPLETED)
+# The organizer edits these directly; Faculty review the latest version.
+DIRECT_EDIT_STATUSES = (DRAFT, SUBMITTED, REJECTED)
+# Edits to a live event go through a Faculty-approved change request.
+CHANGE_REQUEST_EVENT_STATUSES = (APPROVED, PUBLISHED)
+# Events that occupy their venue for clash detection.
+VENUE_BOOKING_STATUSES = (SUBMITTED, APPROVED, PUBLISHED)
+
+# --- Event change requests ------------------------------------------------
+CR_PENDING = "pending"
+CR_APPROVED = "approved"
+CR_REJECTED = "rejected"
+CR_WITHDRAWN = "withdrawn"
+CHANGE_REQUEST_STATUSES = (CR_PENDING, CR_APPROVED, CR_REJECTED, CR_WITHDRAWN)
+CHANGE_REQUEST_LABELS = {
+    CR_PENDING: "Awaiting faculty approval",
+    CR_APPROVED: "Approved",
+    CR_REJECTED: "Rejected",
+    CR_WITHDRAWN: "Withdrawn",
+}
+# Editable event fields, in display order, with their labels.
+EVENT_FIELD_LABELS = {
+    "title": "Title",
+    "description": "Description",
+    "category": "Category",
+    "club_id": "Club",
+    "department": "Department",
+    "faculty_coordinator": "Faculty coordinator",
+    "contact_info": "Contact information",
+    "eligibility": "Eligibility",
+    "schedule": "Schedule",
+    "rules": "Rules",
+    "venue": "Venue",
+    "event_date": "Date",
+    "start_time": "Start time",
+    "end_time": "End time",
+    "capacity": "Capacity",
+    "registration_deadline": "Registration deadline",
+}
+# Changes registered students and the Logistics Team must hear about.
+EVENT_LOGISTICS_FIELDS = ("venue", "event_date", "start_time", "end_time", "capacity")
+
 STATUS_LABELS = {
     DRAFT: "Draft",
     SUBMITTED: "Pending approval",

@@ -16,6 +16,7 @@ from app.models import (
 )
 from app.services import accounts, analytics, audit, verification, volunteering
 from app.services import certificates as cert_service
+from app.services import event_changes
 from app.services import documents as doc_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
@@ -42,24 +43,14 @@ def _back_to(event: Event, tab: str):
 
 
 def _form_values(event: Event | None) -> dict:
-    if event is None:
-        return {}
-    return {
-        "title": event.title, "description": event.description,
-        "category": event.category, "venue": event.venue,
-        "event_date": event.event_date.strftime("%Y-%m-%d"),
-        "start_time": event.start_time.strftime("%H:%M"),
-        "end_time": event.end_time.strftime("%H:%M"),
-        "capacity": event.capacity,
-        "registration_deadline": event.registration_deadline.strftime("%Y-%m-%dT%H:%M"),
-        "club_id": event.club_id or "",
-        "department": event.department or "",
-        "faculty_coordinator": event.faculty_coordinator or "",
-        "eligibility": event.eligibility or "",
-        "schedule": event.schedule or "",
-        "rules": event.rules or "",
-        "contact_info": event.contact_info or "",
-    }
+    return event_service.event_form_values(event) if event is not None else {}
+
+
+def _warn_about_clashes(clashes) -> None:
+    for other in clashes[:3]:
+        flash(f"Venue clash: '{other.title}' is booked at {other.venue} on "
+              f"{other.event_date:%d %b %Y}, {other.start_time:%H:%M}-{other.end_time:%H:%M}.",
+              "warning")
 
 
 # ---------------------------------------------------------------------------
@@ -118,9 +109,12 @@ def _event_form(event: Event | None):
                 event.image = cover_name
                 db.session.commit()
 
+            _warn_about_clashes(event_service.clashes_for(event))
             action = request.form.get("action")
             try:
-                if action == "submit":
+                if event.status == C.SUBMITTED:
+                    flash("Changes saved. Faculty will review the updated proposal.", "success")
+                elif action == "submit":
                     event_service.change_status(event, C.SUBMITTED, current_user)
                     flash("Event submitted for faculty approval.", "success")
                 else:
@@ -149,10 +143,68 @@ def event_new():
 @role_required(C.ORGANIZER)
 def event_edit(event_id):
     event = _own_event(event_id)
-    if not event_service.can_edit(event, current_user):
-        flash("Only draft or rejected events can be edited.", "warning")
-        return redirect(url_for("organizer.event_manage", event_id=event.id))
-    return _event_form(event)
+    if event_service.can_edit(event, current_user):
+        return _event_form(event)
+    if event_service.can_request_change(event, current_user):
+        return _change_form(event)
+    flash("A completed event can no longer be edited.", "warning")
+    return redirect(url_for("organizer.event_manage", event_id=event.id))
+
+
+def _change_form(event: Event):
+    """Edit form for a live event: saves a change request, not the event."""
+    clubs = Club.query.order_by(Club.name).all()
+    club_options = [(c.id, c.name) for c in clubs]
+    pending = event.pending_change_request
+    context = dict(event=event, club_options=club_options, change_mode=True, pending=pending,
+                   registered=event.registered_count)
+    if request.method == "POST":
+        data, errors = event_changes.validate(event, request.form)
+        cover_name = None
+        file = request.files.get("cover")
+        if not errors and file and file.filename:
+            try:
+                cover_name = doc_service.save_cover_image(file)
+            except ServiceError as exc:
+                errors["cover"] = exc.message
+        if not errors:
+            try:
+                event_changes.submit_change_request(
+                    event, current_user, request.form, cover_name, request.form.get("note"))
+            except ServiceError as exc:
+                flash(exc.message, "warning" if exc.code == "no_changes" else "danger")
+                return render_template("organizer/event_form.html", form=request.form,
+                                       errors={}, **context), 400
+            _warn_about_clashes(event_service.find_clashes(
+                data["venue"], data["event_date"], data["start_time"], data["end_time"],
+                exclude_event_id=event.id))
+            flash("Changes sent to Faculty for approval. The live event stays as it is "
+                  "until they approve.", "success")
+            return redirect(url_for("organizer.event_manage", event_id=event.id))
+        flash("Please fix the highlighted fields.", "danger")
+        return render_template("organizer/event_form.html", form=request.form,
+                               errors=errors, **context), 400
+
+    values = dict(pending.proposed) if pending else _form_values(event)
+    if pending:
+        values["note"] = pending.note or ""
+    return render_template("organizer/event_form.html", form=values, errors={}, **context)
+
+
+@bp.route("/events/<int:event_id>/change-request/withdraw", methods=["POST"])
+@role_required(C.ORGANIZER)
+def change_request_withdraw(event_id):
+    event = _own_event(event_id)
+    pending = event.pending_change_request
+    if pending is None:
+        flash("There is no pending change request.", "info")
+        return _back_to(event, "overview")
+    try:
+        event_changes.withdraw_change_request(pending, current_user)
+        flash("Change request withdrawn. The event is unchanged.", "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return _back_to(event, "overview")
 
 
 @bp.route("/events/<int:event_id>/delete", methods=["POST"])
@@ -185,6 +237,9 @@ def event_manage(event_id):
         stats=analytics.event_stats(event), registrations=registrations,
         readiness=logistics_service.readiness_summary(event),
         can_edit=event_service.can_edit(event, current_user),
+        can_request_change=event_service.can_request_change(event, current_user),
+        clashes=(event_service.clashes_for(event)
+                 if event.status in C.VENUE_BOOKING_STATUSES or event.status == C.DRAFT else []),
         departments=C.DEPARTMENT_OPTIONS, now_local=now(),
         max_upload_mb=current_app.config["MAX_UPLOAD_MB"],
     )

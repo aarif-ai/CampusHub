@@ -123,7 +123,9 @@ def _register_template_helpers(app: Flask) -> None:
         unread = unread_count(current_user) if current_user.is_authenticated else 0
         pending = pending_members = 0
         if current_user.is_authenticated and current_user.role == C.FACULTY:
-            pending = Event.query.filter_by(status=C.SUBMITTED).count()
+            from app.models import EventChangeRequest
+            pending = (Event.query.filter_by(status=C.SUBMITTED).count()
+                       + EventChangeRequest.query.filter_by(status=C.CR_PENDING).count())
         if current_user.is_authenticated and current_user.role == C.ORGANIZER:
             from app.models import User
             pending_members = User.query.filter_by(

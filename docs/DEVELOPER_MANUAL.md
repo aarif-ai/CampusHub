@@ -60,7 +60,8 @@ List them all: `flask --app wsgi routes`.
 
 | Module | Responsibility |
 |--------|----------------|
-| `events.py` | form validation, create/update/delete, lifecycle state machine |
+| `events.py` | form validation, create/update/delete, lifecycle state machine, venue/time clash detection (`find_clashes`) |
+| `event_changes.py` | change requests for approved/published events: submit, withdraw, Faculty approve (re-validates, applies changed fields in place, notifies students and Logistics) or reject |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |
 | `attendance.py` | `record_attendance`, the single place a scan becomes attendance |

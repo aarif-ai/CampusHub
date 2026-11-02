@@ -37,7 +37,7 @@ flask --app wsgi run --host 0.0.0.0 --port 5000
 - Spins down after **15 minutes** without traffic; the next request takes about **1 minute** to wake it.
 - **750 free instance hours** per month per workspace; if they run out, free services are suspended until next month.
 - **Ephemeral filesystem**: local files are lost on every redeploy, restart *and spin-down*. No persistent disks.
-- No SSH shell and no one-off jobs. **Outbound SMTP ports 25, 465 and 587 are blocked**, so CollegeHub cannot send password-reset e-mails from Render's free tier (see consequence 6).
+- No SSH shell and no one-off jobs. **Outbound SMTP ports 25, 465 and 587 are blocked**, so CollegeHub sends e-mail through the Resend HTTP API instead (see consequence 6).
 - Rollbacks are limited to the two most recent previous deploys; Render may restart the service at any time.
 - Render's own docs say not to use free services for production applications.
 
@@ -52,7 +52,7 @@ flask --app wsgi run --host 0.0.0.0 --port 5000
 3. **Seeding must run from your own computer** (Render's free tier has no shell). Point `DATABASE_URL` at Neon on your machine and run `flask --app wsgi seed` there.
 4. **Warm the site up** a minute before the demo by opening it once.
 5. The login throttle is per process and resets on restart. This is acceptable for a demo.
-6. **Password-reset e-mails cannot be sent** from the free tier (SMTP is blocked). Reset links are written to the Render log instead. For a short, supervised demo you may set `DEMO_SHOW_RESET_LINK=1` to show the link on screen, but this is **insecure** (anyone who knows a student's e-mail could reset the password); switch it off straight after. A real deployment needs an e-mail provider that allows SMTP on an open port or an HTTP e-mail API (not implemented in this project), or a paid host.
+6. **Password-reset e-mails go through Resend** (HTTP API, so the SMTP block does not matter). Set `RESEND_API_KEY` and `MAIL_FROM` in Render's environment. The free plan allows 100 e-mails a day and 3,000 a month. The testing sender `onboarding@resend.dev` is meant for development; for real users verify your own domain in Resend and use it in `MAIL_FROM`. Without `RESEND_API_KEY`, reset links are written to the Render log instead. For a short, supervised demo you may set `DEMO_SHOW_RESET_LINK=1` to show the link on screen, but this is **insecure** (anyone who knows a student's e-mail could reset the password); switch it off straight after.
 
 ### Step by step
 
@@ -89,6 +89,8 @@ flask --app wsgi create-faculty --username dr_example --email faculty@your-colle
 | `DATABASE_URL` | the Neon connection string |
 | `PYTHON_VERSION` | a 3.11+ version supported by Render (check Render's Python docs for the current list) |
 | `AI_API_KEY` | optional; leave unset for offline demo mode |
+| `RESEND_API_KEY` | optional; enables password-reset e-mails (Resend dashboard → API keys) |
+| `MAIL_FROM` | sender address for e-mail, e.g. a verified address on your own domain |
 
 4. Click **Create Web Service**.
 

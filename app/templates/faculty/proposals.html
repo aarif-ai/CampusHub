@@ -1,5 +1,5 @@
 {% extends "layouts/app.html" %}
-{% from "components/macros.html" import page_header, status_badge, empty_state %}
+{% from "components/macros.html" import page_header, status_badge, empty_state, badge %}
 {% block title %}Event proposals{% endblock %}
 {% block content %}
 {% call page_header('Event proposals', 'Review submitted events. Approval creates the logistics checklist.') %}{% endcall %}
@@ -15,7 +15,27 @@
     {% endfor %}</tbody></table></div>
   {% else %}{{ empty_state('bi-check2-all', 'No pending proposals', 'New submissions from organizers will appear here.') }}{% endif %}
 </div>
-<h2 class="mb-3">Recently decided</h2>
+<h2 class="mb-3">Changes to live events ({{ change_requests|length }})</h2>
+<div class="ch-card mb-4">
+  {% if change_requests %}
+  <div class="ch-table-wrap"><table class="ch-table">
+    <thead><tr><th>Event</th><th>What changes</th><th>Requested</th><th></th></tr></thead>
+    <tbody>{% for c in change_requests %}
+      <tr><td><a class="ch-table-title" href="{{ url_for('faculty.change_review', request_id=c.id) }}">{{ c.event.title }}</a><span class="ch-sub">{{ c.event.status_label }} &middot; {{ c.event.event_date|fmt_short_date }}</span></td>
+        <td class="small">{{ c.changed_labels|join(', ') }}</td><td>{{ c.updated_at|fmt_datetime }}</td>
+        <td class="text-end"><a class="btn btn-primary btn-sm" href="{{ url_for('faculty.change_review', request_id=c.id) }}">Review</a></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}{{ empty_state('bi-pencil-square', 'No pending changes', 'When an organizer edits an approved or published event, the change appears here for approval.') }}{% endif %}
+</div>
+{% if recent_changes %}
+<h2 class="mb-3">Recently decided changes</h2>
+<div class="ch-card mb-4">
+  <ul class="ch-list">{% for c in recent_changes %}
+    <li class="ch-row"><div><a class="ch-table-title" href="{{ url_for('faculty.change_review', request_id=c.id) }}">{{ c.event.title }}</a><span class="ch-sub">{{ c.changed_labels|join(', ') }} &middot; decided {{ c.reviewed_at|fmt_datetime }}</span></div>{{ badge(c.status_label, 'success' if c.status == 'approved' else 'danger') }}</li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
+<h2 class="mb-3">Recently decided proposals</h2>
 <div class="ch-card">
   {% if recent %}
   <ul class="ch-list">{% for e in recent %}

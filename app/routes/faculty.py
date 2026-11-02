@@ -7,8 +7,8 @@ from flask_login import current_user
 from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
-from app.models import Event, Registration
-from app.services import accounts, analytics, audit
+from app.models import Event, EventChangeRequest, Registration
+from app.services import accounts, analytics, audit, event_changes
 from app.services import events as event_service
 from app.services import logistics as logistics_service
 from app.services.announcements import announcements_for, create_announcement
@@ -42,7 +42,46 @@ def proposals():
         .order_by(Event.submitted_at.asc()).all()
     recent = Event.query.filter(Event.status.in_([C.APPROVED, C.REJECTED])) \
         .order_by(Event.reviewed_at.desc()).limit(8).all()
-    return render_template("faculty/proposals.html", pending=pending, recent=recent)
+    recent_changes = EventChangeRequest.query \
+        .filter(EventChangeRequest.status.in_([C.CR_APPROVED, C.CR_REJECTED])) \
+        .order_by(EventChangeRequest.reviewed_at.desc()).limit(8).all()
+    return render_template("faculty/proposals.html", pending=pending, recent=recent,
+                           change_requests=event_changes.pending_requests(),
+                           recent_changes=recent_changes)
+
+
+@bp.route("/change-requests/<int:request_id>")
+@role_required(C.FACULTY)
+def change_review(request_id):
+    change = db.get_or_404(EventChangeRequest, request_id)
+    return render_template(
+        "faculty/change_review.html", change=change, event=change.event,
+        clashes=event_changes.proposed_clashes(change) if change.status == C.CR_PENDING else [],
+        registered=change.event.registered_count,
+    )
+
+
+@bp.route("/change-requests/<int:request_id>/decide", methods=["POST"])
+@role_required(C.FACULTY)
+def change_decide(request_id):
+    change = db.get_or_404(EventChangeRequest, request_id)
+    decision = request.form.get("decision")
+    remarks = request.form.get("remarks", "")
+    try:
+        if decision == "approve":
+            event_changes.approve_change_request(change, current_user, remarks)
+            flash("Changes approved and applied to the event. Registered students "
+                  "have been notified.", "success")
+        elif decision == "reject":
+            event_changes.reject_change_request(change, current_user, remarks)
+            flash("Changes rejected. The event is unchanged.", "info")
+        else:
+            flash("Choose approve or reject.", "danger")
+            return redirect(url_for("faculty.change_review", request_id=change.id))
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+        return redirect(url_for("faculty.change_review", request_id=change.id))
+    return redirect(url_for("faculty.proposals"))
 
 
 @bp.route("/events/<int:event_id>/review")
@@ -55,6 +94,7 @@ def review(event_id):
     return render_template(
         "faculty/review.html", event=event, organizer=organizer,
         past_events=past, past_stats={e.id: analytics.event_stats(e) for e in past},
+        clashes=event_service.clashes_for(event),
     )
 
 
