@@ -24,7 +24,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `events` | The event and its lifecycle `status` | index on (`status`, `event_date`); status validated; `min_attendance_percent` (1-100, default 75) is the certificate threshold |
 | `event_sessions` | The schedule: one row per session, with Logistics progress | `status` upcoming / in_progress / done / skipped (CHECK); CHECK `start_time < end_time`; `actual_start` / `actual_end` recorded on the day; deleted with the event |
 | `certificate_templates` | An event's custom certificate design | one per event (`event_id` unique); `status` draft / pending / approved / rejected (CHECK); `config` = working copy (JSON), `approved_config` = last approved design |
-| `event_change_requests` | Organizer edits to approved/published events, waiting for Faculty | `status` pending / approved / rejected / withdrawn (CHECK); **partial unique index: at most one pending request per event**; `proposed` (JSON form values) and `changes` (JSON before/after) |
+| `event_change_requests` | Organizer edits to approved/published events, waiting for the Department | `status` pending / approved / rejected / withdrawn (CHECK); **partial unique index: at most one pending request per event**; `proposed` (JSON form values) and `changes` (JSON before/after) |
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
 | `attendances` | That a student came at all (first check-in) | **`registration_id` unique**: one row per registration |

@@ -29,7 +29,7 @@ from app.utils import now
 
 DOMAIN = "demo.collegehub.test"
 
-# The hierarchy: ONE faculty mentor -> ONE organizer -> ONE logistics account.
+# The hierarchy: ONE Department -> ONE organizer -> ONE logistics account.
 # Usernames/emails come from configuration (see .env.example); the password is
 # DEMO_PASSWORD. Nothing here is a real credential.
 FACULTY_NAME = ("Dr. Farhana Qureshi", "Computer Science & Engineering")
@@ -476,6 +476,6 @@ def seed_demo_data() -> str:
         achievements.evaluate_student(student)
     db.session.commit()
 
-    return (f"Seeded 1 faculty, 1 organizer, 1 logistics, {len(students)} students "
+    return (f"Seeded 1 Department account, 1 organizer, 1 logistics, {len(students)} students "
             f"({len(verified)} verified, 2 pending, 1 rejected, 1 suspended), "
             f"{Event.query.count()} events. Password for every demo account: {password}")

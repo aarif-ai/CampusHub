@@ -1,4 +1,4 @@
-"""Faculty (institutional oversight) area."""
+"""Department (institutional oversight) area."""
 from flask import (
     Blueprint, Response, abort, flash, redirect, render_template, request, url_for,
 )
@@ -19,7 +19,7 @@ from app.services.announcements import announcements_for, create_announcement
 from app.services.errors import ServiceError
 from app.utils import now
 
-bp = Blueprint("faculty", __name__, url_prefix="/faculty")
+bp = Blueprint("faculty", __name__, url_prefix="/department")
 
 
 @bp.route("/")
@@ -193,7 +193,7 @@ def complete(event_id):
 @bp.route("/events/<int:event_id>/schedule/edit", methods=["GET", "POST"])
 @role_required(C.FACULTY)
 def schedule_edit(event_id):
-    """Faculty adjust, add or remove sessions of a live event directly."""
+    """The Department adjusts, adds or removes sessions of a live event directly."""
     event = db.get_or_404(Event, event_id)
     if not session_service.can_adjust_live(event, current_user):
         flash("Only approved or published events can be adjusted here.", "warning")
@@ -270,7 +270,7 @@ def clubs():
 
 
 # ---------------------------------------------------------------------------
-# Organizer account (Faculty manage the ONE Organizer account)
+# Organizer account (the Department manages the ONE Organizer account)
 # ---------------------------------------------------------------------------
 @bp.route("/organizer-account", methods=["GET", "POST"])
 @role_required(C.FACULTY)

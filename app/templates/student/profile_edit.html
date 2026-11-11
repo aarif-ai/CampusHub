@@ -24,7 +24,7 @@
       </div>
       <div class="ch-card ch-card-body mb-4">
         <h2 class="mb-3">Studies</h2>
-        {{ select_field('department', 'Department', C.DEPARTMENT_OPTIONS, form.department, errors, true) }}
+        {{ select_field('department', 'Academic department', C.DEPARTMENT_OPTIONS, form.department, errors, true) }}
         <div class="row">
           <div class="col-md-5">{{ select_field('branch', 'Branch', C.BRANCH_OPTIONS, form.branch, errors) }}</div>
           <div class="col-md-4">{{ select_field('semester', 'Semester', C.SEMESTER_OPTIONS, form.semester, errors) }}</div>

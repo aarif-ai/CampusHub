@@ -32,7 +32,7 @@
 <div class="alert alert-info ch-alert mb-4">
   <i class="bi bi-lightbulb me-2"></i><strong>Needs your attention:</strong>
   {% for e in needs_action %}
-    <a href="{{ url_for('organizer.event_manage', event_id=e.id) }}">{{ e.title }}</a> ({{ 'approved, ready to publish' if e.status == 'approved' else 'rejected, see faculty remarks' }}){{ ', ' if not loop.last }}
+    <a href="{{ url_for('organizer.event_manage', event_id=e.id) }}">{{ e.title }}</a> ({{ 'approved, ready to publish' if e.status == 'approved' else 'rejected, see Department remarks' }}){{ ', ' if not loop.last }}
   {% endfor %}
 </div>
 {% endif %}
@@ -48,7 +48,7 @@
           <tr><td><a class="ch-table-title" href="{{ url_for('organizer.event_manage', event_id=e.id) }}">{{ e.title }}</a><span class="ch-sub">{{ e.category }}</span></td>
             <td>{{ e.event_date|fmt_short_date }}</td><td>{{ status_badge(e.status) }}</td></tr>
         {% endfor %}</tbody></table></div>
-      {% else %}{{ empty_state('bi-calendar-plus', 'Create your first event', 'Draft a proposal and submit it for faculty approval.', 'Create event', url_for('organizer.event_new')) }}{% endif %}
+      {% else %}{{ empty_state('bi-calendar-plus', 'Create your first event', 'Draft a proposal and submit it for Department approval.', 'Create event', url_for('organizer.event_new')) }}{% endif %}
     </div>
   </div>
   <div class="col-lg-5">

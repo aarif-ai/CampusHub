@@ -3,10 +3,10 @@
 * The organizer designs a template per event: title, wording (with a fixed
   set of placeholders), colour theme, logos, optional background and up to
   three signatures.
-* Signatures: the organizer's own and Faculty members' own e-signatures come
+* Signatures: the organizer's own and Department members' own e-signatures come
   from their profiles; outside signatories (HOD, Principal ...) are uploaded
-  by the organizer and vouched for by Faculty when they approve the template.
-* Faculty approve the template. Editing an approved template sends it back
+  by the organizer and vouched for by the Department when it approves the template.
+* The Department approves the template. Editing an approved template sends it back
   for approval; the last approved version stays usable meanwhile.
 * Each certificate stores the approved design it was issued with, so later
   edits never change it. Once certificates exist the template is locked.
@@ -105,7 +105,7 @@ def save_asset(file_storage, kind: str) -> str:
 # ---------------------------------------------------------------------------
 def set_signature(user, file_storage) -> None:
     if user.role not in (C.ORGANIZER, C.FACULTY):
-        raise ServiceError("Only the Organizer and Faculty sign certificates.", "forbidden")
+        raise ServiceError("Only the Organizer and the Department sign certificates.", "forbidden")
     user.signature_file = save_asset(file_storage, "signature")
     audit.record(user, "signature.updated", user)
     db.session.commit()
@@ -195,7 +195,7 @@ def config_from_form(form, files, current: dict, actor) -> tuple[dict, dict]:
             raw = form.get(f"sig_faculty_{i}") or ""
             user_id = int(raw) if raw.isdigit() else None
             if user_id not in faculty_ids:
-                errors[f"sig_{i}"] = f"{label}: choose a Faculty member."
+                errors[f"sig_{i}"] = f"{label}: choose a Department member."
             else:
                 slot.update(user_id=user_id, name=db.session.get(User, user_id).name)
         else:
@@ -219,7 +219,7 @@ def config_from_form(form, files, current: dict, actor) -> tuple[dict, dict]:
 
 
 def resolve_signatures(config: dict) -> tuple[dict, list[str]]:
-    """Fill in Organizer/Faculty signature images from their profiles.
+    """Fill in Organizer/Department signature images from their profiles.
     Returns ``(resolved_config, missing)``; ``missing`` names unsigned slots."""
     resolved = dict(config)
     slots, missing = [], []
@@ -288,14 +288,14 @@ def submit(event, actor) -> CertificateTemplate:
     audit.record(actor, "certificate_template.submitted", reason=f"Event #{event.id} '{event.title}'")
     for faculty in faculty_signers():
         notify(faculty, f"Certificate design for '{event.title}' is waiting for approval.",
-               f"/faculty/certificate-templates/{template.id}")
+               f"/department/certificate-templates/{template.id}")
     db.session.commit()
     return template
 
 
 def _require_pending(template, actor):
     if actor.role != C.FACULTY:
-        raise ServiceError("Only Faculty approve certificate designs.", "forbidden")
+        raise ServiceError("Only the Department approves certificate designs.", "forbidden")
     if template.status != C.TPL_PENDING:
         raise ServiceError("This design is not waiting for approval.", "invalid_state")
 
@@ -329,7 +329,7 @@ def reject(template, actor, remarks: str) -> None:
     template.faculty_remarks = remarks[:1000]
     event = template.event
     audit.record(actor, "certificate_template.rejected", reason=f"Event #{event.id}: {remarks}")
-    notify(event.organizer, f"Faculty asked for changes to the certificate design for "
+    notify(event.organizer, f"The Department asked for changes to the certificate design for "
            f"'{event.title}'.", f"/organizer/events/{event.id}/certificate-template")
     db.session.commit()
 
@@ -343,7 +343,7 @@ def issuing_config(event):
         return None
     if template.approved_config:
         return dict(template.approved_config)
-    raise ServiceError("The custom certificate design has not been approved by Faculty yet. "
+    raise ServiceError("The custom certificate design has not been approved by the Department yet. "
                        "Submit it for approval (or remove it to use the default design).",
                        "template_not_approved")
 

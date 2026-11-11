@@ -10,7 +10,7 @@ from app.services.notifications import notify
 
 def create_announcement(author, title: str, message: str, event: Event | None,
                         audience: str) -> Announcement:
-    """Faculty may announce anything; organizers only for their own events."""
+    """The Department may announce anything; organizers only for their own events."""
     if author.role == C.ORGANIZER:
         if event is None or event.organizer_id != author.id:
             raise ServiceError("Organizers can only announce for their own events.", "forbidden")

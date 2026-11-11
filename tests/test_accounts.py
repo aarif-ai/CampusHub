@@ -1,4 +1,4 @@
-"""The staff hierarchy: Faculty -> ONE Organizer -> ONE Logistics, plus DB integrity."""
+"""The staff hierarchy: Department -> ONE Organizer -> ONE Logistics, plus DB integrity."""
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -15,18 +15,18 @@ def audit_actions(target):
     return [a.action for a in AuditLog.query.filter_by(target_id=target.id).order_by(AuditLog.id)]
 
 
-# ---- Faculty manages the Organizer -------------------------------------------
+# ---- The Department manages the Organizer -------------------------------------------
 def test_faculty_changes_organizer_details_and_password(client, users):
     login(client, users["faculty"])
     org = users["organizer"]
-    assert client.get("/faculty/organizer-account").status_code == 200
-    resp = client.post("/faculty/organizer-account", data={
+    assert client.get("/department/organizer-account").status_code == 200
+    resp = client.post("/department/organizer-account", data={
         "action": "details", "username": "committee_main", "email": "committee@test.example"})
     assert resp.status_code == 302
     db.session.refresh(org)
     assert org.username == "committee_main" and org.email == "committee@test.example"
 
-    client.post("/faculty/organizer-account", data={
+    client.post("/department/organizer-account", data={
         "action": "password", "new_password": "Fresh1234", "confirm_password": "Fresh1234"})
     db.session.refresh(org)
     assert org.check_password("Fresh1234") and org.must_change_password
@@ -37,14 +37,14 @@ def test_faculty_changes_organizer_details_and_password(client, users):
 
 def test_faculty_reset_gives_a_working_temporary_password_once(client, users):
     login(client, users["faculty"])
-    resp = client.post("/faculty/organizer-account", data={"action": "reset"})
+    resp = client.post("/department/organizer-account", data={"action": "reset"})
     page = resp.get_data(as_text=True)
     assert "Temporary password" in page
     org = users["organizer"]
     db.session.refresh(org)
     assert not org.check_password(PASSWORD) and org.must_change_password
     assert "organizer.password_reset" in audit_actions(org)
-    assert "Temporary password" not in client.get("/faculty/organizer-account").get_data(as_text=True)
+    assert "Temporary password" not in client.get("/department/organizer-account").get_data(as_text=True)
 
 
 def test_organizer_must_change_a_reset_password_before_working(app, users):
@@ -61,7 +61,7 @@ def test_organizer_must_change_a_reset_password_before_working(app, users):
 
 def test_faculty_deactivates_and_reactivates_organizer(client, app, users):
     login(client, users["faculty"])
-    client.post("/faculty/organizer-account", data={"action": "deactivate"})
+    client.post("/department/organizer-account", data={"action": "deactivate"})
     org = users["organizer"]
     db.session.refresh(org)
     assert org.account_status == C.ACCOUNT_INACTIVE
@@ -71,7 +71,7 @@ def test_faculty_deactivates_and_reactivates_organizer(client, app, users):
     resp = other.post("/login", data={"identifier": org.username, "password": PASSWORD})
     assert resp.status_code == 403
     g.pop("_login_user", None)
-    client.post("/faculty/organizer-account", data={"action": "activate"})
+    client.post("/department/organizer-account", data={"action": "activate"})
     db.session.refresh(org)
     assert org.is_active
     assert audit_actions(org) == ["organizer.deactivated", "organizer.activated"]
@@ -90,8 +90,8 @@ def test_deactivating_the_organizer_signs_out_their_session(app, users):
 @pytest.mark.parametrize("role", ["student", "organizer", "logistics"])
 def test_only_faculty_can_open_organizer_management(client, users, role):
     login(client, users[role])
-    assert client.get("/faculty/organizer-account").status_code == 403
-    assert client.post("/faculty/organizer-account", data={"action": "reset"}).status_code == 403
+    assert client.get("/department/organizer-account").status_code == 403
+    assert client.post("/department/organizer-account", data={"action": "reset"}).status_code == 403
 
 
 def test_organizer_service_calls_need_faculty(app, users):
@@ -155,13 +155,13 @@ def test_logistics_cannot_open_organizer_member_pages(client, users):
 
 def test_organizer_cannot_open_faculty_only_pages(client, users):
     login(client, users["organizer"])
-    for path in ("/faculty/", "/faculty/proposals", "/faculty/organizer-account"):
+    for path in ("/department/", "/department/proposals", "/department/organizer-account"):
         assert client.get(path).status_code == 403
 
 
 def test_logistics_cannot_open_faculty_or_organizer_pages(client, users):
     login(client, users["logistics"])
-    for path in ("/faculty/", "/organizer/", "/faculty/organizer-account",
+    for path in ("/department/", "/organizer/", "/department/organizer-account",
                  "/organizer/logistics-account"):
         assert client.get(path).status_code == 403
 
@@ -196,12 +196,12 @@ def test_faculty_creates_the_organizer_when_none_exists(client, app, users):
     db.session.delete(users["organizer"])
     db.session.commit()
     login(client, users["faculty"])
-    resp = client.post("/faculty/organizer-account", data={
+    resp = client.post("/department/organizer-account", data={
         "action": "create", "username": "collegehub_org", "email": "org@test.example",
         "password": "Abcdef12", "name": "Organizing Committee"})
     assert resp.status_code == 302
     assert User.query.filter_by(role=C.ORGANIZER).one().username == "collegehub_org"
-    again = client.post("/faculty/organizer-account", data={
+    again = client.post("/department/organizer-account", data={
         "action": "create", "username": "second_org", "email": "o2@test.example", "password": "Abcdef12"})
     assert again.status_code == 400 and User.query.filter_by(role=C.ORGANIZER).count() == 1
 

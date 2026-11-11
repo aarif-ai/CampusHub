@@ -158,7 +158,7 @@ def certificate_asset(filename):
 @bp.route("/account/signature", methods=["GET", "POST"])
 @role_required(C.ORGANIZER, C.FACULTY)
 def signature():
-    """The signed-in Organizer or Faculty member's own e-signature."""
+    """The signed-in Organizer's or Department member's own e-signature."""
     if request.method == "POST":
         try:
             if request.form.get("action") == "remove":
@@ -210,6 +210,17 @@ def notifications_read():
         .update({"is_read": True})
     db.session.commit()
     return redirect(url_for("main.notifications"))
+
+
+@bp.route("/faculty/", defaults={"rest": ""}, methods=["GET", "POST"])
+@bp.route("/faculty/<path:rest>", methods=["GET", "POST"])
+def old_faculty_urls(rest):
+    """The Department area used to live under /faculty. Old bookmarks and
+    links in old notifications are sent to the new address."""
+    target = f"/department/{rest}"
+    if request.query_string:
+        target += "?" + request.query_string.decode("utf-8", "ignore")
+    return redirect(target, code=308 if request.method != "GET" else 301)
 
 
 @bp.route("/healthz")

@@ -7,8 +7,8 @@ Lifecycle::
       │                   └──reject──> rejected ──(edit / resubmit)──┐
       └───────────────────────────────────────────────────────────────┘
 
-Only the Organizer submits, publishes and completes; only Faculty approve or
-reject (Faculty may also publish or complete). Certificates are issued once
+Only the Organizer submits, publishes and completes; only the Department approves or
+rejects (the Department may also publish or complete). Certificates are issued once
 an event is completed.
 
 Who may do what is enforced here (on the server), not only in templates.
@@ -34,7 +34,7 @@ ALLOWED_TRANSITIONS = {
     C.COMPLETED: {C.PUBLISHED},
 }
 
-# Submitted proposals stay editable: Faculty simply review the latest version.
+# Submitted proposals stay editable: the Department simply reviews the latest version.
 EDITABLE_STATUSES = set(C.DIRECT_EDIT_STATUSES)
 
 
@@ -131,7 +131,7 @@ def parse_event_form(form) -> tuple[dict, dict]:
 
     department = (form.get("department") or "").strip()
     if department and department not in C.DEPARTMENTS:
-        errors["department"] = "Choose a department from the list."
+        errors["department"] = "Choose an academic department from the list."
     data["department"] = department or None
 
     for field, limit, label in (
@@ -170,7 +170,7 @@ def can_edit(event: Event, actor) -> bool:
 
 
 def can_request_change(event: Event, actor) -> bool:
-    """May ``actor`` propose a Faculty-approved change to a live event?"""
+    """May ``actor`` propose a Department-approved change to a live event?"""
     return (
         actor.role == C.ORGANIZER
         and event.organizer_id == actor.id
@@ -190,7 +190,7 @@ def update_event(event: Event, actor, data: dict) -> Event:
         from app.models import User  # local import avoids a cycle at import time
         for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
             notify(faculty, f"Proposal updated by the organizer: '{event.title}'",
-                   f"/faculty/events/{event.id}/review")
+                   f"/department/events/{event.id}/review")
     db.session.commit()
     return event
 
@@ -325,7 +325,7 @@ def change_status(event: Event, target: str, actor, remarks: str | None = None) 
             notify(event.organizer, f"'{event.title}' was approved. You can now publish it.",
                    f"/organizer/events/{event.id}")
         else:
-            notify(event.organizer, f"'{event.title}' was rejected. See the faculty remarks.",
+            notify(event.organizer, f"'{event.title}' was rejected. See the Department remarks.",
                    f"/organizer/events/{event.id}")
     elif target == C.PUBLISHED:
         event.published_at = now()
@@ -339,7 +339,7 @@ def change_status(event: Event, target: str, actor, remarks: str | None = None) 
         from app.models import User  # local import avoids a cycle at import time
         for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
             notify(faculty, f"New proposal awaiting review: '{event.title}'",
-                   f"/faculty/events/{event.id}/review")
+                   f"/department/events/{event.id}/review")
 
     db.session.commit()
     return event

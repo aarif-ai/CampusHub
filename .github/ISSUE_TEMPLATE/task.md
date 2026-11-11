@@ -4,7 +4,7 @@ about: A piece of work to do
 ---
 **Goal**
 
-**Area** (backend / frontend / organizer / faculty / docs)
+**Area** (backend / frontend / organizer / department / docs)
 
 **Done when**
 - [ ]

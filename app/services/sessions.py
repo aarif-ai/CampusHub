@@ -1,11 +1,11 @@
 """Event sessions: the schedule an event is proposed with and run by.
 
-* The organizer lists sessions in the event form; Faculty review them with
+* The organizer lists sessions in the event form; the Department reviews them with
   the proposal (and in change requests once the event is live).
 * On the day, the Logistics Team ticks each session: upcoming -> in progress
   -> done (or skipped). Actual times are recorded for planned-vs-actual.
 * Live events: the organizer may adjust existing sessions directly (logged);
-  adding or removing sessions needs a change request. Faculty, the approvers,
+  adding or removing sessions needs a change request. The Department, the approver,
   may adjust, add or remove directly.
 """
 from datetime import datetime
@@ -117,7 +117,7 @@ def sync_sessions(event, clean_rows: list[dict], allow_add_remove: bool = True) 
     removed = [s for sid, s in existing.items() if sid not in keep]
     added = [r for r in clean_rows if r["id"] is None]
     if (removed or added) and not allow_add_remove:
-        raise ServiceError("Adding or removing sessions on a live event needs Faculty "
+        raise ServiceError("Adding or removing sessions on a live event needs Department "
                            "approval. Use Request changes.", "needs_approval")
     started = [s.title for s in removed if s.status != C.SESSION_UPCOMING]
     if started:
@@ -178,7 +178,7 @@ def update_live_schedule(event, actor, form) -> bool:
         notify(event.organizer, message, f"/organizer/events/{event.id}?tab=schedule")
     else:
         for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
-            notify(faculty, message, f"/faculty/events/{event.id}/report")
+            notify(faculty, message, f"/department/events/{event.id}/report")
     db.session.commit()
     return True
 

@@ -21,7 +21,7 @@
             {% if s.image %}<div class="ch-asset-thumb ch-asset-sig"><img src="{{ url_for('main.certificate_asset', filename=s.image) }}" alt="Signature of {{ s.name }}"></div>{% endif %}
             <div><strong>{{ s.name }}</strong><span class="ch-sub">{{ s.designation }}</span></div></div>
           {% if s.kind == 'external' %}{{ badge('Uploaded by organizer: confirm it is authorised', 'warning', 'bi-exclamation-triangle') }}
-          {% elif s.kind == 'faculty' %}{{ badge('Faculty member\'s own e-signature', 'info') }}
+          {% elif s.kind == 'faculty' %}{{ badge('Department member\'s own e-signature', 'info') }}
           {% else %}{{ badge('Organizer\'s own e-signature', 'info') }}{% endif %}</li>
       {% endfor %}</ul>
       {% else %}<div class="ch-card-body small ch-muted">No signatures chosen: the certificate shows the issuer's name only.</div>{% endif %}

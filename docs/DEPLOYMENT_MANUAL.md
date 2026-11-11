@@ -67,8 +67,8 @@ flask --app wsgi run --host 0.0.0.0 --port 5000
 export DATABASE_URL="postgresql://...neon connection string..."
 export DEMO_PASSWORD="choose-a-demo-password"      # do not keep the default on a public site
 flask --app wsgi seed          # demo data (public demo only). NEVER use --reset on a database that holds real data: it drops every table.
-# Real deployment without demo data: create the first Faculty Mentor instead
-flask --app wsgi create-faculty --username dr_example --email faculty@your-college.example --name "Dr. Example"
+# Real deployment without demo data: create the first Department account instead
+flask --app wsgi create-department --username dept_example --email department@your-college.example --name "Dr. Example"
 ```
 (Windows PowerShell: `$env:DATABASE_URL="..."`.)
 

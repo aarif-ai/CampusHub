@@ -1,4 +1,4 @@
-"""Event sessions: proposing a schedule, Faculty review, live adjustments,
+"""Event sessions: proposing a schedule, Department review, live adjustments,
 event-day progress by the Logistics Team and the completion rule."""
 from datetime import datetime, time, timedelta
 
@@ -92,10 +92,10 @@ def test_organizer_proposes_event_with_sessions(client, users):
     event = Event.query.filter_by(title="Robotics Bootcamp").one()
     assert event.status == C.SUBMITTED
     assert [s.title for s in event.sessions] == ["Basics talk", "Build session"]
-    # Faculty see the proposed schedule when reviewing.
+    # The Department sees the proposed schedule when reviewing.
     client.post("/logout")
     login(client, users["faculty"])
-    assert b"Build session" in client.get(f"/faculty/events/{event.id}/review").data
+    assert b"Build session" in client.get(f"/department/events/{event.id}/review").data
 
 
 def test_overlapping_sessions_rejected_in_form(client, users):
@@ -177,7 +177,7 @@ def test_faculty_can_add_and_remove_directly(client, users):
     event = make_event(users["organizer"], status=C.PUBLISHED)
     (talk,) = add_sessions(event, (time(10), time(11), "Talk"))
     login(client, users["faculty"])
-    resp = client.post(f"/faculty/events/{event.id}/schedule/edit",
+    resp = client.post(f"/department/events/{event.id}/schedule/edit",
                        data=session_form({}, rows(("11:00", "12:00", "Workshop"))))
     assert resp.status_code == 302
     assert [s.title for s in db.session.get(Event, event.id).sessions] == ["Workshop"]
@@ -266,5 +266,5 @@ def test_pages_show_the_schedule(client, users, today_event):
     assert b"Now:" in client.get(f"/organizer/events/{today_event.id}?tab=schedule").data
     client.post("/logout")
     login(client, users["faculty"])
-    assert b"Schedule and progress" in client.get(f"/faculty/events/{today_event.id}/report").data
+    assert b"Schedule and progress" in client.get(f"/department/events/{today_event.id}/report").data
     assert b"Morning" in client.get(f"/events/{today_event.id}").data

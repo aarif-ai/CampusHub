@@ -15,7 +15,7 @@
   <input type="hidden" name="status" value="{{ status }}">
   <div><label class="form-label small mb-1" for="q">Search</label>
     <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Name, username or email"></div>
-  <div><label class="form-label small mb-1" for="department">Department</label>
+  <div><label class="form-label small mb-1" for="department">Academic department</label>
     <select class="form-select" id="department" name="department">
       <option value="">All departments</option>
       {% for v, l in departments %}<option value="{{ v }}" {{ 'selected' if v == department }}>{{ l }}</option>{% endfor %}
@@ -27,7 +27,7 @@
 <div class="ch-card">
   {% if pagination.items %}
   <div class="ch-table-wrap"><table class="ch-table">
-    <thead><tr><th>Student</th><th>Department</th><th>Semester</th><th>Profile</th><th>{{ 'Joined' if status == 'PENDING' else 'Updated' }}</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th>Student</th><th>Academic department</th><th>Semester</th><th>Profile</th><th>{{ 'Joined' if status == 'PENDING' else 'Updated' }}</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
     {% for s in pagination.items %}
       <tr>

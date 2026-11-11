@@ -1,4 +1,4 @@
-"""Custom certificate designs, staff e-signatures, Faculty approval and the
+"""Custom certificate designs, staff e-signatures, Department approval and the
 design snapshot stored on every issued certificate."""
 import io
 
@@ -102,10 +102,10 @@ def test_approval_snapshot_and_custom_pdf(client, users, event):
     template = event.certificate_template
     client.post("/logout")
     login(client, users["faculty"])
-    assert client.get(f"/faculty/certificate-templates/{template.id}").status_code == 200
-    assert client.get(f"/faculty/certificate-templates/{template.id}/preview.pdf").mimetype == \
+    assert client.get(f"/department/certificate-templates/{template.id}").status_code == 200
+    assert client.get(f"/department/certificate-templates/{template.id}/preview.pdf").mimetype == \
         "application/pdf"
-    client.post(f"/faculty/certificate-templates/{template.id}/decide", data={"decision": "approve"})
+    client.post(f"/department/certificate-templates/{template.id}/decide", data={"decision": "approve"})
     assert template.status == C.TPL_APPROVED and template.approved_config["title"] == \
         "Certificate of Appreciation"
 
@@ -141,7 +141,7 @@ def test_rejection_needs_remarks(users, event):
     with pytest.raises(ServiceError):
         tpl.reject(template, users["faculty"], " ")
     with pytest.raises(ServiceError):
-        tpl.approve(template, users["organizer"])                  # not Faculty
+        tpl.approve(template, users["organizer"])                  # not the Department
     tpl.reject(template, users["faculty"], "Use the college logo on the left")
     assert template.status == C.TPL_REJECTED and template.approved_config is None
 

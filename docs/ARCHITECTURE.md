@@ -13,13 +13,13 @@ Blueprints: `main`, `auth`, `student`, `organizer`, `faculty`, `logistics`, `api
 ## Roles and hierarchy
 
 ```
-Faculty Mentor ──manages──► the ONE Organizer ──manages──► the ONE Logistics
+Department ──manages──► the ONE Organizer ──manages──► the ONE Logistics
                                    │ verifies
                                    ▼
                               Students (self-registered)
 ```
 
-| Capability | Student | Organizer | Logistics | Faculty |
+| Capability | Student | Organizer | Logistics | Department |
 |------------|:------:|:---------:|:---------:|:-------:|
 | Register own account | yes | no | no | no |
 | Verify / reject / suspend students | no | **yes** | no | no |
@@ -33,7 +33,7 @@ Faculty Mentor ──manages──► the ONE Organizer ──manages──► t
 | Scan QR, manage checklist | no | no | yes | no |
 | Register, volunteer, certificates | **verified only** | – | – | – |
 
-Faculty accounts exist only through `flask create-faculty`. Authorization is checked in three places: `role_required` on routes, `verified_required` for student actions, and again inside the services.
+Department accounts exist only through `flask create-department`. Authorization is checked in three places: `role_required` on routes, `verified_required` for student actions, and again inside the services.
 
 ## Authentication
 

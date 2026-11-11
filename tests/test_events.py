@@ -115,7 +115,7 @@ def test_approval_creates_logistics_checklist(app, users):
 
 
 def test_submitted_events_are_editable_while_under_review(app, users):
-    # Faculty review the latest version, so the organizer may still fix it.
+    # The Department reviews the latest version, so the organizer may still fix it.
     event = make_event(users["organizer"], C.SUBMITTED)
     assert svc.can_edit(event, users["organizer"])
     svc.update_event(event, users["organizer"], {"title": "Changed title here"})
@@ -134,8 +134,8 @@ def test_live_events_need_a_change_request(app, users):
 def test_faculty_review_flow_over_http(client, users):
     event = make_event(users["organizer"], C.SUBMITTED)
     login(client, users["faculty"])
-    assert client.get(f"/faculty/events/{event.id}/review").status_code == 200
-    client.post(f"/faculty/events/{event.id}/decide", data={"decision": "reject", "remarks": ""})
+    assert client.get(f"/department/events/{event.id}/review").status_code == 200
+    client.post(f"/department/events/{event.id}/decide", data={"decision": "reject", "remarks": ""})
     assert db.session.get(Event, event.id).status == C.SUBMITTED  # no remarks, no rejection
-    client.post(f"/faculty/events/{event.id}/decide", data={"decision": "approve", "remarks": "OK"})
+    client.post(f"/department/events/{event.id}/decide", data={"decision": "approve", "remarks": "OK"})
     assert db.session.get(Event, event.id).status == C.APPROVED

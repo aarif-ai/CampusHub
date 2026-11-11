@@ -1,4 +1,4 @@
-"""Faculty-approved changes to approved or published events.
+"""Department-approved changes to approved or published events.
 
 Flow::
 
@@ -128,7 +128,7 @@ def submit_change_request(event, actor, form, new_image=None, note=None) -> Even
     audit.record(actor, "event.change_requested", reason=f"Event #{event.id} '{event.title}': {labels}")
     for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
         notify(faculty, f"Change {verb} for '{event.title}': {labels}",
-               "/faculty/proposals")
+               "/department/proposals")
     db.session.commit()
     return pending
 
@@ -145,11 +145,11 @@ def withdraw_change_request(request_, actor) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Faculty decisions
+# Department decisions
 # ---------------------------------------------------------------------------
 def _require_reviewable(request_, actor) -> None:
     if actor.role != C.FACULTY:
-        raise ServiceError("Only Faculty can approve or reject event changes.", "forbidden")
+        raise ServiceError("Only the Department can approve or reject event changes.", "forbidden")
     if request_.status != C.CR_PENDING:
         raise ServiceError("This change request has already been decided.", "invalid_state")
     if request_.event.status not in C.CHANGE_REQUEST_EVENT_STATUSES:
@@ -228,7 +228,7 @@ def reject_change_request(request_, actor, remarks: str) -> None:
     request_.faculty_remarks = remarks[:1000]
     audit.record(actor, "event.change_rejected", reason=f"Event #{event.id} '{event.title}': {remarks}")
     notify(event.organizer, f"Your changes to '{event.title}' were rejected. "
-           "The event is unchanged; see the faculty remarks.", f"/organizer/events/{event.id}")
+           "The event is unchanged; see the Department remarks.", f"/organizer/events/{event.id}")
     db.session.commit()
 
 

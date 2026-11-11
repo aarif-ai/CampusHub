@@ -53,8 +53,8 @@ class BaseConfig:
 
     # Demo accounts (seed data only). Every value can be overridden in .env.
     DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "CollegeHub@2026")
-    DEMO_FACULTY_USERNAME = os.environ.get("DEMO_FACULTY_USERNAME", "collegehub_faculty")
-    DEMO_FACULTY_EMAIL = os.environ.get("DEMO_FACULTY_EMAIL", "faculty@demo.collegehub.test")
+    DEMO_FACULTY_USERNAME = os.environ.get("DEMO_FACULTY_USERNAME", "collegehub_department")
+    DEMO_FACULTY_EMAIL = os.environ.get("DEMO_FACULTY_EMAIL", "department@demo.collegehub.test")
     DEMO_ORGANIZER_USERNAME = os.environ.get("DEMO_ORGANIZER_USERNAME", "collegehub_org")
     DEMO_ORGANIZER_EMAIL = os.environ.get("DEMO_ORGANIZER_EMAIL", "organizer@demo.collegehub.test")
     DEMO_LOGISTICS_USERNAME = os.environ.get("DEMO_LOGISTICS_USERNAME", "collegehub_logistics")

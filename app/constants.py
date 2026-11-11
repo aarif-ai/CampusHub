@@ -11,7 +11,7 @@ ROLE_LABELS = {
     STUDENT: "Student",
     ORGANIZER: "Organizer",
     LOGISTICS: "Logistics",
-    FACULTY: "Faculty",
+    FACULTY: "Department",
 }
 
 # Roles that exist exactly once in the whole system (enforced by partial
@@ -80,9 +80,9 @@ COMPLETED = "completed"
 EVENT_STATUSES = (DRAFT, SUBMITTED, APPROVED, REJECTED, PUBLISHED, COMPLETED)
 # Statuses students and the public may see.
 PUBLIC_STATUSES = (PUBLISHED, COMPLETED)
-# The organizer edits these directly; Faculty review the latest version.
+# The organizer edits these directly; the Department reviews the latest version.
 DIRECT_EDIT_STATUSES = (DRAFT, SUBMITTED, REJECTED)
-# Edits to a live event go through a Faculty-approved change request.
+# Edits to a live event go through a Department-approved change request.
 CHANGE_REQUEST_EVENT_STATUSES = (APPROVED, PUBLISHED)
 # Events that occupy their venue for clash detection.
 VENUE_BOOKING_STATUSES = (SUBMITTED, APPROVED, PUBLISHED)
@@ -94,7 +94,7 @@ CR_REJECTED = "rejected"
 CR_WITHDRAWN = "withdrawn"
 CHANGE_REQUEST_STATUSES = (CR_PENDING, CR_APPROVED, CR_REJECTED, CR_WITHDRAWN)
 CHANGE_REQUEST_LABELS = {
-    CR_PENDING: "Awaiting faculty approval",
+    CR_PENDING: "Awaiting Department approval",
     CR_APPROVED: "Approved",
     CR_REJECTED: "Rejected",
     CR_WITHDRAWN: "Withdrawn",
@@ -105,7 +105,7 @@ EVENT_FIELD_LABELS = {
     "description": "Description",
     "category": "Category",
     "club_id": "Club",
-    "department": "Department",
+    "department": "Academic department",
     "faculty_coordinator": "Faculty coordinator",
     "contact_info": "Contact information",
     "eligibility": "Eligibility",
@@ -152,7 +152,7 @@ TPL_REJECTED = "rejected"
 TEMPLATE_STATUSES = (TPL_DRAFT, TPL_PENDING, TPL_APPROVED, TPL_REJECTED)
 TEMPLATE_STATUS_LABELS = {
     TPL_DRAFT: "Draft (not submitted)",
-    TPL_PENDING: "Awaiting faculty approval",
+    TPL_PENDING: "Awaiting Department approval",
     TPL_APPROVED: "Approved",
     TPL_REJECTED: "Changes requested",
 }
@@ -177,7 +177,7 @@ CERTIFICATE_THEMES = {
     "charcoal": ("Charcoal and silver", "#2d3138", "#7b8592"),
 }
 SIGNATORY_SELF = "self"          # the organizer's own e-signature
-SIGNATORY_FACULTY = "faculty"    # a Faculty member's own e-signature
+SIGNATORY_FACULTY = "faculty"    # a Department member's own e-signature
 SIGNATORY_EXTERNAL = "external"  # e.g. HOD or Principal: image uploaded by the organizer
 SIGNATORY_KINDS = (SIGNATORY_SELF, SIGNATORY_FACULTY, SIGNATORY_EXTERNAL)
 MAX_SIGNATORIES = 3
@@ -197,7 +197,7 @@ SCAN_MODES = (SCAN_ENTRY, SCAN_EXIT)
 DEFAULT_MIN_ATTENDANCE_PERCENT = 75
 # An exit scan this soon after the entry is treated as an accidental re-scan.
 MIN_VISIT_MINUTES = 2
-# Per-student attendance state, as shown to the organizer and Faculty.
+# Per-student attendance state, as shown to the organizer and the Department.
 ATT_ABSENT = "absent"              # registered, never checked in
 ATT_INSIDE = "inside"              # checked in, event still running
 ATT_EXIT_MISSING = "exit_missing"  # still "inside" after the event ended

@@ -14,13 +14,13 @@
 - [ ] Register → Registration ID → QR
 - [ ] QR scan: success, duplicate, invalid, wrong event
 - [ ] Student registers, is verified by the Organizer, sees the blue badge
-- [ ] Faculty manage the Organizer account; Organizer manages the Logistics account
-- [ ] Organizer lifecycle: draft → submit → faculty approve → publish → complete → certificates
+- [ ] The Department manages the Organizer account; Organizer manages the Logistics account
+- [ ] Organizer lifecycle: draft → submit → Department approval → publish → complete → certificates
 - [ ] PDF upload → AI answers from it → AI refuses unsupported question
 - [ ] Logistics checklist and readiness percentage
 - [ ] Certificates: issue, download, verify
 - [ ] Volunteering, announcements, achievements, notifications
-- [ ] Analytics for organizer and faculty
+- [ ] Analytics for organizer and Department
 - [ ] 403 / 404 / 500 pages styled
 
 ## Documentation (all in this repository)

@@ -14,7 +14,7 @@ Each day ends with a commit pushed on a feature branch and a merged pull request
 ## Day 2: Accounts and the event lifecycle
 - [ ] Walk through registration, the `firstname.lastname` username rule, login, forgot and change password
 - [ ] Walk through member verification as the Organizer; explain the two statuses (account and verification)
-- [ ] Walk through Faculty → Organizer and Organizer → Logistics account management
+- [ ] Walk through the Department → Organizer and Organizer → Logistics account management
 - [ ] Read `services/events.py`: validation and the DRAFT → SUBMITTED → APPROVED → PUBLISHED → COMPLETED transitions
 - [ ] Open a pull request for the day's work
 

@@ -12,11 +12,11 @@
 <div class="alert alert-secondary ch-alert"><i class="bi bi-lock me-2"></i>Certificates have been issued with this design, so it can no longer be changed.</div>
 {% endif %}
 {% if template and template.status == 'rejected' and template.faculty_remarks %}
-<div class="alert alert-danger ch-alert"><i class="bi bi-chat-left-text me-2"></i><strong>Faculty asked for changes:</strong> {{ template.faculty_remarks }}</div>
+<div class="alert alert-danger ch-alert"><i class="bi bi-chat-left-text me-2"></i><strong>The Department asked for changes:</strong> {{ template.faculty_remarks }}</div>
 {% elif template and template.status == 'draft' and template.approved_config %}
-<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>You changed an approved design. Until Faculty approve the new version, certificates are issued with the previously approved one.</div>
+<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>You changed an approved design. Until the Department approves the new version, certificates are issued with the previously approved one.</div>
 {% elif not template %}
-<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>This event uses the <strong>default design</strong>. Customise it below; Faculty approve your design before it is used.</div>
+<div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>This event uses the <strong>default design</strong>. Customise it below; the Department approves your design before it is used.</div>
 {% endif %}
 
 <form method="post" enctype="multipart/form-data" class="ch-mw-md" novalidate>
@@ -66,7 +66,7 @@
 
   <div class="ch-card ch-card-body mb-4">
     <h2 class="mb-1">Signatures</h2>
-    <p class="small ch-muted mb-3">Choose up to {{ C.MAX_SIGNATORIES }}. Every chosen signature must have an image before you can submit. Your own and Faculty members' signatures come from <a href="{{ url_for('main.signature') }}">My e-signature</a>; signatures of other people (HOD, Principal) are uploaded here and Faculty confirm them when they approve the design.</p>
+    <p class="small ch-muted mb-3">Choose up to {{ C.MAX_SIGNATORIES }}. Every chosen signature must have an image before you can submit. Your own and Department members' signatures come from <a href="{{ url_for('main.signature') }}">My e-signature</a>; signatures of other people (HOD, Principal) are uploaded here and the Department confirm them when they approve the design.</p>
     {% for i in range(C.MAX_SIGNATORIES) %}
     {% set slot = config.signatories[i] if i < config.signatories|length else {} %}
     <div class="ch-sig-slot{{ ' is-invalid-slot' if errors['sig_' ~ i] }}" data-sig-slot>
@@ -75,10 +75,10 @@
           <select class="form-select form-select-sm" id="sig_kind_{{ i }}" name="sig_kind_{{ i }}" data-sig-kind>
             <option value="" {{ 'selected' if not slot.kind }}>Not used</option>
             <option value="self" {{ 'selected' if slot.kind == 'self' }}>Me ({{ current_user.name }})</option>
-            <option value="faculty" {{ 'selected' if slot.kind == 'faculty' }}>A Faculty member</option>
+            <option value="faculty" {{ 'selected' if slot.kind == 'faculty' }}>A Department member</option>
             <option value="external" {{ 'selected' if slot.kind == 'external' }}>Someone else (upload)</option>
           </select></div>
-        <div class="col-md-3" data-show="faculty"><label class="form-label small" for="sig_faculty_{{ i }}">Faculty member</label>
+        <div class="col-md-3" data-show="faculty"><label class="form-label small" for="sig_faculty_{{ i }}">Department member</label>
           <select class="form-select form-select-sm" id="sig_faculty_{{ i }}" name="sig_faculty_{{ i }}">
             {% for f in faculty %}<option value="{{ f.id }}" {{ 'selected' if slot.user_id == f.id }}>{{ f.name }}{{ '' if f.signature_file else ' (no signature yet)' }}</option>{% endfor %}
           </select></div>

@@ -68,7 +68,7 @@ class User(UserMixin, db.Model):
     department = db.Column(db.String(120))
     account_status = db.Column(db.String(12), nullable=False, default=C.ACCOUNT_ACTIVE)
     must_change_password = db.Column(db.Boolean, nullable=False, default=False)
-    # Organizer / Faculty e-signature image (private file, used on certificates).
+    # Organizer / Department e-signature image (private file, used on certificates).
     signature_file = db.Column(db.String(255))
     password_changed_at = db.Column(db.DateTime)
 
@@ -477,10 +477,10 @@ class Event(db.Model):
 
 
 class CertificateTemplate(db.Model):
-    """An event's custom certificate design, approved by Faculty.
+    """An event's custom certificate design, approved by the Department.
 
     ``config`` is the organizer's working copy; ``approved_config`` is the
-    last version Faculty approved and the one certificates are issued with.
+    last version the Department approved and the one certificates are issued with.
     """
     __tablename__ = "certificate_templates"
     __table_args__ = (
@@ -517,7 +517,7 @@ class CertificateTemplate(db.Model):
 class EventSession(db.Model):
     """One block of an event's schedule, e.g. 10:30-12:00 Keynote.
 
-    Planned times are part of the proposal Faculty approve. On the day the
+    Planned times are part of the proposal the Department approves. On the day the
     Logistics Team moves each session through upcoming -> in progress -> done
     (or skipped), which records the actual start and end times.
     """
@@ -598,7 +598,7 @@ class EventSession(db.Model):
 class EventChangeRequest(db.Model):
     """An organizer's proposed edit to an approved or published event.
 
-    The live event is not touched until Faculty approve; then only the changed
+    The live event is not touched until the Department approves; then only the changed
     fields are updated in place, so registrations, QR tickets, attendance,
     tasks and documents are never affected.
     """

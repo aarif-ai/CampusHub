@@ -125,10 +125,10 @@ def _event_form(event: Event | None):
             action = request.form.get("action")
             try:
                 if event.status == C.SUBMITTED:
-                    flash("Changes saved. Faculty will review the updated proposal.", "success")
+                    flash("Changes saved. The Department will review the updated proposal.", "success")
                 elif action == "submit":
                     event_service.change_status(event, C.SUBMITTED, current_user)
-                    flash("Event submitted for faculty approval.", "success")
+                    flash("Event submitted for Department approval.", "success")
                 else:
                     if event.status == C.REJECTED:
                         event_service.change_status(event, C.DRAFT, current_user)
@@ -193,8 +193,8 @@ def _change_form(event: Event):
             _warn_about_clashes(event_service.find_clashes(
                 data["venue"], data["event_date"], data["start_time"], data["end_time"],
                 exclude_event_id=event.id))
-            flash("Changes sent to Faculty for approval. The live event stays as it is "
-                  "until they approve.", "success")
+            flash("Changes sent to the Department for approval. The live event stays as it is "
+                  "until it is approved.", "success")
             return redirect(url_for("organizer.event_manage", event_id=event.id))
         flash("Please fix the highlighted fields.", "danger")
         return render_template("organizer/event_form.html", form=request.form, errors=errors,
@@ -221,7 +221,7 @@ def schedule_edit(event_id):
     if request.method == "POST":
         try:
             changed = session_service.update_live_schedule(event, current_user, request.form)
-            flash("Schedule updated. Faculty have been notified." if changed
+            flash("Schedule updated. The Department has been notified." if changed
                   else "Nothing was changed.", "success" if changed else "info")
             return _back_to(event, "schedule")
         except ServiceError as exc:
@@ -298,7 +298,7 @@ def event_submit(event_id):
     event = _own_event(event_id)
     try:
         event_service.change_status(event, C.SUBMITTED, current_user)
-        flash("Event submitted for faculty approval.", "success")
+        flash("Event submitted for Department approval.", "success")
     except ServiceError as exc:
         flash(exc.message, "danger")
     return _back_to(event, "overview")
@@ -398,7 +398,7 @@ def registrations_export(event_id):
     event = _own_event(event_id)
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["Registration ID", "Name", "Email", "Department", "Status",
+    writer.writerow(["Registration ID", "Name", "Email", "Academic department", "Status",
                      "Registered at", "Attended at"])
     for reg in Registration.query.filter_by(event_id=event.id).order_by(Registration.created_at):
         writer.writerow([
@@ -426,7 +426,7 @@ def _task_redirect(event: Event):
 def task_create(event_id):
     event = _own_event(event_id)
     if event.status not in (C.APPROVED, C.PUBLISHED):
-        flash("The checklist opens once faculty approve the event.", "warning")
+        flash("The checklist opens once the Department approves the event.", "warning")
         return _back_to(event, "logistics")
     try:
         logistics_service.add_task(event, current_user, request.form.get("title"),
@@ -538,7 +538,7 @@ def certificate_template(event_id):
                 template_service.save_draft(event, current_user, config)
                 if action == "submit":
                     template_service.submit(event, current_user)
-                    flash("Design sent to Faculty for approval.", "success")
+                    flash("Design sent to the Department for approval.", "success")
                     return _back_to(event, "certificates")
                 flash("Design saved as a draft. Preview it, then submit it for approval.",
                       "success")
@@ -596,7 +596,7 @@ def attendance_export(event_id):
     fmt = attendance_service.format_duration
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["Student", "Registration ID", "Department", "Visits", "First entry",
+    writer.writerow(["Student", "Registration ID", "Academic department", "Visits", "First entry",
                      "Last exit", "Time inside", "Percent of event", "Status"])
     for row in summary["rows"]:
         writer.writerow([
