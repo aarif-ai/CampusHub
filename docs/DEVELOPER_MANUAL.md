@@ -65,6 +65,7 @@ List them all: `flask --app wsgi routes`.
 | `events.py` | form validation, create/update/delete, lifecycle state machine, venue/time clash detection (`find_clashes`) |
 | `sessions.py` | event schedule: parse and validate session rows (window, overlaps), sync rows to the database by id, default session on submit, live adjustments (organizer: edit only; Department: add/remove too), Logistics status ticks with actual times |
 | `certificate_templates.py` | certificate designs: private image store (`save_asset` re-encodes to PNG, removes white backgrounds from signatures), form parsing with a placeholder whitelist, signature resolution from staff profiles, draft → pending → approved/rejected, `issuing_config` (default, approved design, or refuse), lock after issue |
+| `activity.py` | the activity trail: `log` adds an entry (the caller commits), `mark_review_opened` records and announces "under review" once per reviewer per submission, `under_review` answers who opened the current submission, `mark_remarks_seen` is the Organizer's read receipt, `timeline` lists entries newest first. Call `activity.log` from any service that changes what the Department reviews |
 | `event_changes.py` | change requests for approved/published events: submit, withdraw, Department approval (re-validates, applies changed fields in place, notifies students and Logistics) or rejection |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |

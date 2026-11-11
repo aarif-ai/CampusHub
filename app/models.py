@@ -346,6 +346,10 @@ class Event(db.Model):
         "EventSession", back_populates="event", cascade="all, delete-orphan",
         order_by="[EventSession.start_time, EventSession.id]",
     )
+    activities = db.relationship(
+        "EventActivity", back_populates="event", cascade="all, delete-orphan",
+        order_by="EventActivity.id.desc()",
+    )
 
     @validates("status")
     def _validate_status(self, _key, value):
@@ -946,3 +950,46 @@ class UserAchievement(db.Model):
 
     user = db.relationship("User", back_populates="achievements")
     achievement = db.relationship("Achievement")
+
+
+class EventActivity(db.Model):
+    """One entry of an event's activity trail.
+
+    Records each step of the review of a proposal, a change request or a
+    certificate design (submitted, opened for review, approved, ...), who
+    did it and any remarks. Entries are only ever added, never edited.
+    """
+    __tablename__ = "event_activities"
+    __table_args__ = (
+        Index("ix_event_activities_event_action", "event_id", "action"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    actor_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    action = db.Column(db.String(40), nullable=False)
+    note = db.Column(db.Text)       # remarks or a short detail, if any
+    created_at = db.Column(db.DateTime, nullable=False, default=now)
+
+    event = db.relationship("Event", back_populates="activities")
+    actor = db.relationship("User")
+
+    @validates("action")
+    def _validate_action(self, _key, value):
+        if value not in C.ACTIVITY_ACTIONS:
+            raise ValueError(f"Unknown activity '{value}'")
+        return value
+
+    @property
+    def label(self) -> str:
+        return C.ACTIVITY[self.action][0]
+
+    @property
+    def icon(self) -> str:
+        return C.ACTIVITY[self.action][1]
+
+    @property
+    def tone(self) -> str:
+        return C.ACTIVITY[self.action][2]

@@ -113,6 +113,10 @@ Open **My events → Manage**. The **Overview** tab shows the status:
 | Rejected | Read the Department remarks, edit, and resubmit |
 | Completed | Locked: the event can no longer be edited |
 
+**Under review.** As soon as someone in the Department opens your proposal, you get a notification ("Your proposal ... is now under review by ...") and the event shows an **Under review** badge with their name and the time. The same happens for requested changes and certificate designs. You may still withdraw a proposal while it is under review; the reviewer is told.
+
+**Activity tab.** Every step is listed there, newest first: submitted, opened for review, approved or rejected (with the remarks), published, completed, change requests, the certificate design and certificates issued. The Department sees the same list. When you open an event after the Department left remarks, the list records **Remarks read by the organizer**, so the Department knows you have seen them.
+
 ### Change an approved or published event
 1. On the event page press **Request changes**, edit the details (venue, date, time, capacity, description and so on) and optionally add a reason for the Department.
 2. Press **Send changes for approval**. **Nothing changes for students yet**: they keep seeing the current details.
@@ -178,6 +182,7 @@ Open the event: **Session progress** lists the schedule. From the day of the eve
 3a. **Changes to live events** (also under **Event proposals**): when the organizer edits an approved or published event, review the before/after table and the organizer's reason, then **Approve and apply** or **Reject with remarks**. Approval updates only those details; registrations and QR tickets are kept and registered students are notified.
 3b. **Certificate designs** (also under **Event proposals**): open the design, check the preview PDF and every signature. Signatures marked *uploaded by organizer* belong to people outside CollegeHub (HOD, Principal): approve only if they agreed to sign. **Approve design** or **Request changes** with remarks.
 4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for the live **schedule and progress** (planned versus actual times, late or overrunning sessions), participants and the checklist; **Print report** makes a paper copy. **Edit schedule** lets the Department adjusts, add or remove sessions of a live event directly; the organizer is notified.
+4a. **Activity**: the review page of a proposal, change request or certificate design and the event **Report** all end with the event's activity list. Opening something that is waiting for your decision records "opened for review" under your name and notifies the Organizer, once per submission however often you open it. Your decisions and remarks are recorded and sent to the Organizer, and the list shows when the Organizer has read your remarks.
 5. **Announcements**: publish to everyone, students, organizers or the logistics team, optionally tied to an event.
 6. **Clubs & activity**: published events and attendance for each club.
 

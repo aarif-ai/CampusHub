@@ -12,7 +12,7 @@ from reportlab.pdfgen import canvas
 from app import constants as C
 from app.extensions import db
 from app.models import Attendance, Certificate, Event
-from app.services import achievements
+from app.services import achievements, activity
 from app.services.errors import ServiceError
 from app.services.notifications import notify
 from app.utils import now
@@ -87,6 +87,9 @@ def issue_certificates(event: Event, issuer) -> int:
     db.session.flush()
     for attendance in attendees:
         achievements.evaluate_student(attendance.student)
+    if created:
+        activity.log(event, issuer, C.ACT_CERTIFICATES_ISSUED,
+                     f"{created} certificate{'s' if created != 1 else ''}")
     db.session.commit()
     return created
 

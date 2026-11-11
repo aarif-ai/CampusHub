@@ -24,7 +24,7 @@ from PIL import Image, ImageChops, UnidentifiedImageError
 from app import constants as C
 from app.extensions import db
 from app.models import CertificateTemplate, User
-from app.services import audit
+from app.services import activity, audit
 from app.services.errors import ServiceError
 from app.services.notifications import notify
 from app.utils import now
@@ -286,6 +286,7 @@ def submit(event, actor) -> CertificateTemplate:
     template.submitted_at = now()
     template.faculty_remarks = None
     audit.record(actor, "certificate_template.submitted", reason=f"Event #{event.id} '{event.title}'")
+    activity.log(event, actor, C.ACT_TEMPLATE_SUBMITTED)
     for faculty in faculty_signers():
         notify(faculty, f"Certificate design for '{event.title}' is waiting for approval.",
                f"/department/certificate-templates/{template.id}")
@@ -313,7 +314,8 @@ def approve(template, actor, remarks: str | None = None) -> None:
     template.faculty_remarks = (remarks or "").strip()[:1000] or None
     event = template.event
     audit.record(actor, "certificate_template.approved", reason=f"Event #{event.id} '{event.title}'")
-    notify(event.organizer, f"Certificate design for '{event.title}' was approved.",
+    activity.log(event, actor, C.ACT_TEMPLATE_APPROVED, template.faculty_remarks)
+    notify(event.organizer, f"Certificate design for '{event.title}' was approved by {actor.name}.",
            f"/organizer/events/{event.id}?tab=certificates")
     db.session.commit()
 
@@ -329,7 +331,8 @@ def reject(template, actor, remarks: str) -> None:
     template.faculty_remarks = remarks[:1000]
     event = template.event
     audit.record(actor, "certificate_template.rejected", reason=f"Event #{event.id}: {remarks}")
-    notify(event.organizer, f"The Department asked for changes to the certificate design for "
+    activity.log(event, actor, C.ACT_TEMPLATE_REJECTED, remarks)
+    notify(event.organizer, f"{actor.name} (Department) asked for changes to the certificate design for "
            f"'{event.title}'.", f"/organizer/events/{event.id}/certificate-template")
     db.session.commit()
 

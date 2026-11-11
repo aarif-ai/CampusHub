@@ -335,3 +335,67 @@ SEMESTER_OPTIONS = tuple((str(n), f"Semester {n}") for n in range(1, 9))
 CATEGORY_OPTIONS = tuple((c, c) for c in CATEGORIES)
 AUDIENCE_OPTIONS = tuple((k, AUDIENCE_LABELS[k]) for k in AUDIENCES)
 TASK_STATUS_OPTIONS = tuple((k, TASK_LABELS[k]) for k in TASK_STATUSES)
+
+# --- Event activity trail -----------------------------------------------------
+# Every step of an event's review is recorded once and shown as one timeline
+# to the Organizer and the Department.
+ACT_SUBMITTED = "proposal.submitted"
+ACT_WITHDRAWN = "proposal.withdrawn"
+ACT_REVIEW_OPENED = "proposal.review_opened"
+ACT_APPROVED = "proposal.approved"
+ACT_REJECTED = "proposal.rejected"
+ACT_PUBLISHED = "event.published"
+ACT_COMPLETED = "event.completed"
+ACT_CHANGE_REQUESTED = "change.requested"
+ACT_CHANGE_UPDATED = "change.updated"
+ACT_CHANGE_WITHDRAWN = "change.withdrawn"
+ACT_CHANGE_OPENED = "change.review_opened"
+ACT_CHANGE_APPROVED = "change.approved"
+ACT_CHANGE_REJECTED = "change.rejected"
+ACT_TEMPLATE_SUBMITTED = "template.submitted"
+ACT_TEMPLATE_OPENED = "template.review_opened"
+ACT_TEMPLATE_APPROVED = "template.approved"
+ACT_TEMPLATE_REJECTED = "template.rejected"
+ACT_SCHEDULE_ADJUSTED = "schedule.adjusted"
+ACT_CERTIFICATES_ISSUED = "certificates.issued"
+ACT_REMARKS_SEEN = "remarks.seen"
+
+# code -> (label, Bootstrap icon, tone)
+ACTIVITY = {
+    ACT_SUBMITTED: ("Proposal submitted for review", "bi-send", "info"),
+    ACT_WITHDRAWN: ("Proposal moved back to draft", "bi-arrow-counterclockwise", "neutral"),
+    ACT_REVIEW_OPENED: ("Proposal opened for review", "bi-eye", "info"),
+    ACT_APPROVED: ("Proposal approved", "bi-check-circle", "success"),
+    ACT_REJECTED: ("Proposal rejected", "bi-x-circle", "danger"),
+    ACT_PUBLISHED: ("Event published", "bi-broadcast", "success"),
+    ACT_COMPLETED: ("Event marked completed", "bi-flag", "success"),
+    ACT_CHANGE_REQUESTED: ("Changes requested by the organizer", "bi-pencil-square", "info"),
+    ACT_CHANGE_UPDATED: ("Requested changes updated", "bi-pencil-square", "info"),
+    ACT_CHANGE_WITHDRAWN: ("Requested changes withdrawn", "bi-arrow-counterclockwise", "neutral"),
+    ACT_CHANGE_OPENED: ("Requested changes opened for review", "bi-eye", "info"),
+    ACT_CHANGE_APPROVED: ("Requested changes approved", "bi-check-circle", "success"),
+    ACT_CHANGE_REJECTED: ("Requested changes rejected", "bi-x-circle", "danger"),
+    ACT_TEMPLATE_SUBMITTED: ("Certificate design submitted", "bi-award", "info"),
+    ACT_TEMPLATE_OPENED: ("Certificate design opened for review", "bi-eye", "info"),
+    ACT_TEMPLATE_APPROVED: ("Certificate design approved", "bi-check-circle", "success"),
+    ACT_TEMPLATE_REJECTED: ("Changes asked for on the certificate design", "bi-chat-left-text", "danger"),
+    ACT_SCHEDULE_ADJUSTED: ("Schedule adjusted", "bi-clock-history", "neutral"),
+    ACT_CERTIFICATES_ISSUED: ("Certificates issued", "bi-patch-check", "success"),
+    ACT_REMARKS_SEEN: ("Remarks read by the organizer", "bi-check2-all", "neutral"),
+}
+ACTIVITY_ACTIONS = tuple(ACTIVITY)
+
+# What the Department reviews: kind -> (opened action, actions that start a
+# new round of review, decisions that close it).
+REVIEW_PROPOSAL = "proposal"
+REVIEW_CHANGE = "change"
+REVIEW_TEMPLATE = "template"
+REVIEW_KINDS = {
+    REVIEW_PROPOSAL: (ACT_REVIEW_OPENED, (ACT_SUBMITTED,), (ACT_APPROVED, ACT_REJECTED)),
+    REVIEW_CHANGE: (ACT_CHANGE_OPENED, (ACT_CHANGE_REQUESTED, ACT_CHANGE_UPDATED),
+                    (ACT_CHANGE_APPROVED, ACT_CHANGE_REJECTED)),
+    REVIEW_TEMPLATE: (ACT_TEMPLATE_OPENED, (ACT_TEMPLATE_SUBMITTED,),
+                      (ACT_TEMPLATE_APPROVED, ACT_TEMPLATE_REJECTED)),
+}
+# Decisions whose remarks the organizer is expected to read.
+DECISION_ACTIONS = tuple(a for _o, _s, decisions in REVIEW_KINDS.values() for a in decisions)

@@ -5,13 +5,14 @@
 <nav class="small mb-3"><a class="ch-link" href="{{ url_for('organizer.events') }}"><i class="bi bi-arrow-left"></i> My events</a></nav>
 {% call page_header(event.title, event.event_date|fmt_date ~ ' · ' ~ event.venue) %}
   {{ status_badge(event.status) }}
+  {% if review_opened %}{{ badge('Under review', 'info', 'bi-eye') }}{% endif %}
   <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.event_detail', event_id=event.id) }}">{{ 'Public page' if event.status == 'published' else 'Preview' }}</a>
   {% if can_edit %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
   {% elif can_request_change %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil-square me-1"></i>{{ 'Edit pending changes' if event.pending_change_request else 'Request changes' }}</a>{% endif %}
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
-  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements'} %}
+  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements','activity':'Activity'} %}
   {% for t in tabs %}
   <li class="nav-item"><a class="nav-link {{ 'active' if t == tab }}" href="{{ url_for('organizer.event_manage', event_id=event.id, tab=t) }}">{{ labels[t] }}</a></li>
   {% endfor %}
@@ -32,7 +33,7 @@
       <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}">Edit</a>
       {{ post_button(url_for('organizer.change_request_withdraw', event_id=event.id), 'Withdraw', 'outline-danger', confirm='Withdraw these changes? The event stays as it is.') }}
     </div></div>
-  <div class="ch-card-body pb-0"><p class="small ch-muted">Sent {{ pending_change.created_at|fmt_datetime }}. Students see the current details until the Department approves.{% if pending_change.note %} <strong>Your note:</strong> {{ pending_change.note }}{% endif %}</p></div>
+  <div class="ch-card-body pb-0"><p class="small ch-muted">Sent {{ pending_change.created_at|fmt_datetime }}. Students see the current details until the Department approves.{% if change_opened %} <strong>Under review</strong> by {{ change_opened.actor.name }} since {{ change_opened.created_at|fmt_datetime }}.{% endif %}{% if pending_change.note %} <strong>Your note:</strong> {{ pending_change.note }}{% endif %}</p></div>
   {% with change = pending_change %}{% include 'partials/_change_diff.html' %}{% endwith %}
 </div>
 {% endif %}
@@ -52,7 +53,11 @@
         {{ post_button(url_for('organizer.event_submit', event_id=event.id), 'Submit for approval', 'primary', 'bi-send', size='md') }}
         {{ post_button(url_for('organizer.event_delete', event_id=event.id), 'Delete draft', 'outline-danger', 'bi-trash', 'Delete this draft permanently?', size='md') }}
       {% elif event.status == 'submitted' %}
-        <p class="small ch-muted">Waiting for Department review{% if event.submitted_at %} (submitted {{ event.submitted_at|fmt_datetime }}){% endif %}.</p>
+        {% if review_opened %}
+        <div class="alert alert-info ch-alert"><i class="bi bi-eye me-2"></i><strong>Under review.</strong> {{ review_opened.actor.name }} (Department) opened your proposal on {{ review_opened.created_at|fmt_datetime }}. You will be notified of the decision.</div>
+        {% else %}
+        <p class="small ch-muted">Waiting for Department review{% if event.submitted_at %} (submitted {{ event.submitted_at|fmt_datetime }}){% endif %}. You will be notified when someone opens it.</p>
+        {% endif %}
         {{ post_button(url_for('organizer.event_withdraw', event_id=event.id), 'Withdraw to draft', 'outline-secondary', 'bi-arrow-counterclockwise', size='md') }}
       {% elif event.status == 'approved' %}
         <div class="alert alert-success ch-alert"><i class="bi bi-check-circle me-2"></i>Approved{% if event.reviewer %} by {{ event.reviewer.name }}{% endif %}. Publish when you are ready for students to register.</div>
@@ -298,6 +303,13 @@
       {% else %}{{ empty_state('bi-megaphone', 'Nothing posted yet') }}{% endif %}
     </div>
   </div>
+</div>
+
+{# ===== ACTIVITY ===== #}
+{% elif tab == 'activity' %}
+<div class="ch-card ch-mw-md">
+  <div class="ch-card-head"><h2>Activity</h2><span class="small ch-muted">Every step of the Department's review, newest first</span></div>
+  {% include 'partials/_activity.html' %}
 </div>
 {% endif %}
 {% endblock %}

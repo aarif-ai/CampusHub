@@ -13,7 +13,7 @@ from datetime import datetime
 from app import constants as C
 from app.extensions import db
 from app.models import EventSession, User
-from app.services import audit
+from app.services import activity, audit
 from app.services.errors import ServiceError
 from app.services.notifications import notify
 from app.utils import fmt_time, now
@@ -173,6 +173,7 @@ def update_live_schedule(event, actor, form) -> bool:
     after = readable(rows_from_event(event))
     audit.record(actor, "event.schedule_changed",
                  reason=f"Event #{event.id} '{event.title}':\n{before}\n->\n{after}")
+    activity.log(event, actor, C.ACT_SCHEDULE_ADJUSTED)
     message = f"Schedule of '{event.title}' adjusted by {actor.name}."
     if actor.role == C.FACULTY:
         notify(event.organizer, message, f"/organizer/events/{event.id}?tab=schedule")

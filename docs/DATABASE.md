@@ -25,6 +25,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `event_sessions` | The schedule: one row per session, with Logistics progress | `status` upcoming / in_progress / done / skipped (CHECK); CHECK `start_time < end_time`; `actual_start` / `actual_end` recorded on the day; deleted with the event |
 | `certificate_templates` | An event's custom certificate design | one per event (`event_id` unique); `status` draft / pending / approved / rejected (CHECK); `config` = working copy (JSON), `approved_config` = last approved design |
 | `event_change_requests` | Organizer edits to approved/published events, waiting for the Department | `status` pending / approved / rejected / withdrawn (CHECK); **partial unique index: at most one pending request per event**; `proposed` (JSON form values) and `changes` (JSON before/after) |
+| `event_activities` | The activity trail: one row per step of the review (submitted, opened for review, approved, remarks read ...). Rows are only added, never edited | `action` is one of `constants.ACTIVITY`; `note` holds remarks; index on (`event_id`, `action`); deleted with the event |
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
 | `attendances` | That a student came at all (first check-in) | **`registration_id` unique**: one row per registration |

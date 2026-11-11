@@ -8,7 +8,7 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import CertificateTemplate, Event, EventChangeRequest, Registration
-from app.services import accounts, analytics, audit, event_changes
+from app.services import accounts, activity, analytics, audit, event_changes
 from app.services import attendance as attendance_service
 from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
@@ -59,9 +59,12 @@ def proposals():
 @role_required(C.FACULTY)
 def template_review(template_id):
     template = db.get_or_404(CertificateTemplate, template_id)
+    if template.status == C.TPL_PENDING:
+        activity.mark_review_opened(template.event, current_user, C.REVIEW_TEMPLATE)
     resolved, missing = template_service.resolve_signatures(template.config)
     return render_template("faculty/template_review.html", template=template,
-                           event=template.event, config=resolved, missing=missing)
+                           event=template.event, config=resolved, missing=missing,
+                           timeline=activity.timeline(template.event))
 
 
 @bp.route("/certificate-templates/<int:template_id>/preview.pdf")
@@ -101,8 +104,11 @@ def template_decide(template_id):
 @role_required(C.FACULTY)
 def change_review(request_id):
     change = db.get_or_404(EventChangeRequest, request_id)
+    if change.status == C.CR_PENDING:
+        activity.mark_review_opened(change.event, current_user, C.REVIEW_CHANGE)
     return render_template(
         "faculty/change_review.html", change=change, event=change.event,
+        timeline=activity.timeline(change.event),
         clashes=event_changes.proposed_clashes(change) if change.status == C.CR_PENDING else [],
         registered=change.event.registered_count,
     )
@@ -135,6 +141,9 @@ def change_decide(request_id):
 @role_required(C.FACULTY)
 def review(event_id):
     event = db.get_or_404(Event, event_id)
+    if event.status == C.SUBMITTED:
+        # Opening a waiting proposal starts the review: the Organizer is told once.
+        activity.mark_review_opened(event, current_user, C.REVIEW_PROPOSAL)
     organizer = event.organizer
     past = [e for e in organizer.organized_events
             if e.id != event.id and e.status in C.PUBLIC_STATUSES]
@@ -142,6 +151,7 @@ def review(event_id):
         "faculty/review.html", event=event, organizer=organizer,
         past_events=past, past_stats={e.id: analytics.event_stats(e) for e in past},
         clashes=event_service.clashes_for(event),
+        timeline=activity.timeline(event),
     )
 
 
@@ -238,6 +248,7 @@ def report(event_id):
         format_duration=attendance_service.format_duration,
         readiness=logistics_service.readiness_summary(event),
         registrations=registrations, now_local=now(),
+        timeline=activity.timeline(event),
     )
 
 

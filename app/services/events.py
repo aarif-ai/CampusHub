@@ -18,6 +18,7 @@ from datetime import datetime
 from app import constants as C
 from app.extensions import db
 from app.models import Club, Event
+from app.services import activity
 from app.services.errors import ServiceError
 from app.services.logistics import create_default_tasks
 from app.services.notifications import notify
@@ -314,6 +315,7 @@ def change_status(event: Event, target: str, actor, remarks: str | None = None) 
         ensure_default_session(event)
         event.submitted_at = now()
 
+    previous = event.status
     event.status = target
 
     if target in (C.APPROVED, C.REJECTED):
@@ -322,24 +324,33 @@ def change_status(event: Event, target: str, actor, remarks: str | None = None) 
         event.faculty_remarks = remarks or event.faculty_remarks
         if target == C.APPROVED:
             create_default_tasks(event)
-            notify(event.organizer, f"'{event.title}' was approved. You can now publish it.",
-                   f"/organizer/events/{event.id}")
+            activity.log(event, actor, C.ACT_APPROVED, remarks)
+            notify(event.organizer, f"'{event.title}' was approved by {actor.name}. "
+                   "You can now publish it.", f"/organizer/events/{event.id}")
         else:
-            notify(event.organizer, f"'{event.title}' was rejected. See the Department remarks.",
-                   f"/organizer/events/{event.id}")
+            activity.log(event, actor, C.ACT_REJECTED, remarks)
+            notify(event.organizer, f"'{event.title}' was rejected by {actor.name}. "
+                   "See the Department remarks.", f"/organizer/events/{event.id}")
     elif target == C.PUBLISHED:
         event.published_at = now()
+        activity.log(event, actor, C.ACT_PUBLISHED)
         notify(event.organizer, f"'{event.title}' is now published for students.",
                f"/organizer/events/{event.id}")
     elif target == C.COMPLETED:
         event.completed_at = now()
+        activity.log(event, actor, C.ACT_COMPLETED)
         notify(event.organizer, f"'{event.title}' is completed. You can now issue certificates.",
                f"/organizer/events/{event.id}?tab=certificates")
     elif target == C.SUBMITTED:
         from app.models import User  # local import avoids a cycle at import time
+        activity.log(event, actor, C.ACT_SUBMITTED)
         for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
             notify(faculty, f"New proposal awaiting review: '{event.title}'",
                    f"/department/events/{event.id}/review")
+    elif target == C.DRAFT:
+        if previous == C.SUBMITTED:   # taken back, possibly while someone was reviewing it
+            activity.notify_reviewers_of_withdrawal(event, C.REVIEW_PROPOSAL)
+        activity.log(event, actor, C.ACT_WITHDRAWN)
 
     db.session.commit()
     return event

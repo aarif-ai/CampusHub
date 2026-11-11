@@ -15,8 +15,8 @@ from reportlab.pdfgen import canvas
 from app import constants as C
 from app.extensions import db
 from app.models import (
-    Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventDocument,
-    EventSession,
+    Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventActivity,
+    EventDocument, EventSession,
     Registration, StudentProfile, User, VolunteerApplication,
     VolunteerOpportunity,
 )
@@ -469,6 +469,20 @@ def seed_demo_data() -> str:
             message="All logistics volunteers: briefing for upcoming events is on Friday at 4 PM in the Admin Block.",
             audience="logistics", author_id=farhana.id, created_at=now() - timedelta(days=2)),
     ])
+
+    # --- Activity trail (so the demo timelines are not empty) -----------------------------
+    for event in Event.query.order_by(Event.id).all():
+        steps = [(event.submitted_at, org, C.ACT_SUBMITTED, None)]
+        if event.reviewed_at:
+            decision = C.ACT_REJECTED if event.status == C.REJECTED else C.ACT_APPROVED
+            steps += [(event.reviewed_at - timedelta(hours=3), farhana, C.ACT_REVIEW_OPENED, None),
+                      (event.reviewed_at, farhana, decision, event.faculty_remarks)]
+        steps += [(event.published_at, org, C.ACT_PUBLISHED, None),
+                  (event.completed_at, org, C.ACT_COMPLETED, None)]
+        for when, actor, action, note in steps:
+            if when:
+                db.session.add(EventActivity(event_id=event.id, actor_id=actor.id,
+                                             action=action, note=note, created_at=when))
 
     # --- Achievements & notifications -----------------------------------------------------
     db.session.flush()

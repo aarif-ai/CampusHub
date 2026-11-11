@@ -16,7 +16,7 @@ from app.models import (
     AttendanceVisit, Club, Event, EventDocument, LogisticsTask, Registration, User,
     VolunteerApplication,
 )
-from app.services import accounts, analytics, audit, verification, volunteering
+from app.services import accounts, activity, analytics, audit, verification, volunteering
 from app.services import attendance as attendance_service
 from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
@@ -33,7 +33,7 @@ from app.utils import is_safe_redirect, now
 bp = Blueprint("organizer", __name__, url_prefix="/organizer")
 
 TABS = ("overview", "schedule", "registrations", "attendance", "documents", "logistics",
-        "volunteers", "certificates", "announcements")
+        "volunteers", "certificates", "announcements", "activity")
 
 
 def _own_event(event_id: int) -> Event:
@@ -275,8 +275,16 @@ def event_manage(event_id):
         tab = "overview"
     registrations = Registration.query.filter_by(event_id=event.id) \
         .order_by(Registration.created_at.desc()).all()
+    if tab in ("overview", "activity"):
+        # Read receipt: the Department can see its remarks were opened.
+        activity.mark_remarks_seen(event, current_user)
     return render_template(
         "organizer/event_manage.html", event=event, tab=tab, tabs=TABS,
+        timeline=activity.timeline(event) if tab == "activity" else [],
+        review_opened=(activity.under_review(event, C.REVIEW_PROPOSAL)
+                       if event.status == C.SUBMITTED else None),
+        change_opened=(activity.under_review(event, C.REVIEW_CHANGE)
+                       if event.pending_change_request else None),
         stats=analytics.event_stats(event), registrations=registrations,
         readiness=logistics_service.readiness_summary(event),
         can_edit=event_service.can_edit(event, current_user),
@@ -525,6 +533,8 @@ def certificate_template(event_id):
     template = event.certificate_template
     current = dict(template.config) if template else dict(C.DEFAULT_CERTIFICATE_CONFIG)
     errors = {}
+    if request.method == "GET" and template is not None and template.status == C.TPL_REJECTED:
+        activity.mark_remarks_seen(event, current_user)   # the remarks are shown on this page
     if request.method == "POST":
         action = request.form.get("action", "save")
         try:
@@ -552,7 +562,10 @@ def certificate_template(event_id):
     return render_template(
         "organizer/certificate_template.html", event=event, template=template, config=current,
         errors=errors, faculty=template_service.faculty_signers(),
-        locked=template_service.is_locked(event)), 400 if errors else 200
+        locked=template_service.is_locked(event),
+        template_opened=(activity.under_review(event, C.REVIEW_TEMPLATE)
+                         if template is not None and template.status == C.TPL_PENDING else None),
+        ), 400 if errors else 200
 
 
 @bp.route("/events/<int:event_id>/certificate-template/preview.pdf")
