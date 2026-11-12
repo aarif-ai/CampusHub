@@ -154,7 +154,7 @@ If another submitted, approved or published event is booked at the same venue at
 **Student queries** (menu) is the inbox for questions and complaints from students. The number beside it counts conversations with something new.
 
 - Open a query to read it and **reply**; you may attach one image or PDF. When the query is about an event, the right-hand panel shows that student's registration, time inside and certificate for the event, so you can answer without searching.
-- **Mark as resolved** when it is settled. A new reply from the student reopens it.
+- **Mark as resolved** when it is settled. You can only do this once you have answered the student's latest message; otherwise write your answer and press **Send and mark resolved**, which replies and closes the query in one step. A new reply from the student reopens it.
 - Filter by status or category, or search by subject, query number or student name.
 - **Report to the Department** if a student is abusive.
 

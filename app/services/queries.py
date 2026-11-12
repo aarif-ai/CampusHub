@@ -181,7 +181,17 @@ def create_query(student, subject: str, category: str, body: str, event_id=None,
     return query
 
 
-def post_message(query: StudentQuery, author, body: str, attachment=None) -> QueryMessage:
+def awaiting_organizer_answer(query: StudentQuery) -> bool:
+    """True while the student's latest message has no reply from the Organizer
+    (including a new query nobody has answered yet)."""
+    last = query.messages[-1] if query.messages else None
+    return last is not None and last.author.role != C.ORGANIZER
+
+
+def post_message(query: StudentQuery, author, body: str, attachment=None,
+                 resolve_after: bool = False) -> QueryMessage:
+    """Add a message. With ``resolve_after`` the Organizer answers and closes
+    the query in one step (one notification for the student)."""
     if query.is_suspended:
         raise ServiceError("This conversation was suspended by the Department, so no new "
                            "messages can be added.", "suspended")
@@ -196,11 +206,14 @@ def post_message(query: StudentQuery, author, body: str, attachment=None) -> Que
     query.last_message_at = moment
     query.resolved_at = None
     if author.role == C.ORGANIZER:
-        query.status = C.QUERY_ANSWERED
+        query.status = C.QUERY_RESOLVED if resolve_after else C.QUERY_ANSWERED
+        query.resolved_at = moment if resolve_after else None
         query.first_response_at = query.first_response_at or moment
         query.awaiting_since = None
         query.student_unread, query.organizer_unread = True, False
-        notify(query.student, f"The Organizing Committee replied to your query {query.code}.",
+        notify(query.student,
+               f"The Organizing Committee replied to your query {query.code}"
+               + (" and marked it resolved." if resolve_after else "."),
                f"/student/queries/{query.id}")
     else:
         query.status = C.QUERY_OPEN            # a reply from the student reopens it
@@ -219,6 +232,11 @@ def resolve(query: StudentQuery, actor) -> None:
         raise ServiceError("You cannot change this conversation.", "forbidden")
     if query.status == C.QUERY_RESOLVED:
         raise ServiceError("This query is already resolved.", "invalid_state")
+    if actor.role == C.ORGANIZER and awaiting_organizer_answer(query):
+        # The student must never see "Resolved" on a message nobody answered.
+        raise ServiceError("Reply to the student's latest message before marking the query "
+                           "resolved. Use Send and mark resolved to do both at once.",
+                           "reply_required")
     query.status = C.QUERY_RESOLVED
     query.resolved_at = now()
     query.awaiting_since = None

@@ -8,9 +8,11 @@ from app.services.errors import ServiceError
 
 def reply(query, back: str):
     try:
+        resolve_after = request.form.get("resolve") == "1" and current_user.role == "organizer"
         query_service.post_message(query, current_user, request.form.get("body"),
-                                   request.files.get("attachment"))
-        flash("Message sent.", "success")
+                                   request.files.get("attachment"), resolve_after=resolve_after)
+        flash("Reply sent and the query marked resolved." if resolve_after else "Message sent.",
+              "success")
     except ServiceError as exc:
         flash(exc.message, "danger")
     return redirect(back)

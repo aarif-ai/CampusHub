@@ -99,6 +99,7 @@ def test_conversation_flow_and_statuses(users):
     queries.post_message(query, student, "Thank you, any update?")
     assert query.status == C.QUERY_OPEN and query.organizer_unread and query.awaiting_since
 
+    queries.post_message(query, organizer, "It has been reissued.")
     queries.resolve(query, organizer)
     assert query.status == C.QUERY_RESOLVED and query.resolved_at is not None
     with pytest.raises(ServiceError):
@@ -106,7 +107,7 @@ def test_conversation_flow_and_statuses(users):
 
     queries.post_message(query, student, "It is still missing.")     # a reply reopens it
     assert query.status == C.QUERY_OPEN and query.resolved_at is None
-    assert len(query.messages) == 4
+    assert len(query.messages) == 5
 
 
 def test_reading_a_thread_clears_the_new_marker(client, users):
@@ -379,3 +380,51 @@ def test_inbox_filters(client, users):
     page = client.get("/organizer/queries?q=Omar").get_data(as_text=True)
     assert "Attendance shows absent" in page and "Certificate not received" not in page
     assert client.get(f"/organizer/queries?q={answered.code}").status_code == 200
+# ---------------------------------------------------------------------------
+# The Organizer cannot close a query without answering it
+# ---------------------------------------------------------------------------
+def test_organizer_cannot_resolve_an_unanswered_query(client, users):
+    query = raise_query(users["student"])
+    with pytest.raises(ServiceError) as error:
+        queries.resolve(query, users["organizer"])
+    assert error.value.code == "reply_required" and query.status == C.QUERY_OPEN
+
+    login(client, users["organizer"])
+    page = client.get(f"/organizer/queries/{query.id}").get_data(as_text=True)
+    assert "Send and mark resolved" in page and "Mark as resolved</button>" not in page
+    client.post(f"/organizer/queries/{query.id}/resolve")          # posting directly fails too
+    assert query.status == C.QUERY_OPEN
+
+
+def test_send_and_mark_resolved_answers_and_closes_in_one_step(client, users):
+    query = raise_query(users["student"])
+    login(client, users["organizer"])
+    client.post(f"/organizer/queries/{query.id}/reply",
+                data={"body": "Your certificate has been reissued.", "resolve": "1"})
+    assert query.status == C.QUERY_RESOLVED and query.resolved_at is not None
+    assert query.messages[-1].body == "Your certificate has been reissued."
+    assert messages_for(users["student"])[-1].endswith("and marked it resolved.")
+
+
+def test_organizer_may_resolve_once_the_last_message_is_answered(users):
+    query = raise_query(users["student"])
+    queries.post_message(query, users["organizer"], "Fixed now.")
+    queries.resolve(query, users["organizer"])                       # allowed: student was answered
+    assert query.status == C.QUERY_RESOLVED
+
+    queries.post_message(query, users["student"], "Still wrong, sorry.")   # reopens it
+    with pytest.raises(ServiceError):
+        queries.resolve(query, users["organizer"])
+
+
+def test_a_student_can_close_their_own_query_any_time(users):
+    query = raise_query(users["student"])
+    queries.resolve(query, users["student"])
+    assert query.status == C.QUERY_RESOLVED
+
+
+def test_resolve_flag_is_ignored_for_students(client, users):
+    query = raise_query(users["student"])
+    login(client, users["student"])
+    client.post(f"/student/queries/{query.id}/reply", data={"body": "More detail.", "resolve": "1"})
+    assert query.status == C.QUERY_OPEN
