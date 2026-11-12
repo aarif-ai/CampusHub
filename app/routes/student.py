@@ -11,12 +11,14 @@ from app import constants as C
 from app.decorators import role_required, verified_required
 from app.extensions import db
 from app.models import (
-    Achievement, Certificate, Event, Registration, StudentProfile,
+    Achievement, Certificate, Event, Registration, StudentProfile, StudentQuery,
     VolunteerOpportunity,
 )
+from app.routes import query_helpers
 from app.services import achievements, analytics, qr, verification, volunteering
 from app.services import attendance as attendance_service
 from app.services import documents as doc_service
+from app.services import queries as query_service
 from app.services import certificates as cert_service
 from app.services.announcements import announcements_for
 from app.services.errors import ServiceError
@@ -386,3 +388,75 @@ def assistant():
                         events[0].id if events else None)
     return render_template("student/assistant.html", events=events,
                            selected=selected, registered_ids=registered_ids, today=today)
+
+
+# ---------------------------------------------------------------------------
+# Help & queries (open to every student, verified or not)
+# ---------------------------------------------------------------------------
+def _own_query(query_id: int) -> StudentQuery:
+    query = db.get_or_404(StudentQuery, query_id)
+    if query.student_id != current_user.id:
+        abort(403)
+    return query
+
+
+@bp.route("/queries")
+@role_required(C.STUDENT)
+def queries():
+    return render_template("student/queries.html",
+                           items=query_service.for_student(current_user),
+                           blocked_reason=query_service.cannot_raise_reason(current_user))
+
+
+@bp.route("/queries/new", methods=["GET", "POST"])
+@role_required(C.STUDENT)
+def query_new():
+    events = query_service.linkable_events(current_user)
+    form = {
+        "subject": request.values.get("subject", "")[:160],
+        "category": request.values.get("category", ""),
+        "event_id": request.values.get("event_id", type=int),
+        "body": request.form.get("body", ""),
+    }
+    blocked_reason = query_service.cannot_raise_reason(current_user)
+    if request.method == "POST":
+        try:
+            query = query_service.create_query(
+                current_user, form["subject"], form["category"], form["body"],
+                form["event_id"], request.files.get("attachment"))
+            flash(f"Query {query.code} sent to the Organizing Committee.", "success")
+            return redirect(url_for("student.query_detail", query_id=query.id))
+        except ServiceError as exc:
+            flash(exc.message, "danger")
+    return render_template("student/query_new.html", form=form, events=events,
+                           blocked_reason=blocked_reason), 400 if request.method == "POST" else 200
+
+
+@bp.route("/queries/<int:query_id>")
+@role_required(C.STUDENT)
+def query_detail(query_id):
+    query = _own_query(query_id)
+    query_service.mark_read(query, current_user)
+    return render_template("student/query_detail.html", query=query,
+                           can_reply=query_service.can_reply(query, current_user))
+
+
+@bp.route("/queries/<int:query_id>/reply", methods=["POST"])
+@role_required(C.STUDENT)
+def query_reply(query_id):
+    query = _own_query(query_id)
+    return query_helpers.reply(query, url_for("student.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/resolve", methods=["POST"])
+@role_required(C.STUDENT)
+def query_resolve(query_id):
+    query = _own_query(query_id)
+    return query_helpers.resolve(query, url_for("student.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/report", methods=["POST"])
+@role_required(C.STUDENT)
+def query_report(query_id):
+    query = _own_query(query_id)
+    return query_helpers.report(query, url_for("student.query_detail", query_id=query.id))

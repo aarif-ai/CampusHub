@@ -1,0 +1,60 @@
+{# One query conversation.
+   Expects: query, can_reply, and for the two sides that take part:
+   reply_url, resolve_url, report_url (omit them for the Department's read-only view). #}
+{% from "components/macros.html" import csrf, badge %}
+{% if query.is_suspended %}
+<div class="alert alert-danger ch-alert" role="alert"><i class="bi bi-slash-circle me-2"></i><strong>This conversation was suspended by the Department.</strong>
+  No new messages can be added.{% if query.suspension_reason and (query.suspension_reason_shared or current_user.role == 'faculty') %} Reason: {{ query.suspension_reason }}{% endif %}</div>
+{% elif query.is_reported and current_user.role != 'faculty' %}
+<div class="alert alert-warning ch-alert" role="alert"><i class="bi bi-flag me-2"></i>This conversation has been reported to the Department, which can read all of it.</div>
+{% endif %}
+
+<div class="ch-card mb-4">
+  <div class="ch-card-head"><h2>Conversation</h2><span class="small ch-muted">{{ query.messages|length }} message{{ 's' if query.messages|length != 1 }}</span></div>
+  <ol class="ch-thread" aria-label="Messages, oldest first">
+    {% for m in query.messages %}
+    <li class="ch-qmsg{{ ' ch-qmsg-own' if m.author_id == current_user.id }}{{ ' ch-qmsg-staff' if m.author.role != 'student' }}">
+      <div class="ch-qmsg-head"><strong>{{ m.author.name }}</strong> {{ badge('Organizing Committee' if m.author.role == 'organizer' else 'Student', 'info' if m.author.role == 'organizer' else 'neutral') }}
+        <time class="ch-muted" datetime="{{ m.created_at.isoformat() }}">{{ m.created_at|fmt_datetime }}</time></div>
+      <p class="ch-qmsg-body">{{ m.body }}</p>
+      {% if m.attachment_file %}<a class="ch-qmsg-file" href="{{ url_for('main.query_attachment', message_id=m.id) }}"><i class="bi bi-paperclip" aria-hidden="true"></i>{{ m.attachment_name }}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+
+{% if can_reply and reply_url %}
+<div class="ch-card ch-card-body mb-4">
+  <h2 class="mb-3">{{ 'Reply' if query.status != 'resolved' else 'Reply to reopen' }}</h2>
+  <form method="post" action="{{ reply_url }}" enctype="multipart/form-data">
+    {{ csrf() }}
+    <div class="mb-3"><label class="form-label" for="body">Message</label>
+      <textarea class="form-control" id="body" name="body" rows="4" maxlength="{{ C.QUERY_MAX_MESSAGE_CHARS }}" required></textarea></div>
+    <div class="mb-3"><label class="form-label" for="attachment">Attachment <span class="ch-muted">(optional: one image or PDF, up to {{ C.QUERY_ATTACHMENT_MB }} MB)</span></label>
+      <input class="form-control" type="file" id="attachment" name="attachment" accept=".png,.jpg,.jpeg,.webp,.pdf"></div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Send</button>
+  </form>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% if query.status != 'resolved' %}
+  <form method="post" action="{{ resolve_url }}">{{ csrf() }}<button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-check2-circle me-1"></i>Mark as resolved</button></form>
+  {% endif %}
+  {% if not query.is_reported %}
+  <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#reportBox" aria-expanded="false" aria-controls="reportBox"><i class="bi bi-flag me-1"></i>Report to the Department</button>
+  {% endif %}
+</div>
+{% if not query.is_reported %}
+<div class="collapse mb-4" id="reportBox">
+  <div class="ch-card ch-card-body">
+    <h2 class="mb-2">Report this conversation</h2>
+    <p class="small ch-muted">Use this if a message is inappropriate or you are being treated unfairly. The Department can read the whole conversation.</p>
+    <form method="post" action="{{ report_url }}">
+      {{ csrf() }}
+      <div class="mb-3"><label class="form-label" for="reason">What is wrong?</label>
+        <textarea class="form-control" id="reason" name="reason" rows="3" maxlength="1000" required></textarea></div>
+      <button class="btn btn-danger btn-sm" type="submit">Send report</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endif %}

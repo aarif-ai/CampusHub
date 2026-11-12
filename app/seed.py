@@ -16,7 +16,7 @@ from app import constants as C
 from app.extensions import db
 from app.models import (
     Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventActivity,
-    EventDocument, EventSession,
+    EventDocument, EventSession, QueryMessage, StudentQuery,
     Registration, StudentProfile, User, VolunteerApplication,
     VolunteerOpportunity,
 )
@@ -469,6 +469,39 @@ def seed_demo_data() -> str:
             message="All logistics volunteers: briefing for upcoming events is on Friday at 4 PM in the Admin Block.",
             audience="logistics", author_id=farhana.id, created_at=now() - timedelta(days=2)),
     ])
+
+    # --- Student queries (one answered, one still waiting) ---------------------------------
+    def demo_query(student, subject, category, event, hours_ago, lines):
+        raised = now() - timedelta(hours=hours_ago)
+        query = StudentQuery(code="Q-TMP", student_id=student.id, category=category,
+                             subject=subject, event_id=event.id if event else None,
+                             created_at=raised, last_message_at=raised, awaiting_since=raised)
+        db.session.add(query)
+        db.session.flush()
+        query.code = f"Q-{raised.year}-{query.id:04d}"
+        for offset, (author, body) in enumerate(lines):
+            sent = raised + timedelta(hours=2 * offset)
+            db.session.add(QueryMessage(query_id=query.id, author_id=author.id, body=body,
+                                        created_at=sent))
+            query.last_message_at = sent
+            if author.role == C.ORGANIZER:
+                query.status, query.awaiting_since = C.QUERY_ANSWERED, None
+                query.first_response_at = query.first_response_at or sent
+                query.organizer_unread, query.student_unread = False, True
+        return query
+
+    demo_query(students[0], "My certificate shows the wrong spelling of my name", "certificate",
+               past, 30, [
+                   (students[0], "My name is spelled wrongly on the workshop certificate. "
+                                 "Can it be corrected and issued again?"),
+                   (org, "Thank you for telling us. Please confirm the correct spelling as on "
+                         "your university ID and we will correct it."),
+               ])
+    demo_query(students[1], "Can I change my team after registering?", "registration",
+               None, 5, [
+                   (students[1], "I registered for the hackathon alone. A friend wants to join "
+                                 "my team. How do we register as a team?"),
+               ])
 
     # --- Activity trail (so the demo timelines are not empty) -----------------------------
     for event in Event.query.order_by(Event.id).all():

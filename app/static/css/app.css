@@ -643,3 +643,15 @@ a.ch-stat:hover { border-color: var(--ch-border-strong); box-shadow: var(--ch-sh
 .ch-trail-item:last-child { padding-bottom: 0; }
 .ch-trail-item:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 36px; bottom: 4px; width: 2px; background: var(--ch-border); }
 .ch-trail-icon { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: .95rem; }
+
+/* Student queries: one conversation */
+.ch-thread { list-style: none; margin: 0; padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
+.ch-qmsg { max-width: 88%; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--ch-border); border-radius: var(--ch-radius); background: var(--ch-surface); }
+.ch-qmsg-staff { background: var(--ch-info-bg); border-color: transparent; }
+.ch-qmsg-own { align-self: flex-end; }
+.ch-qmsg-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--ch-text-sm); margin-bottom: var(--sp-2); }
+.ch-qmsg-head time { font-size: var(--ch-text-xs); margin-left: auto; }
+.ch-qmsg-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-qmsg-file { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--ch-text-sm); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .ch-qmsg { max-width: 100%; } }
+.ch-kv .ch-code-nowrap { white-space: nowrap; }

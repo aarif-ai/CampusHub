@@ -56,6 +56,16 @@ Show your QR code on your phone (or printed) to the logistics team at the entran
 - **Volunteering**: open roles are listed with slots left. Press **Apply**, optionally add a message. The organizer approves or rejects; you see the status under *My applications*.
 - **Participation history**: a timeline of everything you did.
 
+### Help & queries
+Use **Help & queries** when something is wrong or unclear, for example a certificate you did not receive, a wrong attendance record or a question about an event. You can do this at any time, even before you are verified.
+
+1. Press **New query**, write a subject, choose what it is about, optionally pick one of the events you registered for, and write your message. You may attach one image or PDF (up to 5 MB).
+2. Your query gets a number such as `Q-2026-0042`. The Organizing Committee replies in the same conversation and you get a notification.
+3. Statuses: **Open** (waiting for the organizers), **Answered** (they replied), **Resolved**. Replying to a resolved query reopens it.
+4. **Report to the Department** if a reply is inappropriate or unfair. The Department can read every conversation.
+
+The Department may **suspend** a conversation that turns inappropriate; nobody can add messages to it until it is restored, but you can still raise a different query. You can raise up to 5 new queries in 24 hours.
+
 ---
 
 ## For organizers
@@ -140,6 +150,16 @@ If another submitted, approved or published event is booked at the same venue at
 - **Announcements**: post a message for the event's students.
 - **Analytics** (menu): registrations, attendance and seat-fill per event.
 
+### Student queries
+**Student queries** (menu) is the inbox for questions and complaints from students. The number beside it counts conversations with something new.
+
+- Open a query to read it and **reply**; you may attach one image or PDF. When the query is about an event, the right-hand panel shows that student's registration, time inside and certificate for the event, so you can answer without searching.
+- **Mark as resolved** when it is settled. A new reply from the student reopens it.
+- Filter by status or category, or search by subject, query number or student name.
+- **Report to the Department** if a student is abusive.
+
+The Department reads every conversation. It can send a warning, or suspend a conversation, after which neither side can add messages until it is restored. Queries that wait more than 48 hours for your reply are shown to the Department as overdue.
+
 ---
 
 ## For the Logistics Team
@@ -183,6 +203,12 @@ Open the event: **Session progress** lists the schedule. From the day of the eve
 3b. **Certificate designs** (also under **Event proposals**): open the design, check the preview PDF and every signature. Signatures marked *uploaded by organizer* belong to people outside CollegeHub (HOD, Principal): approve only if they agreed to sign. **Approve design** or **Request changes** with remarks.
 4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for the live **schedule and progress** (planned versus actual times, late or overrunning sessions), participants and the checklist; **Print report** makes a paper copy. **Edit schedule** lets the Department adjusts, add or remove sessions of a live event directly; the organizer is notified.
 4a. **Activity**: the review page of a proposal, change request or certificate design and the event **Report** all end with the event's activity list. Opening something that is waiting for your decision records "opened for review" under your name and notifies the Organizer, once per submission however often you open it. Your decisions and remarks are recorded and sent to the Organizer, and the list shows when the Organizer has read your remarks.
+4b. **Student queries**: every conversation between a student and the Organizing Committee. You read them; you do not reply. The top of the page shows how many are waiting, how many have gone unanswered for more than 48 hours, how many are reported and the average time to the first reply. Open a conversation to:
+   - **Send a warning** to the student, the Organizing Committee or both (a reason is required).
+   - **Suspend conversation**: it becomes read-only for both sides. Tick the box to show them your reason; otherwise they are only told it was suspended. **Restore conversation** reopens it.
+   - **Report reviewed, no action needed** clears a report.
+   - **Block new queries** stops a student who misuses queries from raising new ones; their existing conversations stay open. The panel shows how often each person has been reported, warned and suspended.
+   Nothing in a conversation can be deleted, and every moderation step is kept in its history.
 5. **Announcements**: publish to everyone, students, organizers or the logistics team, optionally tied to an event.
 6. **Clubs & activity**: published events and attendance for each club.
 

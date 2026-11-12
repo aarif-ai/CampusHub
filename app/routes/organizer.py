@@ -13,9 +13,10 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import (
-    AttendanceVisit, Club, Event, EventDocument, LogisticsTask, Registration, User,
-    VolunteerApplication,
+    AttendanceVisit, Club, Event, EventDocument, LogisticsTask, Registration, StudentQuery,
+    User, VolunteerApplication,
 )
+from app.routes import query_helpers
 from app.services import accounts, activity, analytics, audit, verification, volunteering
 from app.services import attendance as attendance_service
 from app.services import certificate_templates as template_service
@@ -24,6 +25,7 @@ from app.services import event_changes
 from app.services import documents as doc_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import queries as query_service
 from app.services import sessions as session_service
 from app.services.announcements import create_announcement
 from app.services.errors import ServiceError
@@ -760,3 +762,51 @@ def logistics_account():
         history=audit.history_for(account) if account else [], errors=errors,
         form=request.form if request.method == "POST" else {},
     ), (400 if errors else 200)
+
+
+# ---------------------------------------------------------------------------
+# Student queries (the Organizing Committee's inbox)
+# ---------------------------------------------------------------------------
+@bp.route("/queries")
+@role_required(C.ORGANIZER)
+def queries():
+    status = request.args.get("status", "")
+    category = request.args.get("category", "")
+    q = (request.args.get("q") or "").strip()[:80]
+    page = request.args.get("page", 1, type=int)
+    pagination = query_service.search(status, category, q).paginate(
+        page=page, per_page=20, error_out=False)
+    counts = {s: StudentQuery.query.filter_by(status=s).count() for s in C.QUERY_STATUSES}
+    return render_template("organizer/queries.html", pagination=pagination, status=status,
+                           category=category, q=q, counts=counts)
+
+
+@bp.route("/queries/<int:query_id>")
+@role_required(C.ORGANIZER)
+def query_detail(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    query_service.mark_read(query, current_user)
+    return render_template("organizer/query_detail.html", query=query,
+                           can_reply=query_service.can_reply(query, current_user),
+                           context=query_service.linked_context(query))
+
+
+@bp.route("/queries/<int:query_id>/reply", methods=["POST"])
+@role_required(C.ORGANIZER)
+def query_reply(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    return query_helpers.reply(query, url_for("organizer.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/resolve", methods=["POST"])
+@role_required(C.ORGANIZER)
+def query_resolve(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    return query_helpers.resolve(query, url_for("organizer.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/report", methods=["POST"])
+@role_required(C.ORGANIZER)
+def query_report(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    return query_helpers.report(query, url_for("organizer.query_detail", query_id=query.id))

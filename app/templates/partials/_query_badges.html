@@ -1,0 +1,6 @@
+{# Status badges of one query. Expects: query, viewer_role #}
+{% from "components/macros.html" import badge %}
+{{ badge(query.status_label, {'open': 'warning', 'answered': 'info', 'resolved': 'success'}[query.status]) }}
+{% if query.is_suspended %}{{ badge('Suspended', 'danger', 'bi-slash-circle') }}{% endif %}
+{% if query.is_reported and viewer_role == 'faculty' %}{{ badge('Reported', 'danger', 'bi-flag') }}{% endif %}
+{% if query.is_overdue and viewer_role != 'student' %}{{ badge('Waiting ' ~ query.waiting_hours ~ 'h', 'danger', 'bi-hourglass-split') }}{% endif %}

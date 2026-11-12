@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, empty_state, badge %}
+{% block title %}Help &amp; queries{% endblock %}
+{% block content %}
+{% call page_header('Help & queries', 'Ask the Organizing Committee about a certificate, a registration, attendance or anything else.') %}
+  {% if not blocked_reason %}<a class="btn btn-primary" href="{{ url_for('student.query_new') }}"><i class="bi bi-plus-lg me-1"></i>New query</a>{% endif %}
+{% endcall %}
+{% if blocked_reason %}<div class="alert alert-warning ch-alert" role="alert"><i class="bi bi-info-circle me-2"></i>{{ blocked_reason }}</div>{% endif %}
+<div class="ch-card">
+  {% if items %}
+  <div class="ch-table-wrap"><table class="ch-table">
+    <thead><tr><th>Query</th><th>About</th><th>Status</th><th>Last update</th><th><span class="visually-hidden">Open</span></th></tr></thead>
+    <tbody>
+    {% for query in items %}
+      <tr>
+        <td><a class="ch-table-title" href="{{ url_for('student.query_detail', query_id=query.id) }}">{{ query.subject }}</a>
+          {% if query.student_unread %}{{ badge('New reply', 'info', 'bi-envelope') }}{% endif %}
+          <span class="ch-sub"><span class="ch-code">{{ query.code }}</span>{% if query.event %} &middot; {{ query.event.title }}{% endif %}</span></td>
+        <td>{{ query.category_label }}</td>
+        <td>{% set viewer_role = 'student' %}{% include 'partials/_query_badges.html' %}</td>
+        <td>{{ query.last_message_at|fmt_datetime }}</td>
+        <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="{{ url_for('student.query_detail', query_id=query.id) }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {{ empty_state('bi-question-circle', 'No queries yet', 'If something is wrong, for example a certificate you did not receive, raise a query and the Organizing Committee will reply here.', '' if blocked_reason else 'New query', url_for('student.query_new')) }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -7,13 +7,16 @@ from flask_login import current_user
 from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
-from app.models import CertificateTemplate, Event, EventChangeRequest, Registration
+from app.models import (
+    CertificateTemplate, Event, EventChangeRequest, Registration, StudentQuery,
+)
 from app.services import accounts, activity, analytics, audit, event_changes
 from app.services import attendance as attendance_service
 from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import queries as query_service
 from app.services import sessions as session_service
 from app.services.announcements import announcements_for, create_announcement
 from app.services.errors import ServiceError
@@ -328,3 +331,68 @@ def organizer_account():
         logistics_account=accounts.managed_account(C.LOGISTICS),
         form=request.form if request.method == "POST" else {},
     ), (400 if errors else 200)
+
+
+# ---------------------------------------------------------------------------
+# Student queries: the Department reads everything and moderates, never replies
+# ---------------------------------------------------------------------------
+@bp.route("/queries")
+@role_required(C.FACULTY)
+def queries():
+    view = request.args.get("view", "")
+    status = request.args.get("status", "")
+    category = request.args.get("category", "")
+    q = (request.args.get("q") or "").strip()[:80]
+    page = request.args.get("page", 1, type=int)
+    pagination = query_service.search(status, category, q, view).paginate(
+        page=page, per_page=20, error_out=False)
+    return render_template("faculty/queries.html", pagination=pagination, view=view,
+                           status=status, category=category, q=q,
+                           overview=query_service.overview())
+
+
+@bp.route("/queries/<int:query_id>")
+@role_required(C.FACULTY)
+def query_detail(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    organizer = accounts.managed_account(C.ORGANIZER)
+    return render_template(
+        "faculty/query_detail.html", query=query, organizer=organizer,
+        context=query_service.linked_context(query),
+        student_history=query_service.moderation_counts(query.student),
+        organizer_history=query_service.moderation_counts(organizer),
+    )
+
+
+@bp.route("/queries/<int:query_id>/moderate", methods=["POST"])
+@role_required(C.FACULTY)
+def query_moderate(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    action = request.form.get("action")
+    reason = request.form.get("reason", "")
+    about = request.form.get("about", C.ABOUT_BOTH)
+    try:
+        if action == "warn":
+            query_service.warn(query, current_user, about, reason)
+            flash("Warning sent.", "success")
+        elif action == "suspend":
+            query_service.suspend(query, current_user, reason, about,
+                                  share_reason=request.form.get("share_reason") == "1")
+            flash("Conversation suspended. Neither side can add messages.", "info")
+        elif action == "restore":
+            query_service.restore(query, current_user, reason)
+            flash("Conversation restored. Both sides can reply again.", "success")
+        elif action == "review":
+            query_service.review_report(query, current_user, reason)
+            flash("Report marked as reviewed.", "success")
+        elif action == "block":
+            query_service.block_student(query.student, current_user, reason, query)
+            flash("The student can no longer raise new queries.", "info")
+        elif action == "unblock":
+            query_service.unblock_student(query.student, current_user, query)
+            flash("The student can raise queries again.", "success")
+        else:
+            flash("Choose an action.", "danger")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return redirect(url_for("faculty.query_detail", query_id=query.id))

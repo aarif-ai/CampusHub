@@ -93,34 +93,45 @@ def test_baseline_revision_exists():
 
 def test_department_rename_moves_demo_account_and_links(file_app):
     """0006: the seeded Faculty login becomes the Department login and old
-    notification links follow the pages to /department/."""
+    notification links follow the pages to /department/.
+
+    Rows are written with plain SQL, not the models: the models describe the
+    newest schema, which an older revision does not have yet."""
     from flask_migrate import downgrade, upgrade
-    from app.models import Notification, User
     upgrade(revision="0005")
-    demo = User(name="Demo", username="collegehub_faculty", role="faculty",
-                email="faculty@demo.collegehub.test", is_demo=True)
-    real = User(name="Real", username="collegehub_faculty2", role="faculty",
-                email="real@college.example")
-    for user in (demo, real):
-        user.set_password("Passw0rd!x")
-    db.session.add_all([demo, real])
-    db.session.flush()
-    db.session.add_all([
-        Notification(user_id=demo.id, message="old", link="/faculty/events/3/review"),
-        Notification(user_id=demo.id, message="other", link="/organizer/events/3"),
-    ])
-    db.session.commit()
-    db.session.remove()
 
-    upgrade()
+    def scalar(sql, **params):
+        with db.engine.connect() as conn:
+            return conn.execute(text(sql), params).scalar()
 
-    assert User.query.filter_by(username="collegehub_department").one().email == \
+    add_user = text(
+        "INSERT INTO users (username, name, email, password_hash, role, account_status, "
+        "must_change_password, correction_requested, is_demo, created_at) "
+        "VALUES (:username, 'Someone', :email, 'x', 'faculty', 'ACTIVE', :no, :no, :demo, "
+        "'2026-01-01 00:00:00')")
+    add_note = text(
+        "INSERT INTO notifications (user_id, message, link, is_read, created_at) "
+        "VALUES (:user, 'note', :link, :no, '2026-01-01 00:00:00')")
+    with db.engine.begin() as conn:
+        conn.execute(add_user, {"username": "collegehub_faculty", "no": False, "demo": True,
+                                "email": "faculty@demo.collegehub.test"})
+        conn.execute(add_user, {"username": "collegehub_faculty2", "no": False, "demo": False,
+                                "email": "real@college.example"})
+        demo_id = conn.execute(
+            text("SELECT id FROM users WHERE username = 'collegehub_faculty'")).scalar()
+        for link in ("/faculty/events/3/review", "/organizer/events/3"):
+            conn.execute(add_note, {"user": demo_id, "link": link, "no": False})
+
+    upgrade(revision="0006")
+
+    assert scalar("SELECT email FROM users WHERE username = 'collegehub_department'") == \
         "department@demo.collegehub.test"
-    assert User.query.filter_by(username="collegehub_faculty2").count() == 1   # untouched
-    assert sorted(n.link for n in Notification.query.all()) == \
-        ["/department/events/3/review", "/organizer/events/3"]
-    db.session.remove()
+    assert scalar("SELECT COUNT(*) FROM users WHERE username = 'collegehub_faculty2'") == 1
+    with db.engine.connect() as conn:
+        links = sorted(row[0] for row in conn.execute(text("SELECT link FROM notifications")))
+    assert links == ["/department/events/3/review", "/organizer/events/3"]
 
     downgrade(revision="0005")
-    assert User.query.filter_by(username="collegehub_faculty").count() == 1
-    assert Notification.query.filter_by(link="/faculty/events/3/review").count() == 1
+    assert scalar("SELECT COUNT(*) FROM users WHERE username = 'collegehub_faculty'") == 1
+    assert scalar("SELECT COUNT(*) FROM notifications "
+                  "WHERE link = '/faculty/events/3/review'") == 1

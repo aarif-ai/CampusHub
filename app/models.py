@@ -80,6 +80,8 @@ class User(UserMixin, db.Model):
     correction_requested = db.Column(db.Boolean, nullable=False, default=False)
 
     is_demo = db.Column(db.Boolean, nullable=False, default=False)
+    # Set when the Department stops a student from raising new queries.
+    queries_blocked_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, nullable=False, default=now)
 
     verified_by = db.relationship("User", remote_side=[id], foreign_keys=[verified_by_id])
@@ -993,3 +995,146 @@ class EventActivity(db.Model):
     @property
     def tone(self) -> str:
         return C.ACTIVITY[self.action][2]
+
+
+class StudentQuery(db.Model):
+    """A question or complaint a student raises with the Organizing Committee.
+
+    One row per conversation; the messages are ``QueryMessage`` rows. The
+    Department can read every conversation and suspend it, which makes it
+    read-only for both sides. Nothing is ever deleted.
+    """
+    __tablename__ = "student_queries"
+    __table_args__ = (
+        CheckConstraint(_in_list("status", C.QUERY_STATUSES), name="ck_student_queries_status"),
+        Index("ix_student_queries_status_last", "status", "last_message_at"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(20), nullable=False, unique=True, index=True)   # Q-2026-0042
+    student_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", ondelete="SET NULL"), index=True)
+    category = db.Column(db.String(20), nullable=False)
+    subject = db.Column(db.String(160), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default=C.QUERY_OPEN)
+    created_at = db.Column(db.DateTime, nullable=False, default=now)
+    last_message_at = db.Column(db.DateTime, nullable=False, default=now)
+    # Since when the student has been waiting for a reply (None: not waiting).
+    awaiting_since = db.Column(db.DateTime)
+    first_response_at = db.Column(db.DateTime)
+    resolved_at = db.Column(db.DateTime)
+    student_unread = db.Column(db.Boolean, nullable=False, default=False)
+    organizer_unread = db.Column(db.Boolean, nullable=False, default=True)
+    # Moderation by the Department
+    reported_at = db.Column(db.DateTime)          # flagged for the Department until it acts
+    suspended_at = db.Column(db.DateTime)
+    suspended_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    suspension_reason = db.Column(db.Text)
+    suspension_reason_shared = db.Column(db.Boolean, nullable=False, default=False)
+
+    student = db.relationship("User", foreign_keys=[student_id], backref="queries")
+    event = db.relationship("Event")
+    suspended_by = db.relationship("User", foreign_keys=[suspended_by_id])
+    messages = db.relationship(
+        "QueryMessage", back_populates="query_", cascade="all, delete-orphan",
+        order_by="QueryMessage.id",
+    )
+    moderation = db.relationship(
+        "QueryModeration", back_populates="query_", cascade="all, delete-orphan",
+        order_by="QueryModeration.id.desc()",
+    )
+
+    @validates("status")
+    def _validate_status(self, _key, value):
+        if value not in C.QUERY_STATUSES:
+            raise ValueError(f"Unknown query status '{value}'")
+        return value
+
+    @validates("category")
+    def _validate_category(self, _key, value):
+        if value not in C.QUERY_CATEGORIES:
+            raise ValueError(f"Unknown query category '{value}'")
+        return value
+
+    @property
+    def status_label(self) -> str:
+        return C.QUERY_STATUS_LABELS[self.status]
+
+    @property
+    def category_label(self) -> str:
+        return C.QUERY_CATEGORIES[self.category]
+
+    @property
+    def is_suspended(self) -> bool:
+        return self.suspended_at is not None
+
+    @property
+    def is_reported(self) -> bool:
+        return self.reported_at is not None
+
+    @property
+    def waiting_hours(self):
+        """Whole hours the student has been waiting for a reply, or None."""
+        if self.awaiting_since is None or self.status != C.QUERY_OPEN:
+            return None
+        return int((now() - self.awaiting_since).total_seconds() // 3600)
+
+    @property
+    def is_overdue(self) -> bool:
+        hours = self.waiting_hours
+        return hours is not None and hours >= C.QUERY_OVERDUE_HOURS and not self.is_suspended
+
+    def __repr__(self):
+        return f"<StudentQuery {self.code} {self.status}>"
+
+
+class QueryMessage(db.Model):
+    """One message in a query thread, optionally with one attached file."""
+    __tablename__ = "query_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    query_id = db.Column(
+        db.Integer, db.ForeignKey("student_queries.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    attachment_file = db.Column(db.String(80))     # stored name in the private folder
+    attachment_name = db.Column(db.String(255))    # the name the sender gave it
+    created_at = db.Column(db.DateTime, nullable=False, default=now)
+
+    query_ = db.relationship("StudentQuery", back_populates="messages")
+    author = db.relationship("User")
+
+
+class QueryModeration(db.Model):
+    """Moderation history: reports, warnings, suspensions and blocks.
+
+    ``target`` is the person the action is about, so the Department can see
+    at a glance how often someone has been reported, warned or suspended.
+    """
+    __tablename__ = "query_moderation"
+
+    id = db.Column(db.Integer, primary_key=True)
+    query_id = db.Column(
+        db.Integer, db.ForeignKey("student_queries.id", ondelete="CASCADE"), index=True,
+    )
+    actor_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    target_id = db.Column(db.Integer, db.ForeignKey("users.id"), index=True)
+    action = db.Column(db.String(20), nullable=False)
+    reason = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, nullable=False, default=now)
+
+    query_ = db.relationship("StudentQuery", back_populates="moderation")
+    actor = db.relationship("User", foreign_keys=[actor_id])
+    target = db.relationship("User", foreign_keys=[target_id])
+
+    @validates("action")
+    def _validate_action(self, _key, value):
+        if value not in C.MODERATION_ACTIONS:
+            raise ValueError(f"Unknown moderation action '{value}'")
+        return value
+
+    @property
+    def label(self) -> str:
+        return C.MODERATION_LABELS[self.action]

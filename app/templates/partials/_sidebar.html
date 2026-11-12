@@ -33,12 +33,14 @@
         {{ nav_item('student.announcements', 'bi-megaphone', 'Announcements') }}
         {{ nav_item('student.volunteering_page', 'bi-hand-thumbs-up', 'Volunteering') }}
         {{ nav_item('student.history', 'bi-clock-history', 'Participation history') }}
+        {{ nav_item('student.queries', 'bi-question-circle', 'Help & queries', ['student.query_new', 'student.query_detail'], badge=query_badge) }}
         {{ nav_item('student.profile', 'bi-person-circle', 'Profile & achievements') }}
       {% elif current_user.role == 'organizer' %}
         {{ nav_item('organizer.dashboard', 'bi-grid-1x2', 'Dashboard') }}
         {{ nav_item('organizer.events', 'bi-calendar-event', 'My events', ['organizer.event_manage', 'organizer.event_edit', 'organizer.certificate_template']) }}
         {{ nav_item('organizer.event_new', 'bi-plus-circle', 'Create event') }}
         {{ nav_item('organizer.members', 'bi-patch-check', 'Member verification', ['organizer.member_detail'], badge=pending_members) }}
+        {{ nav_item('organizer.queries', 'bi-chat-left-dots', 'Student queries', ['organizer.query_detail'], badge=query_badge) }}
         {{ nav_item('organizer.logistics_account', 'bi-key', 'Logistics account') }}
         {{ nav_item('organizer.analytics_page', 'bi-bar-chart-line', 'Analytics') }}
         {{ nav_item('main.signature', 'bi-pen', 'My e-signature') }}
@@ -47,6 +49,7 @@
         {{ nav_item('faculty.dashboard', 'bi-grid-1x2', 'Dashboard') }}
         {{ nav_item('faculty.proposals', 'bi-inbox', 'Event proposals', ['faculty.review', 'faculty.change_review', 'faculty.template_review'], badge=pending_proposals) }}
         {{ nav_item('faculty.monitor', 'bi-activity', 'Monitor events', ['faculty.report']) }}
+        {{ nav_item('faculty.queries', 'bi-chat-left-dots', 'Student queries', ['faculty.query_detail'], badge=query_badge) }}
         {{ nav_item('faculty.announcements', 'bi-megaphone', 'Announcements') }}
         {{ nav_item('faculty.clubs', 'bi-people', 'Clubs & activity') }}
         {{ nav_item('faculty.organizer_account', 'bi-key', 'Organizer account') }}

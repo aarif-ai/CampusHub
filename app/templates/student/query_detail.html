@@ -1,0 +1,14 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header %}
+{% block title %}{{ query.code }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('student.queries') }}"><i class="bi bi-arrow-left"></i> Help &amp; queries</a></nav>
+{% call page_header(query.subject, query.code ~ ' · ' ~ query.category_label ~ (' · ' ~ query.event.title if query.event else '')) %}
+  {% set viewer_role = 'student' %}{% include 'partials/_query_badges.html' %}
+{% endcall %}
+<div class="ch-mw-md">
+{% with reply_url = url_for('student.query_reply', query_id=query.id), resolve_url = url_for('student.query_resolve', query_id=query.id), report_url = url_for('student.query_report', query_id=query.id) %}
+  {% include 'partials/_query_thread.html' %}
+{% endwith %}
+</div>
+{% endblock %}

@@ -399,3 +399,54 @@ REVIEW_KINDS = {
 }
 # Decisions whose remarks the organizer is expected to read.
 DECISION_ACTIONS = tuple(a for _o, _s, decisions in REVIEW_KINDS.values() for a in decisions)
+
+# --- Student queries ----------------------------------------------------------
+# A student writes to the Organizing Committee; the Organizer replies; the
+# Department reads every thread and can moderate it, but never replies.
+QUERY_OPEN = "open"            # waiting for the Organizer
+QUERY_ANSWERED = "answered"    # the Organizer replied; waiting for the student
+QUERY_RESOLVED = "resolved"
+QUERY_STATUSES = (QUERY_OPEN, QUERY_ANSWERED, QUERY_RESOLVED)
+QUERY_STATUS_LABELS = {
+    QUERY_OPEN: "Open",
+    QUERY_ANSWERED: "Answered",
+    QUERY_RESOLVED: "Resolved",
+}
+QUERY_CATEGORIES = {
+    "certificate": "Certificate",
+    "registration": "Registration",
+    "attendance": "Attendance",
+    "event_info": "Event information",
+    "other": "Other",
+}
+QUERY_CATEGORY_OPTIONS = tuple(QUERY_CATEGORIES.items())
+QUERY_MAX_PER_DAY = 5              # new queries one student may raise in 24 hours
+QUERY_MAX_MESSAGE_CHARS = 2000
+QUERY_ATTACHMENT_MB = 5
+QUERY_ATTACHMENT_EXTENSIONS = ("png", "jpg", "jpeg", "webp", "pdf")
+QUERY_OVERDUE_HOURS = 48           # an unanswered query older than this is overdue
+
+# What the Department (or a report) did to a thread or a person.
+MOD_REPORTED = "reported"
+MOD_REPORT_REVIEWED = "report_reviewed"
+MOD_WARNED = "warned"
+MOD_SUSPENDED = "suspended"
+MOD_RESTORED = "restored"
+MOD_BLOCKED = "blocked"
+MOD_UNBLOCKED = "unblocked"
+MODERATION_LABELS = {
+    MOD_REPORTED: "Reported",
+    MOD_REPORT_REVIEWED: "Report reviewed, no action needed",
+    MOD_WARNED: "Warning issued",
+    MOD_SUSPENDED: "Conversation suspended",
+    MOD_RESTORED: "Conversation restored",
+    MOD_BLOCKED: "Blocked from raising new queries",
+    MOD_UNBLOCKED: "Allowed to raise queries again",
+}
+MODERATION_ACTIONS = tuple(MODERATION_LABELS)
+# Who a warning or suspension is about.
+ABOUT_STUDENT = "student"
+ABOUT_ORGANIZER = "organizer"
+ABOUT_BOTH = "both"
+ABOUT_OPTIONS = ((ABOUT_STUDENT, "The student"), (ABOUT_ORGANIZER, "The Organizing Committee"),
+                 (ABOUT_BOTH, "Both sides"))

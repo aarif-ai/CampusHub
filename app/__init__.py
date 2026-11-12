@@ -132,8 +132,13 @@ def _register_template_helpers(app: Flask) -> None:
             from app.models import User
             pending_members = User.query.filter_by(
                 role=C.STUDENT, verification_status=C.VERIFY_PENDING).count()
+        query_badge = 0
+        if current_user.is_authenticated and current_user.role != C.LOGISTICS:
+            from app.services.queries import unread_for
+            query_badge = unread_for(current_user)
         return {
             "C": C,
+            "query_badge": query_badge,
             "unread_notifications": unread,
             "pending_proposals": pending,
             "pending_members": pending_members,

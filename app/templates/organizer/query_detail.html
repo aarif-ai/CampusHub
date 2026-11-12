@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header %}
+{% block title %}{{ query.code }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('organizer.queries') }}"><i class="bi bi-arrow-left"></i> Student queries</a></nav>
+{% call page_header(query.subject, query.code ~ ' · from ' ~ query.student.name) %}
+  {% set viewer_role = 'organizer' %}{% include 'partials/_query_badges.html' %}
+{% endcall %}
+<div class="row g-4">
+  <div class="col-lg-8">
+  {% with reply_url = url_for('organizer.query_reply', query_id=query.id), resolve_url = url_for('organizer.query_resolve', query_id=query.id), report_url = url_for('organizer.query_report', query_id=query.id) %}
+    {% include 'partials/_query_thread.html' %}
+  {% endwith %}
+  </div>
+  <div class="col-lg-4">
+    {% include 'partials/_query_context.html' %}
+    {% if context and context.event.organizer_id == current_user.id %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_manage', event_id=context.event.id, tab='certificates' if query.category == 'certificate' else 'attendance' if query.category == 'attendance' else 'registrations') }}">Open the event</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -12,11 +12,12 @@ from app import constants as C
 from app.extensions import db
 from app.models import (
     Announcement, Certificate, Club, Event, EventDocument, Notification,
-    Registration, VolunteerOpportunity,
+    QueryMessage, Registration, VolunteerOpportunity,
 )
 from app.decorators import role_required
 from app.services import certificate_templates as template_service
 from app.services import documents as doc_service
+from app.services import queries as query_service
 from app.services.errors import ServiceError
 from app.utils import now
 
@@ -193,6 +194,23 @@ def document_download(document_id):
         path.parent, path.name, as_attachment=True,
         download_name=document.original_filename, mimetype="application/pdf",
     )
+
+
+@bp.route("/queries/messages/<int:message_id>/attachment")
+@login_required
+def query_attachment(message_id):
+    """A file attached to a query message: private to the student who owns
+    the thread, the Organizer and the Department."""
+    message = db.get_or_404(QueryMessage, message_id)
+    if not query_service.can_view(message.query_, current_user):
+        abort(403)
+    path = query_service.attachment_path(message)
+    if path is None:
+        abort(404)
+    response = send_from_directory(path.parent, path.name, as_attachment=True,
+                                   download_name=message.attachment_name or path.name)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.route("/notifications")

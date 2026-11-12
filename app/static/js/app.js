@@ -2,12 +2,14 @@
 (function () {
   'use strict';
 
-  /* Confirm dialogs: <form data-confirm="Are you sure?"> */
+  /* Confirm dialogs: <form data-confirm="Are you sure?">, or the same
+     attribute on one submit button when a form has several actions. */
   document.addEventListener('submit', function (event) {
     var form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
 
-    var message = form.getAttribute('data-confirm');
+    var message = (event.submitter && event.submitter.getAttribute('data-confirm'))
+      || form.getAttribute('data-confirm');
     if (message && !window.confirm(message)) {
       event.preventDefault();
       return;
