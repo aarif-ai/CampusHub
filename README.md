@@ -248,6 +248,6 @@ See `docs/DEPLOYMENT_MANUAL.md`. In short: start command `flask --app wsgi init-
 
 ## 15. Author
 
-Designed and built by **Aarif Mushtaq**, B.Tech Artificial Intelligence and Data Science, University of Kashmir (North Campus), as a final college project.
+Designed and built by **Aarif Mushtaq**, B.Tech Artificial Intelligence and Data Science, University of Kashmir (North Campus).
 
 *Made with love by Aarif Mushtaq.* The credit appears in the site footer and at the bottom of every signed-in page.
