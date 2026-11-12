@@ -887,9 +887,16 @@ class VolunteerApplication(db.Model):
 
 
 class Certificate(db.Model):
+    """An issued certificate. A student may hold several for one event (e.g.
+    Participation and Merit) but at most one active certificate of each type
+    (one per award name for custom awards). Revoked certificates are kept so
+    the public verification page can say they were withdrawn."""
     __tablename__ = "certificates"
     __table_args__ = (
-        UniqueConstraint("student_id", "event_id", name="uq_certificate_student_event"),
+        CheckConstraint(_in_list("cert_type", C.CERT_TYPES), name="ck_certificates_type"),
+        Index("uq_certificates_active", "student_id", "event_id", "cert_type", "award_name",
+              unique=True, sqlite_where=text("revoked_at IS NULL"),
+              postgresql_where=text("revoked_at IS NULL")),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -901,13 +908,44 @@ class Certificate(db.Model):
     )
     issued_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     issued_at = db.Column(db.DateTime, nullable=False, default=now)
+    cert_type = db.Column(db.String(20), nullable=False, default=C.CERT_PARTICIPATION,
+                          server_default=C.CERT_PARTICIPATION)
+    award_name = db.Column(db.String(80), nullable=False, default="", server_default="")
+    achievement = db.Column(db.String(160))
+    revoked_at = db.Column(db.DateTime)
+    revoked_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    revoke_reason = db.Column(db.Text)
 
     student = db.relationship("User", foreign_keys=[student_id], backref="certificates")
+    revoked_by = db.relationship("User", foreign_keys=[revoked_by_id])
     event = db.relationship("Event", back_populates="certificates")
     issued_by = db.relationship("User", foreign_keys=[issued_by_id])
     # The approved template design frozen at issue time (None = default design),
     # so later template edits never change an issued certificate.
     template_snapshot = db.Column(db.JSON)
+
+    @validates("cert_type")
+    def _validate_type(self, _key, value):
+        if value not in C.CERT_TYPES:
+            raise ValueError(f"Unknown certificate type '{value}'")
+        return value
+
+    @property
+    def is_revoked(self) -> bool:
+        return self.revoked_at is not None
+
+    @property
+    def type_label(self) -> str:
+        if self.cert_type == C.CERT_CUSTOM and self.award_name:
+            return self.award_name
+        return C.CERT_TYPE_LABELS[self.cert_type]
+
+    @property
+    def title(self) -> str:
+        """The heading printed on this certificate."""
+        from app.utils import certificate_wording
+        return certificate_wording(self.template_snapshot, self.cert_type,
+                                   award_name=self.award_name)[0]
 
 
 class Announcement(db.Model):

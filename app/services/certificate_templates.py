@@ -160,6 +160,24 @@ def config_from_form(form, files, current: dict, actor) -> tuple[dict, dict]:
         errors["body"] = " ".join(problems)
     config["body"] = body
 
+    # Wording of the hand-picked types (Appreciation, Merit, custom awards).
+    types = {}
+    for cert_type in C.CERT_AWARD_TYPES:
+        default = C.CERT_TYPE_DEFAULT_WORDING[cert_type]
+        type_title = default["title"] if cert_type == C.CERT_CUSTOM else \
+            (form.get(f"type_title_{cert_type}") or "").strip() or default["title"]
+        type_body = (form.get(f"type_body_{cert_type}") or "").strip() or default["body"]
+        label = C.CERT_TYPE_LABELS[cert_type]
+        type_problems = placeholder_errors(type_body)
+        if not 3 <= len(type_title) <= 80:
+            type_problems.insert(0, f"{label}: the title must be 3 to 80 characters.")
+        if not 10 <= len(type_body) <= 400:
+            type_problems.insert(0, f"{label}: the wording must be 10 to 400 characters.")
+        if type_problems:
+            errors[f"type_{cert_type}"] = " ".join(type_problems)
+        types[cert_type] = {"title": type_title, "body": type_body}
+    config["types"] = types
+
     theme = form.get("theme")
     if theme not in C.CERTIFICATE_THEMES:
         errors["theme"] = "Choose a colour theme from the list."

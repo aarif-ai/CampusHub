@@ -284,10 +284,12 @@ def edit_locked_reason(registration) -> str | None:
     """Why this student's attendance can no longer be changed, or None."""
     from app.models import Certificate
     issued = Certificate.query.filter_by(student_id=registration.student_id,
-                                         event_id=registration.event_id).first()
+                                         event_id=registration.event_id,
+                                         cert_type=C.CERT_PARTICIPATION, revoked_at=None).first()
     if issued is not None:
-        return ("A certificate has already been issued to this student for this event, "
-                "so their attendance is locked.")
+        return ("A participation certificate has already been issued to this student for "
+                "this event, so their attendance is locked. Revoke it on the Certificates tab "
+                "first if the attendance really needs correcting.")
     return None
 
 

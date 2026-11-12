@@ -481,14 +481,15 @@ def linked_context(query: StudentQuery) -> dict | None:
     registration = Registration.query.filter_by(student_id=query.student_id,
                                                 event_id=query.event_id).first()
     row = student_attendance(registration) if registration is not None else None
-    certificate = Certificate.query.filter_by(student_id=query.student_id,
-                                              event_id=query.event_id).first()
+    certificates = (Certificate.query.filter_by(student_id=query.student_id,
+                                                event_id=query.event_id)
+                    .order_by(Certificate.issued_at).all())
     return {
         "event": query.event,
         "registration": registration,
         "attendance": row,
         "time_inside": format_duration(row["seconds"]) if row and row["seconds"] is not None else None,
-        "certificate": certificate,
+        "certificates": certificates,
     }
 
 

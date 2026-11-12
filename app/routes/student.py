@@ -252,12 +252,13 @@ def registrations():
 @role_required(C.STUDENT)
 def registration_detail(reg_id):
     registration = _own_registration(reg_id)
-    certificate = Certificate.query.filter_by(
-        student_id=current_user.id, event_id=registration.event_id).first()
+    certificates = (Certificate.query.filter_by(student_id=current_user.id,
+                                                event_id=registration.event_id, revoked_at=None)
+                    .order_by(Certificate.issued_at).all())
     return render_template("student/registration_detail.html",
-                           registration=registration, certificate=certificate,
-                           certificate_blocked=(certificate is not None
-                                                and feedback_service.certificate_blocked(certificate)),
+                           registration=registration, certificates=certificates,
+                           certificate_blocked=(bool(certificates) and
+                                                feedback_service.certificate_blocked(certificates[0])),
                            feedback_open=feedback_service.cannot_give_reason(
                                current_user, registration.event) is None,
                            feedback_given=feedback_service.existing(current_user,
@@ -306,6 +307,9 @@ def certificate_download(cert_id):
     certificate = db.get_or_404(Certificate, cert_id)
     if certificate.student_id != current_user.id:
         abort(403)
+    if certificate.is_revoked:
+        flash("This certificate was revoked, so it can no longer be downloaded.", "warning")
+        return redirect(url_for("student.certificates"))
     if feedback_service.certificate_blocked(certificate):
         flash("Please give your feedback on this event first; then you can download the "
               "certificate.", "info")
@@ -315,7 +319,7 @@ def certificate_download(cert_id):
     return Response(
         pdf, mimetype="application/pdf",
         headers={"Content-Disposition":
-                 f'attachment; filename="CollegeHub-{certificate.cert_code}.pdf"'})
+                 f'attachment; filename="CollegeHub-{certificate.cert_type}-{certificate.cert_code}.pdf"'})
 
 
 @bp.route("/announcements")
@@ -368,8 +372,10 @@ def history():
                             f"Attended {reg.event.title}",
                             url_for("student.registration_detail", reg_id=reg.id)))
     for cert in current_user.certificates:
+        if cert.is_revoked:
+            continue
         entries.append((cert.issued_at, "certificate",
-                        f"Certificate earned: {cert.event.title}",
+                        f"{cert.title}: {cert.event.title}",
                         url_for("student.certificates")))
     for app_ in current_user.volunteer_applications:
         if app_.status == C.APP_APPROVED:

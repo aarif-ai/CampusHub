@@ -2,18 +2,26 @@
 {% block title %}Verify certificate{% endblock %}
 {% block content %}
 <div class="container">
-  <div class="ch-card ch-card-body ch-verify {{ 'ch-verify-ok' if certificate else 'ch-verify-bad' }}">
+  <div class="ch-card ch-card-body ch-verify {{ 'ch-verify-ok' if certificate and not certificate.is_revoked else 'ch-verify-bad' }}">
     {% if certificate %}
       <div class="d-flex align-items-center gap-3 mb-3">
+        {% if certificate.is_revoked %}
+        <i class="bi bi-x-octagon-fill text-danger fs-1"></i>
+        <div><h1 class="mb-0 fs-3">Certificate revoked</h1><span class="ch-muted small">This certificate was withdrawn on {{ certificate.revoked_at|fmt_date }} and is no longer valid.</span></div>
+        {% else %}
         <span class="ch-cert-seal"><i class="bi bi-patch-check-fill"></i></span>
         <div><h1 class="mb-0 fs-3">Certificate verified</h1><span class="ch-muted small">Issued by CollegeHub</span></div>
+        {% endif %}
       </div>
       <dl class="ch-kv">
         <dt>Certificate ID</dt><dd class="ch-code">{{ certificate.cert_code }}</dd>
+        <dt>Certificate</dt><dd>{{ certificate.title }}</dd>
+        {% if certificate.achievement %}<dt>Awarded for</dt><dd>{{ certificate.achievement }}</dd>{% endif %}
         <dt>Awarded to</dt><dd>{{ certificate.student.name }}</dd>
         <dt>Event</dt><dd>{{ certificate.event.title }}</dd>
         <dt>Event date</dt><dd>{{ certificate.event.event_date|fmt_date }}</dd>
         <dt>Issued on</dt><dd>{{ certificate.issued_at|fmt_date }}</dd>
+        {% if certificate.is_revoked %}<dt>Status</dt><dd class="text-danger fw-semibold">Revoked {{ certificate.revoked_at|fmt_date }}</dd>{% endif %}
       </dl>
     {% else %}
       <div class="d-flex align-items-center gap-3 mb-3">

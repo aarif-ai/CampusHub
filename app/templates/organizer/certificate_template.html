@@ -47,6 +47,20 @@
       <div class="col-md-6"><label class="form-label" for="theme">Colour theme</label>
         <select class="form-select" id="theme" name="theme">{% for key, t in C.CERTIFICATE_THEMES.items() %}<option value="{{ key }}" {{ 'selected' if key == config.theme }}>{{ t[0] }}</option>{% endfor %}</select></div>
     </div>
+    <h3 class="fs-6 mt-4 mb-1">Wording for awards</h3>
+    <p class="small ch-muted">The design, logos and signatures above are shared. Only the title and the text after the name change for each type of award. {{ '{achievement}' }} is what you type when you issue it, e.g. <em>securing First Prize</em>.</p>
+    {% set types = config.get('types') or {} %}
+    {% for t in C.CERT_AWARD_TYPES %}
+    {% set wording = types.get(t) or C.CERT_TYPE_DEFAULT_WORDING[t] %}
+    <div class="row g-2 mb-3">
+      <div class="col-md-4"><label class="form-label small mb-1" for="type_title_{{ t }}">{{ C.CERT_TYPE_LABELS[t] }}: title</label>
+        {% if t == 'custom' %}<input class="form-control form-control-sm" id="type_title_{{ t }}" value="The award's name" disabled>
+        {% else %}<input class="form-control form-control-sm" id="type_title_{{ t }}" name="type_title_{{ t }}" maxlength="80" value="{{ wording.title }}">{% endif %}</div>
+      <div class="col-md-8"><label class="form-label small mb-1" for="type_body_{{ t }}">Text after the name <a class="ch-link small ms-1" href="{{ url_for('organizer.certificate_template_preview', event_id=event.id, type=t) }}" target="_blank" rel="noopener">preview</a></label>
+        <textarea class="form-control form-control-sm{{ ' is-invalid' if errors.get('type_' ~ t) }}" id="type_body_{{ t }}" name="type_body_{{ t }}" rows="2" maxlength="400">{{ wording.body }}</textarea>
+        {% if errors.get('type_' ~ t) %}<div class="invalid-feedback">{{ errors['type_' ~ t] }}</div>{% endif %}</div>
+    </div>
+    {% endfor %}
     <p class="small ch-muted mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>Every certificate always shows the student's name, the certificate ID and a QR code anyone can scan to verify it. These cannot be removed.</p>
   </div>
 

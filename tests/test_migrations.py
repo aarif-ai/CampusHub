@@ -135,3 +135,33 @@ def test_department_rename_moves_demo_account_and_links(file_app):
     assert scalar("SELECT COUNT(*) FROM users WHERE username = 'collegehub_faculty'") == 1
     assert scalar("SELECT COUNT(*) FROM notifications "
                   "WHERE link = '/faculty/events/3/review'") == 1
+
+
+def test_existing_certificates_become_participation(file_app):
+    """0011: old certificates keep working as Participation certificates."""
+    from flask_migrate import downgrade, upgrade
+    upgrade(revision="0010")
+    with db.engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO users (username, name, email, password_hash, role, account_status, "
+            "must_change_password, correction_requested, is_demo, verification_status, "
+            "created_at) VALUES ('old.student', 'Old', 'old@x.test', 'x', 'student', 'ACTIVE', "
+            ":no, :no, :no, 'VERIFIED', '2026-01-01 00:00:00')"), {"no": False})
+        conn.execute(text(
+            "INSERT INTO events (title, description, category, venue, event_date, start_time, "
+            "end_time, capacity, registration_deadline, status, organizer_id, created_at, "
+            "updated_at, min_attendance_percent, feedback_required) VALUES ('Old', 'An old event.', "
+            "'Workshop', 'Hall', '2026-01-02', '10:00:00', '12:00:00', 10, '2026-01-01 09:00:00', "
+            "'completed', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 75, :no)"), {"no": False})
+        conn.execute(text(
+            "INSERT INTO certificates (cert_code, student_id, event_id, issued_at) "
+            "VALUES ('CERT-OLD-1', 1, 1, '2026-01-03 00:00:00')"))
+
+    upgrade(revision="0011")
+    with db.engine.connect() as conn:
+        row = conn.execute(text("SELECT cert_type, award_name, revoked_at FROM certificates")).one()
+    assert tuple(row) == ("participation", "", None)
+
+    downgrade(revision="0010")
+    with db.engine.connect() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM certificates")).scalar() == 1

@@ -65,14 +65,15 @@
         <dt>Venue</dt><dd>{{ registration.event.venue }}</dd>
       </dl>
     </div>
-    {% if certificate %}
-    <div class="ch-card ch-cert mb-4">
+    {% for certificate in certificates %}
+    <div class="ch-card ch-cert mb-3">
       <span class="ch-cert-seal"><i class="bi bi-patch-check"></i></span>
-      <div class="flex-grow-1"><strong>Certificate earned</strong><span class="ch-sub">{{ certificate.cert_code }}</span></div>
+      <div class="flex-grow-1"><strong>{{ certificate.title }}</strong><span class="ch-sub">{% if certificate.achievement %}{{ certificate.achievement }} &middot; {% endif %}{{ certificate.cert_code }}</span></div>
       {% if certificate_blocked %}<a class="btn btn-primary btn-sm" href="{{ url_for('student.feedback', event_id=registration.event_id) }}"><i class="bi bi-chat-heart me-1"></i>Give feedback to download</a>
       {% else %}<a class="btn btn-primary btn-sm" href="{{ url_for('student.certificate_download', cert_id=certificate.id) }}"><i class="bi bi-download me-1"></i>Download</a>{% endif %}
     </div>
-    {% endif %}
+    {% endfor %}
+    {% if certificates %}<div class="mb-4"></div>{% endif %}
     {% if feedback_open and not certificate_blocked %}
     <div class="ch-card ch-card-body mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
       <div><strong>How was the event?</strong><span class="ch-sub">Your feedback is anonymous to the organizers.</span></div>

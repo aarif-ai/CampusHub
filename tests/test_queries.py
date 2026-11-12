@@ -181,7 +181,7 @@ def test_organizer_sees_the_linked_record(client, users):
 
     context = queries.linked_context(query)
     assert context["registration"].reg_code == "CH-TEST-001"
-    assert context["time_inside"] == "2h 00m" and context["certificate"] is None
+    assert context["time_inside"] == "2h 00m" and context["certificates"] == []
 
     login(client, users["organizer"])
     page = client.get(f"/organizer/queries/{query.id}").get_data(as_text=True)

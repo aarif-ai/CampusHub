@@ -20,7 +20,7 @@
     <dt>Attendance</dt>
     <dd>{% if not context.attendance or not context.attendance.attendance %}No check-in recorded{% elif context.time_inside %}{{ context.time_inside }} inside ({{ context.attendance.percent }}% of the event){% else %}Checked in{% endif %}</dd>
     <dt>Certificate</dt>
-    <dd>{% if context.certificate %}Issued {{ context.certificate.issued_at|fmt_short_date }} <span class="ch-code">{{ context.certificate.cert_code }}</span>{% else %}Not issued{% endif %}</dd>
+    <dd>{% for c in context.certificates %}<div>{{ c.type_label }}{% if c.is_revoked %} {{ badge('Revoked', 'danger') }}{% endif %}<span class="ch-sub">Issued {{ c.issued_at|fmt_short_date }} &middot; <span class="ch-code">{{ c.cert_code }}</span></span></div>{% else %}Not issued{% endfor %}</dd>
   </dl>
 </div>
 {% endif %}

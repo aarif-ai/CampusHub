@@ -77,7 +77,8 @@ def template_preview(template_id):
     template = db.get_or_404(CertificateTemplate, template_id)
     pdf = cert_service.preview_pdf(
         template.event, template.config,
-        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True))
+        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True),
+        request.args.get("type", C.CERT_PARTICIPATION))
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": "inline; filename=certificate-preview.pdf",
                              "Cache-Control": "no-store"})
@@ -254,6 +255,7 @@ def report(event_id):
         registrations=registrations, now_local=now(),
         timeline=activity.timeline(event),
         feedback=feedback_service.summary(event),
+        issued=sorted(event.certificates, key=lambda c: (c.student.name.lower(), c.issued_at)),
     )
 
 
@@ -398,3 +400,17 @@ def query_moderate(query_id):
     except ServiceError as exc:
         flash(exc.message, "danger")
     return redirect(url_for("faculty.query_detail", query_id=query.id))
+
+
+@bp.route("/certificates/<int:cert_id>/revoke", methods=["POST"])
+@role_required(C.FACULTY)
+def certificate_revoke(cert_id):
+    from app.models import Certificate
+    certificate = db.get_or_404(Certificate, cert_id)
+    try:
+        cert_service.revoke(certificate, current_user, request.form.get("reason", ""))
+        flash(f"Certificate {certificate.cert_code} revoked. The student and the organizer "
+              "can see why.", "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return redirect(url_for("faculty.report", event_id=certificate.event_id))

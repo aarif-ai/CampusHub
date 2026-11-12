@@ -30,7 +30,7 @@ def event_stats(event: Event) -> dict:
         "fill_rate": _pct(registered, event.capacity),
         "readiness": event.readiness_percent,
         "volunteers": volunteers,
-        "certificates": Certificate.query.filter_by(event_id=event.id).count(),
+        "certificates": Certificate.query.filter_by(event_id=event.id, revoked_at=None).count(),
     }
 
 
@@ -43,7 +43,7 @@ def student_stats(student) -> dict:
         "registered": registered,
         "attended": attended,
         "attendance_rate": _pct(attended, registered),
-        "certificates": Certificate.query.filter_by(student_id=student.id).count(),
+        "certificates": Certificate.query.filter_by(student_id=student.id, revoked_at=None).count(),
         "volunteering": VolunteerApplication.query.filter_by(
             student_id=student.id, status=C.APP_APPROVED
         ).count(),

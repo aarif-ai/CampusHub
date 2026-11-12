@@ -45,6 +45,7 @@
     </div>
   </div>
 </div>
+<div class="mt-4">{% with revoke_endpoint = 'faculty.certificate_revoke' %}{% include 'partials/_certificates_issued.html' %}{% endwith %}</div>
 <h2 class="mt-4 mb-3">Feedback</h2>
 {% with show_names = true %}{% include 'partials/_feedback_summary.html' %}{% endwith %}
 <div class="ch-card mt-4 no-print">

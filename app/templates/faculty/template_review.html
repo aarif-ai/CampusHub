@@ -11,7 +11,8 @@
     <div class="ch-card mb-4">
       <div class="ch-card-head"><h2>Preview (sample student)</h2>
         <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('faculty.template_preview', template_id=template.id) }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Open PDF</a></div>
-      <div class="ch-card-body"><iframe class="ch-pdf-frame" src="{{ url_for('faculty.template_preview', template_id=template.id) }}" title="Certificate preview"></iframe></div>
+      <div class="ch-card-body"><iframe class="ch-pdf-frame" src="{{ url_for('faculty.template_preview', template_id=template.id) }}" title="Certificate preview"></iframe>
+        <p class="small mt-2 mb-0">Other types use the same design with their own wording: {% for t in C.CERT_AWARD_TYPES %}<a class="ch-link" href="{{ url_for('faculty.template_preview', template_id=template.id, type=t) }}" target="_blank" rel="noopener">{{ C.CERT_TYPE_LABELS[t] }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p></div>
     </div>
     <div class="ch-card">
       <div class="ch-card-head"><h2>Signatures on this certificate</h2></div>

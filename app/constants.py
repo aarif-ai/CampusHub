@@ -167,6 +167,8 @@ CERTIFICATE_PLACEHOLDERS = {
     "event_date": "the event date, e.g. 14 November 2026",
     "venue": "the venue",
     "club": "the hosting club (or CollegeHub)",
+    "achievement": "what the student is recognised for, e.g. securing First Prize",
+    "award_name": "the name of a custom award, e.g. Best Speaker Award",
 }
 # Colour themes: (label, primary, accent)
 CERTIFICATE_THEMES = {
@@ -367,6 +369,7 @@ ACT_SCHEDULE_ADJUSTED = "schedule.adjusted"
 ACT_CERTIFICATES_ISSUED = "certificates.issued"
 ACT_REMARKS_SEEN = "remarks.seen"
 ACT_ATTENDANCE_EDITED = "attendance.edited"
+ACT_CERTIFICATE_REVOKED = "certificate.revoked"
 
 # code -> (label, Bootstrap icon, tone)
 ACTIVITY = {
@@ -391,6 +394,7 @@ ACTIVITY = {
     ACT_CERTIFICATES_ISSUED: ("Certificates issued", "bi-patch-check", "success"),
     ACT_REMARKS_SEEN: ("Remarks read by the organizer", "bi-check2-all", "neutral"),
     ACT_ATTENDANCE_EDITED: ("Attendance corrected by the organizer", "bi-pencil-square", "warning"),
+    ACT_CERTIFICATE_REVOKED: ("Certificate revoked", "bi-x-octagon", "danger"),
 }
 ACTIVITY_ACTIONS = tuple(ACTIVITY)
 
@@ -472,3 +476,42 @@ FEEDBACK_QUESTIONS = (
 FEEDBACK_OPTIONAL = ("speakers",)
 FEEDBACK_SCALE = {1: "Poor", 2: "Fair", 3: "Good", 4: "Very good", 5: "Excellent"}
 FEEDBACK_MAX_COMMENT = 1000
+
+# --- Certificate types --------------------------------------------------------
+# Participation goes to every eligible attendee (attendance threshold). The
+# Organizer hand-picks who gets the others. A student holds at most one
+# active certificate of each type per event (one per name for custom awards).
+CERT_PARTICIPATION = "participation"
+CERT_APPRECIATION = "appreciation"
+CERT_MERIT = "merit"
+CERT_CUSTOM = "custom"
+CERT_TYPES = (CERT_PARTICIPATION, CERT_APPRECIATION, CERT_MERIT, CERT_CUSTOM)
+CERT_AWARD_TYPES = (CERT_APPRECIATION, CERT_MERIT, CERT_CUSTOM)   # hand-picked
+CERT_TYPE_LABELS = {
+    CERT_PARTICIPATION: "Participation",
+    CERT_APPRECIATION: "Appreciation",
+    CERT_MERIT: "Merit",
+    CERT_CUSTOM: "Custom award",
+}
+CERT_TYPE_TONES = {CERT_PARTICIPATION: "info", CERT_APPRECIATION: "success",
+                   CERT_MERIT: "warning", CERT_CUSTOM: "neutral"}
+# Default wording of the hand-picked types. The Organizer may change it in the
+# certificate design; the Department approves it with the rest of the design.
+CERT_TYPE_DEFAULT_WORDING = {
+    CERT_APPRECIATION: {
+        "title": "Certificate of Appreciation",
+        "body": "in appreciation of {achievement} at {event_title}, held on {event_date} "
+                "at {venue}.",
+    },
+    CERT_MERIT: {
+        "title": "Certificate of Merit",
+        "body": "for {achievement} in {event_title}, held on {event_date} at {venue}.",
+    },
+    CERT_CUSTOM: {
+        "title": "{award_name}",
+        "body": "is honoured with the {award_name} at {event_title}, held on {event_date} "
+                "at {venue}. {achievement}",
+    },
+}
+# Used for {achievement} when an Appreciation certificate has none typed in.
+CERT_DEFAULT_ACHIEVEMENT = "their valuable contribution"

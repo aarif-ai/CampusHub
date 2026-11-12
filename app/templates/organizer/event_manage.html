@@ -269,7 +269,7 @@
 </div>
 <div class="ch-card ch-card-body">
   <h2 class="mb-2">Certificates of participation</h2>
-  <p class="ch-muted">Certificates go to verified students who spent at least <strong>{{ event.min_attendance_percent }}%</strong> of the event inside, and only after the event is completed. {{ attendance.eligible }} eligible, {{ attendance.counts.below }} below the threshold, {{ stats.certificates }} certificate{{ '' if stats.certificates == 1 else 's' }} issued.</p>
+  <p class="ch-muted">Certificates go to verified students who spent at least <strong>{{ event.min_attendance_percent }}%</strong> of the event inside, and only after the event is completed. {{ attendance.eligible }} eligible, {{ attendance.counts.below }} below the threshold, {% set part = event.certificates|selectattr('cert_type', 'equalto', 'participation')|rejectattr('is_revoked')|list|length %}{{ part }} participation certificate{{ '' if part == 1 else 's' }} issued.</p>
   {% if attendance.counts.exit_missing %}<div class="alert alert-warning ch-alert"><i class="bi bi-exclamation-triangle me-2"></i>{{ attendance.counts.exit_missing }} exit time{{ 's are' if attendance.counts.exit_missing != 1 else ' is' }} missing. <a href="{{ url_for('organizer.event_manage', event_id=event.id, tab='attendance') }}">Enter them on the Attendance tab</a> before issuing.</div>{% endif %}
   {% if event.status == 'completed' %}
     {{ post_button(url_for('organizer.certificates_issue', event_id=event.id), 'Issue certificates to eligible attendees', 'primary', 'bi-patch-check', 'Issue certificates to every eligible attendee who does not have one yet?', size='md') }}
@@ -280,6 +280,43 @@
     {% else %}<p class="small ch-muted mb-0">Available once the event has started.</p>{% endif %}
   {% else %}<p class="small ch-muted mb-0">Available after the event is published and completed.</p>{% endif %}
 </div>
+
+{% if event.status == 'completed' %}
+<div class="ch-card ch-card-body mt-4">
+  <h2 class="mb-1">Appreciation, merit and other awards</h2>
+  <p class="small ch-muted">Choose the students yourself, for example volunteers, coordinators or winners. Awards do not depend on attendance time. A student can hold one of each type for this event; every award is recorded in the event's Activity, which the Department sees.</p>
+  {% if candidates %}
+  <form method="post" action="{{ url_for('organizer.awards_issue', event_id=event.id) }}">
+    {{ csrf() }}
+    <div class="row g-2 mb-3">
+      <div class="col-md-3"><label class="form-label small mb-1" for="cert_type">Certificate</label>
+        <select class="form-select form-select-sm" id="cert_type" name="cert_type" data-award-type>
+          {% for t in C.CERT_AWARD_TYPES %}<option value="{{ t }}">{{ C.CERT_TYPE_LABELS[t] }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-3" data-show-for="custom" hidden><label class="form-label small mb-1" for="award_name">Award name</label>
+        <input class="form-control form-control-sm" id="award_name" name="award_name" maxlength="60" placeholder="e.g. Best Speaker Award"></div>
+      <div class="col"><label class="form-label small mb-1" for="achievement">Awarded for <span class="ch-muted" data-achievement-hint>(optional)</span></label>
+        <input class="form-control form-control-sm" id="achievement" name="achievement" maxlength="120" placeholder="e.g. volunteering at the registration desk"></div>
+    </div>
+    <div class="ch-table-wrap mb-3"><table class="ch-table">
+      <thead><tr><th><span class="visually-hidden">Choose</span></th><th>Student</th><th>Role at the event</th><th>Attendance</th><th>Already holds</th></tr></thead>
+      <tbody>{% for row in candidates %}
+        <tr>
+          <td><input class="form-check-input" type="checkbox" name="student_ids" value="{{ row.student.id }}" id="cand-{{ row.student.id }}"></td>
+          <td><label for="cand-{{ row.student.id }}">{{ row.student.name }}</label><span class="ch-sub">@{{ row.student.username }}</span></td>
+          <td>{% if row.volunteer %}{{ badge('Volunteer', 'success', 'bi-hand-thumbs-up') }}<span class="ch-sub">{{ row.volunteer }}</span>{% else %}Participant{% endif %}</td>
+          <td class="small">{% if row.attendance and row.attendance.percent is not none %}{{ row.attendance.percent }}%{% elif row.attendance and row.attendance.attendance %}Attended{% else %}<span class="ch-muted">-</span>{% endif %}</td>
+          <td>{% for c in row.certificates %}{{ badge(c.type_label, C.CERT_TYPE_TONES[c.cert_type]) }} {% else %}<span class="ch-muted small">-</span>{% endfor %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit" data-confirm="Issue this certificate to every ticked student?"><i class="bi bi-award me-1"></i>Issue to ticked students</button>
+  </form>
+  {% else %}<p class="small ch-muted mb-0">Nobody to choose yet: awards can go to verified students who registered for or volunteered at this event.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="mt-4">{% with revoke_endpoint = 'organizer.certificate_revoke' %}{% include 'partials/_certificates_issued.html' %}{% endwith %}</div>
 
 {# ===== ANNOUNCEMENTS ===== #}
 {% elif tab == 'announcements' %}

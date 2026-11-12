@@ -13,7 +13,8 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import (
-    AttendanceVisit, Club, Event, EventDocument, LogisticsTask, Registration, StudentQuery,
+    AttendanceVisit, Certificate, Club, Event, EventDocument, LogisticsTask, Registration,
+    StudentQuery,
     User, VolunteerApplication,
 )
 from app.routes import query_helpers
@@ -285,6 +286,9 @@ def event_manage(event_id):
         "organizer/event_manage.html", event=event, tab=tab, tabs=TABS,
         timeline=activity.timeline(event) if tab == "activity" else [],
         feedback=feedback_service.summary(event) if tab == "feedback" else None,
+        candidates=cert_service.award_candidates(event) if tab == "certificates" else [],
+        issued=(sorted(event.certificates, key=lambda c: (c.student.name.lower(), c.issued_at))
+                if tab == "certificates" else []),
         review_opened=(activity.under_review(event, C.REVIEW_PROPOSAL)
                        if event.status == C.SUBMITTED else None),
         change_opened=(activity.under_review(event, C.REVIEW_CHANGE)
@@ -579,7 +583,8 @@ def certificate_template_preview(event_id):
     template = event.certificate_template
     pdf = cert_service.preview_pdf(
         event, template.config if template else None,
-        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True))
+        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True),
+        request.args.get("type", C.CERT_PARTICIPATION))
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": "inline; filename=certificate-preview.pdf",
                              "Cache-Control": "no-store"})
@@ -878,3 +883,36 @@ def feedback_setting(event_id):
     flash("Students must now give feedback before downloading their certificate." if required
           else "Certificates can now be downloaded without giving feedback.", "success")
     return _back_to(event, "feedback")
+
+
+@bp.route("/events/<int:event_id>/awards", methods=["POST"])
+@role_required(C.ORGANIZER)
+def awards_issue(event_id):
+    """Issue Appreciation, Merit or a custom award to the ticked students."""
+    event = _own_event(event_id)
+    try:
+        created, skipped = cert_service.issue_awards(
+            event, current_user, request.form.getlist("student_ids"),
+            request.form.get("cert_type", ""), request.form.get("achievement", ""),
+            request.form.get("award_name", ""))
+        message = f"{created} certificate{'s' if created != 1 else ''} issued."
+        if skipped:
+            message += " Already held by: " + ", ".join(skipped) + "."
+        flash(message, "success" if created else "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return _back_to(event, "certificates")
+
+
+@bp.route("/certificates/<int:cert_id>/revoke", methods=["POST"])
+@role_required(C.ORGANIZER)
+def certificate_revoke(cert_id):
+    certificate = db.get_or_404(Certificate, cert_id)
+    event = _own_event(certificate.event_id)
+    try:
+        cert_service.revoke(certificate, current_user, request.form.get("reason", ""))
+        flash(f"Certificate {certificate.cert_code} revoked. The student has been notified.",
+              "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return _back_to(event, "certificates")

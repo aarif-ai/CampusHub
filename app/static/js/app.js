@@ -10,6 +10,21 @@
     }
   });
 
+  /* Award form: show the award name only for custom awards, and mark
+     "Awarded for" as required for Merit. */
+  document.querySelectorAll('[data-award-type]').forEach(function (select) {
+    var form = select.closest('form');
+    function update() {
+      form.querySelectorAll('[data-show-for]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-show-for') !== select.value;
+      });
+      var hint = form.querySelector('[data-achievement-hint]');
+      if (hint) hint.textContent = select.value === 'merit' ? '(required)' : '(optional)';
+    }
+    select.addEventListener('change', update);
+    update();
+  });
+
   /* Confirm dialogs: <form data-confirm="Are you sure?">, or the same
      attribute on one submit button when a form has several actions. */
   document.addEventListener('submit', function (event) {

@@ -420,6 +420,16 @@ def seed_demo_data() -> str:
             cert_code=generate_cert_code(), student_id=student.id, event_id=past.id,
             issued_by_id=org.id))
         db.session.flush()
+    # Hand-picked awards for the same workshop.
+    db.session.add(Certificate(
+        cert_code=generate_cert_code(), student_id=verified[1].id, event_id=past.id,
+        issued_by_id=org.id, cert_type=C.CERT_MERIT,
+        achievement="securing First Prize in the model-building challenge"))
+    db.session.add(Certificate(
+        cert_code=generate_cert_code(), student_id=verified[4].id, event_id=past.id,
+        issued_by_id=org.id, cert_type=C.CERT_APPRECIATION,
+        achievement="helping beginners during the hands-on lab"))
+    db.session.flush()
 
     # --- Logistics tasks (approved/published events) -----------------------------
     for event, done in ((past, 11), (ai_summit, 7), (hackathon, 4), (debate_ev, 2)):

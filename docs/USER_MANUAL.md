@@ -89,9 +89,19 @@ After a published event has started, open it and choose **Mark completed** (ever
 3. Open **Certificates** and press **Issue certificates to eligible attendees**. Only verified students who spent at least the event's **attendance needed** (75% by default, set in the event form) receive one. The message tells you how many did not qualify.
 4. **Export CSV** on the Attendance tab downloads the full attendance record.
 
+### Certificate types: participation and awards
+After the event is completed, the **Certificates** tab has two parts:
+
+- **Certificates of participation**: one button issues them to every verified student who met the attendance threshold.
+- **Appreciation, merit and other awards**: you choose who gets them. The list shows everyone who registered or volunteered (volunteers first, with their role), their attendance and the certificates they already hold. Pick **Appreciation**, **Merit** or a **Custom award** (type its name, e.g. *Best Speaker Award*), say what it is **awarded for** (required for Merit, e.g. *securing First Prize*), tick the students and press **Issue to ticked students**. Awards do not depend on attendance time.
+
+A student can hold one certificate of each type for an event (one per name for custom awards), so a winner can have both Participation and Merit. Every award is recorded in the event's **Activity**.
+
+**Issued certificates** lists every certificate. **Revoke** one issued by mistake (a reason is required): the student is told, it can no longer be downloaded, and its verification page says **Certificate revoked**. You can then issue a correct one; it gets a new ID. Revoking a student's participation certificate also unlocks their attendance for correction.
+
 ### Design the certificate (optional)
 The default CollegeHub certificate needs no approval. To customise it, open **Certificates → Customise design**:
-1. **Wording**: certificate type (Participation, Appreciation, Achievement, Volunteering, Merit or a custom title), the opening line and the text after the student's name. Only these placeholders work: `{student_name}`, `{event_title}`, `{event_date}`, `{venue}`, `{club}`.
+1. **Wording**: the title of the participation certificate (Participation, Achievement, Volunteering or a custom title). Under **Wording for awards** you can also change the title and text of Appreciation, Merit and custom awards; each has a **preview** link, the opening line and the text after the student's name. Only these placeholders work: `{student_name}`, `{event_title}`, `{event_date}`, `{venue}`, `{club}`.
 2. **Look**: colour theme, a left and right logo, and optionally a background image instead of the border.
 3. **Signatures** (up to 3): *Me*, *a Department member*, or *someone else* (for example the HOD or Principal: type the name and upload their signature image). Your own and Department members' signatures come from **My e-signature** in the menu.
 4. **Preview saved design** opens a sample PDF. When it looks right, press **Save and submit for approval**. Every chosen signature must have an image first.
@@ -210,6 +220,7 @@ Open the event: **Session progress** lists the schedule. From the day of the eve
 3b. **Certificate designs** (also under **Event proposals**): open the design, check the preview PDF and every signature. Signatures marked *uploaded by organizer* belong to people outside CollegeHub (HOD, Principal): approve only if they agreed to sign. **Approve design** or **Request changes** with remarks.
 4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for the live **schedule and progress** (planned versus actual times, late or overrunning sessions), participants and the checklist; **Print report** makes a paper copy. **Edit schedule** lets the Department adjusts, add or remove sessions of a live event directly; the organizer is notified.
 4a. **Activity**: the review page of a proposal, change request or certificate design and the event **Report** all end with the event's activity list. Opening something that is waiting for your decision records "opened for review" under your name and notifies the Organizer, once per submission however often you open it. Your decisions and remarks are recorded and sent to the Organizer, and the list shows when the Organizer has read your remarks.
+4a1. **Certificates**: the event **Report** lists every certificate issued, with its type. You can revoke one too, with a reason.
 4a2. **Feedback**: the event **Report** includes the feedback results, and for you each comment shows the student's name (the Organizer sees them anonymously).
 4b. **Student queries**: every conversation between a student and the Organizing Committee. You read them; you do not reply. The top of the page shows how many are waiting, how many have gone unanswered for more than 48 hours, how many are reported and the average time to the first reply. Open a conversation to:
    - **Send a warning** to the student, the Organizing Committee or both (a reason is required).
