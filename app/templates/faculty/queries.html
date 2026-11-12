@@ -1,0 +1,61 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, empty_state, pager, stat_card %}
+{% block title %}Student queries{% endblock %}
+{% block content %}
+{% call page_header('Student queries', 'Every conversation between students and the Organizing Committee. You can read and moderate them; you do not reply.') %}{% endcall %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">{{ stat_card('Waiting for a reply', overview.open, 'bi-chat-left-dots', hint=overview.total ~ ' in total') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Unanswered over ' ~ C.QUERY_OVERDUE_HOURS ~ 'h', overview.overdue, 'bi-hourglass-split', tone='warn' if overview.overdue else 'good', href=url_for('faculty.queries', view='overdue')) }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Reported', overview.reported, 'bi-flag', tone='warn' if overview.reported else 'good', href=url_for('faculty.queries', view='reported')) }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Average first reply', (overview.average_response_hours ~ ' h') if overview.average_response_hours is not none else '—', 'bi-stopwatch', hint=overview.suspended ~ ' suspended') }}</div>
+</div>
+
+<ul class="nav nav-pills ch-tabs-wrap flex-wrap gap-1" aria-label="Which queries">
+  {% for key, label in [('', 'All'), ('reported', 'Reported'), ('overdue', 'Overdue'), ('suspended', 'Suspended')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if view == key }}" {% if view == key %}aria-current="page"{% endif %}
+      href="{{ url_for('faculty.queries', view=key, status=status, category=category, q=q) }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+
+<form class="ch-filter-bar ch-card ch-card-body mb-3" method="get" role="search">
+  <input type="hidden" name="view" value="{{ view }}">
+  <div><label class="form-label small mb-1" for="q">Search</label>
+    <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Subject, query number or student"></div>
+  <div><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select" id="status" name="status">
+      <option value="">Any status</option>
+      {% for key in C.QUERY_STATUSES %}<option value="{{ key }}" {{ 'selected' if key == status }}>{{ C.QUERY_STATUS_LABELS[key] }}</option>{% endfor %}
+    </select></div>
+  <div><label class="form-label small mb-1" for="category">Category</label>
+    <select class="form-select" id="category" name="category">
+      <option value="">All categories</option>
+      {% for value, label in C.QUERY_CATEGORY_OPTIONS %}<option value="{{ value }}" {{ 'selected' if value == category }}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button>
+    {% if q or category or status %}<a class="btn btn-outline-secondary" href="{{ url_for('faculty.queries', view=view) }}">Clear</a>{% endif %}</div>
+</form>
+
+<div class="ch-card">
+  {% if pagination.items %}
+  <div class="ch-table-wrap"><table class="ch-table">
+    <thead><tr><th>Query</th><th>Student</th><th>About</th><th>Status</th><th>Last update</th><th><span class="visually-hidden">Open</span></th></tr></thead>
+    <tbody>
+    {% for query in pagination.items %}
+      <tr>
+        <td><a class="ch-table-title" href="{{ url_for('faculty.query_detail', query_id=query.id) }}">{{ query.subject }}</a>
+          <span class="ch-sub"><span class="ch-code">{{ query.code }}</span>{% if query.event %} &middot; {{ query.event.title }}{% endif %} &middot; {{ query.messages|length }} message{{ 's' if query.messages|length != 1 }}</span></td>
+        <td>{{ query.student.name }}<span class="ch-sub">@{{ query.student.username }}</span></td>
+        <td>{{ query.category_label }}</td>
+        <td>{% set viewer_role = 'faculty' %}{% include 'partials/_query_badges.html' %}</td>
+        <td>{{ query.last_message_at|fmt_datetime }}</td>
+        <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="{{ url_for('faculty.query_detail', query_id=query.id) }}">Read</a></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {{ empty_state('bi-chat-left-dots', 'No queries here', 'Try another view or clear the filters.' if (q or category or status or view) else 'Conversations appear here as soon as a student raises a query.') }}
+  {% endif %}
+</div>
+{{ pager(pagination, 'faculty.queries', view=view, status=status, category=category, q=q) }}
+{% endblock %}

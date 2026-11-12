@@ -89,3 +89,79 @@ def test_baseline_revision_exists():
     from pathlib import Path
     versions = Path(__file__).resolve().parent.parent / "migrations" / "versions"
     assert any(p.name.startswith(f"{BASELINE_REVISION}_") for p in versions.glob("*.py"))
+
+
+def test_department_rename_moves_demo_account_and_links(file_app):
+    """0006: the seeded Faculty login becomes the Department login and old
+    notification links follow the pages to /department/.
+
+    Rows are written with plain SQL, not the models: the models describe the
+    newest schema, which an older revision does not have yet."""
+    from flask_migrate import downgrade, upgrade
+    upgrade(revision="0005")
+
+    def scalar(sql, **params):
+        with db.engine.connect() as conn:
+            return conn.execute(text(sql), params).scalar()
+
+    add_user = text(
+        "INSERT INTO users (username, name, email, password_hash, role, account_status, "
+        "must_change_password, correction_requested, is_demo, created_at) "
+        "VALUES (:username, 'Someone', :email, 'x', 'faculty', 'ACTIVE', :no, :no, :demo, "
+        "'2026-01-01 00:00:00')")
+    add_note = text(
+        "INSERT INTO notifications (user_id, message, link, is_read, created_at) "
+        "VALUES (:user, 'note', :link, :no, '2026-01-01 00:00:00')")
+    with db.engine.begin() as conn:
+        conn.execute(add_user, {"username": "collegehub_faculty", "no": False, "demo": True,
+                                "email": "faculty@demo.collegehub.test"})
+        conn.execute(add_user, {"username": "collegehub_faculty2", "no": False, "demo": False,
+                                "email": "real@college.example"})
+        demo_id = conn.execute(
+            text("SELECT id FROM users WHERE username = 'collegehub_faculty'")).scalar()
+        for link in ("/faculty/events/3/review", "/organizer/events/3"):
+            conn.execute(add_note, {"user": demo_id, "link": link, "no": False})
+
+    upgrade(revision="0006")
+
+    assert scalar("SELECT email FROM users WHERE username = 'collegehub_department'") == \
+        "department@demo.collegehub.test"
+    assert scalar("SELECT COUNT(*) FROM users WHERE username = 'collegehub_faculty2'") == 1
+    with db.engine.connect() as conn:
+        links = sorted(row[0] for row in conn.execute(text("SELECT link FROM notifications")))
+    assert links == ["/department/events/3/review", "/organizer/events/3"]
+
+    downgrade(revision="0005")
+    assert scalar("SELECT COUNT(*) FROM users WHERE username = 'collegehub_faculty'") == 1
+    assert scalar("SELECT COUNT(*) FROM notifications "
+                  "WHERE link = '/faculty/events/3/review'") == 1
+
+
+def test_existing_certificates_become_participation(file_app):
+    """0011: old certificates keep working as Participation certificates."""
+    from flask_migrate import downgrade, upgrade
+    upgrade(revision="0010")
+    with db.engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO users (username, name, email, password_hash, role, account_status, "
+            "must_change_password, correction_requested, is_demo, verification_status, "
+            "created_at) VALUES ('old.student', 'Old', 'old@x.test', 'x', 'student', 'ACTIVE', "
+            ":no, :no, :no, 'VERIFIED', '2026-01-01 00:00:00')"), {"no": False})
+        conn.execute(text(
+            "INSERT INTO events (title, description, category, venue, event_date, start_time, "
+            "end_time, capacity, registration_deadline, status, organizer_id, created_at, "
+            "updated_at, min_attendance_percent, feedback_required) VALUES ('Old', 'An old event.', "
+            "'Workshop', 'Hall', '2026-01-02', '10:00:00', '12:00:00', 10, '2026-01-01 09:00:00', "
+            "'completed', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 75, :no)"), {"no": False})
+        conn.execute(text(
+            "INSERT INTO certificates (cert_code, student_id, event_id, issued_at) "
+            "VALUES ('CERT-OLD-1', 1, 1, '2026-01-03 00:00:00')"))
+
+    upgrade(revision="0011")
+    with db.engine.connect() as conn:
+        row = conn.execute(text("SELECT cert_type, award_name, revoked_at FROM certificates")).one()
+    assert tuple(row) == ("participation", "", None)
+
+    downgrade(revision="0010")
+    with db.engine.connect() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM certificates")).scalar() == 1

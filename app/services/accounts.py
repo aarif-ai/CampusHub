@@ -2,7 +2,7 @@
 
 Hierarchy (who may manage whose credentials)::
 
-    Faculty ──manages──> the ONE Organizer account
+    Department ──manages──> the ONE Organizer account
     Organizer ──manages──> the ONE Logistics account
     Students register themselves
 
@@ -224,7 +224,7 @@ def reset_password_with_token(token: str, new: str, confirm: str):
 
 
 # ---------------------------------------------------------------------------
-# Staff hierarchy: Faculty -> Organizer, Organizer -> Logistics
+# Staff hierarchy: Department -> Organizer, Organizer -> Logistics
 # ---------------------------------------------------------------------------
 def managed_account(role: str) -> User | None:
     """The single official account for ``role`` (or None if not created yet)."""
@@ -261,7 +261,7 @@ def _staff_username_problem(username: str, ignore_user_id=None) -> str | None:
 
 def create_staff_account(actor: User, role: str, username: str, email: str,
                          password: str, name: str | None = None) -> User:
-    """Create the one official Organizer (by Faculty) or Logistics (by Organizer) account."""
+    """Create the one official Organizer (by the Department) or Logistics (by Organizer) account."""
     _require_manager(actor, role)
     return provision_staff_account(role, username, email, password, name, actor=actor)
 

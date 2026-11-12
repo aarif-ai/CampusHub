@@ -5,7 +5,7 @@ from tests.conftest import login, make_event
 
 AREAS = {
     "student": "/student/", "organizer": "/organizer/",
-    "faculty": "/faculty/", "logistics": "/logistics/",
+    "faculty": "/department/", "logistics": "/logistics/",
 }
 
 
@@ -25,20 +25,20 @@ def test_each_role_only_reaches_its_own_area(client, users, role):
 def test_student_cannot_approve_or_create_events(client, users):
     event = make_event(users["organizer"], C.SUBMITTED)
     login(client, users["student"])
-    assert client.post(f"/faculty/events/{event.id}/decide", data={"decision": "approve"}).status_code == 403
+    assert client.post(f"/department/events/{event.id}/decide", data={"decision": "approve"}).status_code == 403
     assert client.post("/organizer/events/new", data={}).status_code == 403
 
 
 def test_organizer_cannot_approve(client, users):
     event = make_event(users["organizer"], C.SUBMITTED)
     login(client, users["organizer"])
-    assert client.post(f"/faculty/events/{event.id}/decide", data={"decision": "approve"}).status_code == 403
+    assert client.post(f"/department/events/{event.id}/decide", data={"decision": "approve"}).status_code == 403
 
 
 def test_logistics_cannot_approve_or_publish(client, users):
     event = make_event(users["organizer"], C.SUBMITTED)
     login(client, users["logistics"])
-    assert client.post(f"/faculty/events/{event.id}/decide", data={"decision": "approve"}).status_code == 403
+    assert client.post(f"/department/events/{event.id}/decide", data={"decision": "approve"}).status_code == 403
     assert client.post(f"/organizer/events/{event.id}/publish").status_code == 403
 
 

@@ -2,7 +2,7 @@
 
 **A College Event, Student Engagement, Operations and AI Platform.**
 
-CollegeHub manages the complete life of a campus event: proposal, faculty approval, publication, registration, QR attendance, logistics, participation and certificates. It also connects students with volunteering, achievements and announcements, and includes a **document-grounded AI Event Assistant** that never guesses.
+CollegeHub manages the complete life of a campus event: proposal, Department approval, publication, registration, QR attendance, logistics, participation and certificates. It also connects students with volunteering, achievements and announcements, and includes a **document-grounded AI Event Assistant** that never guesses.
 
 > Built with Flask, Jinja2, Bootstrap 5, Tailwind CSS (layout utilities), custom CSS and vanilla JavaScript. No React, no TypeScript, no Docker.
 
@@ -21,16 +21,20 @@ One platform with exactly four roles, each with a focused workspace:
 | **Student** | Discover events, register, show a personal QR code, ask the AI assistant, collect certificates and achievements, volunteer |
 | **Organizer** (one account) | Verifies students, proposes and manages events, assigns volunteers, issues certificates, manages the Logistics account |
 | **Logistics Team** (one account) | Work the event-day checklist, track readiness, scan QR codes at the door |
-| **Faculty Mentor** | Institutional oversight: manages the Organizer account, approves or rejects proposals, monitors events, publishes announcements |
+| **Department** | Institutional oversight: manages the Organizer account, approves or rejects proposals, monitors events, publishes announcements |
 
-**Hierarchy:** Faculty Mentor → the one Organizer account → the one Logistics account. Students register themselves. Faculty is the institutional oversight role; there is no fifth "admin" role and no Organizer registration page.
+**Hierarchy:** Department → the one Organizer account → the one Logistics account. Students register themselves. The Department is the institutional oversight role; there is no fifth "admin" role and no Organizer registration page.
 
 ## 3. Features
 
-- **Accounts and hierarchy**: students self-register with a `firstname.lastname` username; Faculty create/reset/activate/deactivate the one Organizer account; the Organizer does the same for the one Logistics account. The database enforces "exactly one" with partial unique indexes.
+- **Accounts and hierarchy**: students self-register with a `firstname.lastname` username; the Department creates, resets, activates and deactivates the one Organizer account; the Organizer does the same for the one Logistics account. The database enforces "exactly one" with partial unique indexes.
 - **Member verification**: the Organizer approves, rejects (with reason), requests corrections or suspends students; history is kept in an audit log. Verified students get the blue **Verified CollegeHub Member** badge, decided only on the server. Unverified students can browse and edit their profile but cannot register, volunteer or get certificates.
 - **Password management**: change password for every role, secure expiring forgot-password links for students, staff passwords set or reset by their manager (forced change at next sign-in).
 - **Event lifecycle**: Draft → Submitted → Approved/Rejected → Published → **Completed**. Certificates are issued only after completion, only to verified attendees. Every transition is checked on the server (who may do it, and from which state). Events carry department, faculty coordinator, eligibility, schedule, rules and contact info.
+- **Activity trail**: every step of the Department's review (submitted, opened for review, approved or rejected with remarks, published, completed, change requests, certificate design) is recorded on one timeline per event. The Organizer is notified at each step, including the moment a reviewer opens the proposal ("under review"), and the Department sees when its remarks were read.
+- **Student queries**: any student can raise a query with the Organizing Committee at any time (certificate, registration, attendance, event information), with a query number, statuses and one attachment per message. The Organizer answers from an inbox that shows the student's record for the linked event. The Department reads every conversation and can warn, suspend, restore or block, but never replies; it also sees response times and overdue queries.
+- **Certificate types**: Participation for every eligible attendee, plus Appreciation, Merit and custom awards (e.g. Best Speaker) that the Organizer gives to chosen students, with what they were awarded for. Each type has its own wording in the approved design. Certificates can be revoked with a reason; the public verification page then shows them as revoked.
+- **Event feedback**: attendees rate content, speakers, venue and organisation (1 to 5) and can comment once the event ends. The Organizer sees averages, the spread and comments anonymously; the Department sees names. Giving feedback can be required before downloading the certificate (on by default for new events).
 - **Registration**: unique registration ID (e.g. `CH-2026-004-7K2QX`), duplicate, deadline, capacity and unpublished-event protection, cancellation.
 - **QR attendance**: each registration gets a *signed* QR token. The scanner sends the text to the server, which checks that the token is genuine, the registration exists and belongs to this event, is confirmed, and has no earlier check-in. A database `UNIQUE` constraint makes duplicate attendance impossible even under a race.
 - **AI Event Assistant**: answers only from the official event listing and uploaded PDFs, cites the source file and page, and says "I couldn't find that" instead of guessing. Works with no API key (offline demo mode).
@@ -76,7 +80,7 @@ collegehub/
 │   ├── models.py            # all database models
 │   ├── decorators.py        # role_required, verified_required
 │   ├── utils.py             # time helpers, safe redirects, template filters
-│   ├── cli.py               # `flask init-db`, `flask seed`, `flask create-faculty`
+│   ├── cli.py               # `flask init-db`, `flask seed`, `flask create-department`
 │   ├── seed.py              # realistic demo data
 │   ├── routes/              # main, auth, student, organizer, faculty, logistics, api
 │   ├── services/            # events, registration, qr, attendance, logistics, documents,
@@ -139,13 +143,13 @@ flask --app wsgi init-db
 
 Run it again after every `git pull`: it applies only the migrations your database is missing and keeps your data. A database created by an older version without migrations is detected and upgraded in place. To start over with fresh demo data: `flask --app wsgi seed --reset` (deletes everything).
 
-On a real deployment there is no seeded Faculty account. Create the first one from the command line (the password is prompted, never stored in source code):
+On a real deployment there is no seeded Department account. Create the first one from the command line (the password is prompted, never stored in source code):
 
 ```bash
-flask --app wsgi create-faculty --username dr_example --email faculty@your-college.example --name "Dr. Example"
+flask --app wsgi create-department --username dept_example --email department@your-college.example --name "Dr. Example"
 ```
 
-The Faculty Mentor then creates the Organizer account from **Organizer account** in the sidebar, and the Organizer creates the Logistics account.
+The Department then creates the Organizer account from **Organizer account** in the sidebar, and the Organizer creates the Logistics account.
 
 ## 10. Seed instructions
 
@@ -154,7 +158,7 @@ flask --app wsgi seed            # adds demo data (does nothing if already seede
 flask --app wsgi seed --reset    # wipes the database first, then seeds
 ```
 
-The seed creates **1 faculty, 1 organizer, 1 logistics** account and 12 students in the four verification states (8 verified, 2 pending, 1 rejected with a correction reason, 1 suspended), 6 clubs, **8 events across the lifecycle** (including a completed one), registrations, attendance, logistics checklists, volunteer opportunities and applications, certificates, announcements, achievements, an audit trail and two official PDFs for the AI demo.
+The seed creates **1 Department, 1 organizer, 1 logistics** account and 12 students in the four verification states (8 verified, 2 pending, 1 rejected with a correction reason, 1 suspended), 6 clubs, **8 events across the lifecycle** (including a completed one), registrations, attendance, logistics checklists, volunteer opportunities and applications, certificates, announcements, achievements, an audit trail and two official PDFs for the AI demo.
 
 ## 11. Run instructions
 
@@ -170,7 +174,7 @@ All demo accounts are fictional, use the reserved `demo.collegehub.test` domain 
 
 | Role | Username (log in with username or e-mail) |
 |------|----------|
-| Faculty Mentor | `collegehub_faculty` |
+| Department | `collegehub_department` |
 | Organizer | `collegehub_org` |
 | Logistics | `collegehub_logistics` |
 | Student, verified | `aisha.khan`, `rayyan.dar`, `mehak.lone`, `umar.sheikh`, `hiba.mir`, `tariq.ganai`, `insha.nabi`, `faizan.yousuf` |
@@ -212,7 +216,7 @@ Designed and built by **Aarif Mushtaq**, B.Tech Artificial Intelligence and Data
 - There are no database migrations; a schema change needs a re-seed (demo) or Alembic (real data).
 - Usernames are lower-cased before validation, so `Rahul.Sharma` is accepted as `rahul.sharma`.
 - Reset links are e-mailed only if SMTP is configured; otherwise they are written to the server log. The on-screen link is a development switch.
-- The Faculty account is created from the command line only; there is no Faculty self-service.
+- The Department account is created from the command line only; there is no Department self-service.
 - Staff passwords set or reset by a manager are temporary: the holder must change them at the next sign-in.
 - Verification rests on the Organizer's judgement of the profile; there is no automatic check against a college registry (by design).
 - Tailwind is loaded from its CDN for layout utilities; for a production site, replace it with a Tailwind CLI build.

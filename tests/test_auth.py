@@ -130,7 +130,7 @@ def test_login_logout_flow(client, users):
 
 
 def test_login_redirects_to_role_dashboard(client, users):
-    for role, path in (("faculty", "/faculty/"), ("organizer", "/organizer/"),
+    for role, path in (("faculty", "/department/"), ("organizer", "/organizer/"),
                        ("logistics", "/logistics/"), ("student", "/student/")):
         resp = client.post("/login", data={"identifier": users[role].username, "password": PASSWORD})
         assert resp.headers["Location"].endswith(path)

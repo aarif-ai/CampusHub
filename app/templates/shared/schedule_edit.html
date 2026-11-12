@@ -6,7 +6,7 @@
 {% call page_header('Adjust schedule', event.title ~ ' · ' ~ event.event_date|fmt_date ~ ', ' ~ event.start_time|fmt_time ~ ' to ' ~ event.end_time|fmt_time) %}{% endcall %}
 <div class="alert alert-info ch-alert"><i class="bi bi-info-circle me-2"></i>
   {% if can_add_remove %}Changes apply immediately and are logged. The organizer is notified.
-  {% else %}Change times, titles, speakers or rooms of existing sessions. Changes apply immediately, are logged, and Faculty are notified. To <strong>add or remove</strong> sessions, use <strong>Request changes</strong> so Faculty can approve it.{% endif %}
+  {% else %}Change times, titles, speakers or rooms of existing sessions. Changes apply immediately, are logged, and the Department is notified. To <strong>add or remove</strong> sessions, use <strong>Request changes</strong> so the Department can approve it.{% endif %}
   Sessions already in progress or done keep their recorded actual times.</div>
 <form method="post" class="ch-card ch-card-body">
   {{ csrf() }}

@@ -124,6 +124,9 @@ a { text-underline-offset: 3px; }
 .nav-tabs .nav-link { color: var(--ch-muted); font-weight: 500; font-size: var(--ch-text-sm); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .7rem .9rem; white-space: nowrap; }
 .nav-tabs .nav-link:hover { color: var(--ch-ink); }
 .nav-tabs .nav-link.active { color: var(--ch-ink); background: transparent; border-bottom-color: var(--ch-accent); font-weight: 700; }
+/* From tablet width up, every tab stays visible: the row wraps instead of
+   scrolling sideways (a hidden scrollbar hid the last tabs on laptops). */
+@media (min-width: 768px) { .nav-tabs { flex-wrap: wrap; overflow: visible; } }
 .ch-pagination .page-link { color: var(--ch-ink); border-color: var(--ch-border); font-size: var(--ch-text-sm); }
 .ch-pagination .active .page-link { background: var(--ch-accent); border-color: var(--ch-accent); color: #fff; }
 
@@ -636,3 +639,32 @@ a.ch-stat:hover { border-color: var(--ch-border-strong); box-shadow: var(--ch-sh
   .ch-scan-dark .ch-stat-label { font-size: 12px; line-height: 1.2; }
   .ch-scan-dark .ch-viewfinder { min-height: 240px; }
 }
+
+/* Activity trail (one timeline per event) */
+.ch-trail { list-style: none; margin: 0; padding: var(--sp-5); }
+.ch-trail-item { position: relative; display: flex; gap: var(--sp-3); padding-bottom: var(--sp-5); }
+.ch-trail-item:last-child { padding-bottom: 0; }
+.ch-trail-item:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 36px; bottom: 4px; width: 2px; background: var(--ch-border); }
+.ch-trail-icon { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: .95rem; }
+
+/* Student queries: one conversation */
+.ch-thread { list-style: none; margin: 0; padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
+.ch-qmsg { max-width: 88%; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--ch-border); border-radius: var(--ch-radius); background: var(--ch-surface); }
+.ch-qmsg-staff { background: var(--ch-info-bg); border-color: transparent; }
+.ch-qmsg-own { align-self: flex-end; }
+.ch-qmsg-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--ch-text-sm); margin-bottom: var(--sp-2); }
+.ch-qmsg-head time { font-size: var(--ch-text-xs); margin-left: auto; }
+.ch-qmsg-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-qmsg-file { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--ch-text-sm); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .ch-qmsg { max-width: 100%; } }
+.ch-kv .ch-code-nowrap { white-space: nowrap; }
+
+/* Event feedback */
+.ch-rating { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ch-rating .btn { display: flex; flex-direction: column; align-items: center; min-width: 5.25rem; padding: var(--sp-2) var(--sp-3); line-height: 1.2; }
+.ch-rating .btn span { font-size: var(--ch-text-xs); font-weight: 400; }
+.ch-rating-big { font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.ch-dist-label { flex: 0 0 7.5rem; }
+.ch-dist-count { flex: 0 0 1.5rem; text-align: right; }
+.ch-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .ch-rating .btn { min-width: calc(33.333% - var(--sp-2)); } }

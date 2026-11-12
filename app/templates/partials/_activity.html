@@ -1,0 +1,17 @@
+{# Activity trail of one event. Expects: timeline (newest first). #}
+{% if timeline %}
+<ol class="ch-trail" aria-label="Activity, newest first">
+  {% for a in timeline %}
+  <li class="ch-trail-item">
+    <span class="ch-trail-icon ch-badge-{{ a.tone }}"><i class="bi {{ a.icon }}" aria-hidden="true"></i></span>
+    <div>
+      <strong class="small">{{ a.label }}</strong>
+      <span class="ch-sub">{% if a.actor %}{{ a.actor.name }} ({{ a.actor.role_label }}) &middot; {% endif %}{{ a.created_at|fmt_datetime }}</span>
+      {% if a.note %}<p class="small mb-0 mt-1">{% if a.action in C.DECISION_ACTIONS %}<strong>Remarks:</strong> {% endif %}{{ a.note }}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<div class="ch-card-body"><p class="small ch-muted mb-0">Nothing has been recorded yet. Each step of the review will appear here.</p></div>
+{% endif %}

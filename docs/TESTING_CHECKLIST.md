@@ -22,12 +22,12 @@ Start from a clean database: `flask --app wsgi seed --reset`, then `flask --app 
 - [ ] Forgot password gives the same message for known and unknown e-mails; a reset link works once, expires, and old links stop working after use
 - [ ] Change password: wrong current password refused; other sessions are signed out
 - [ ] Deactivated or suspended account cannot sign in and is signed out immediately
-- [ ] Student opening `/faculty/` or `/organizer/` sees the styled 403 page
+- [ ] Student opening `/department/` or `/organizer/` sees the styled 403 page
 - [ ] Logged out, opening `/student/` redirects to login and returns afterwards
 
 ## Hierarchy and staff accounts
-- [ ] Faculty → *Organizer account*: view, change username/email, set password, reset (temporary shown once), deactivate, activate
-- [ ] Organizer → *Logistics account*: same controls; Organizer cannot manage the Faculty account
+- [ ] Department → *Organizer account*: view, change username/email, set password, reset (temporary shown once), deactivate, activate
+- [ ] Organizer → *Logistics account*: same controls; Organizer cannot manage the Department account
 - [ ] Creating a second Organizer or Logistics account is refused
 - [ ] Logistics cannot open member verification, account pages or any credential page (403)
 - [ ] A staff user with a manager-set password is forced to change it at the next sign-in
@@ -63,7 +63,7 @@ Start from a clean database: `flask --app wsgi seed --reset`, then `flask --app 
 - [ ] Create event with invalid data: errors appear beside fields
 - [ ] Save draft; edit; submit; status becomes *Pending approval*
 - [ ] After approval: publish; event appears on public list
-- [ ] Rejected event shows faculty remarks; edit and resubmit works
+- [ ] Rejected event shows Department remarks; edit and resubmit works
 - [ ] Upload a real PDF: "Readable by AI". Upload `.txt` / a fake PDF: refused
 - [ ] Registrations tab lists students; CSV export opens in a spreadsheet
 - [ ] Create a volunteer role; approve and reject applications
@@ -71,7 +71,7 @@ Start from a clean database: `flask --app wsgi seed --reset`, then `flask --app 
 - [ ] Assign / approve volunteers; only verified students can be assigned
 - [ ] Event form saves department, faculty coordinator, eligibility, schedule, rules and contact info
 
-## Faculty
+## Department
 - [ ] Pending proposals listed; review page shows details and documents
 - [ ] Reject without remarks is refused; with remarks works and notifies the organizer
 - [ ] Approve creates the logistics checklist

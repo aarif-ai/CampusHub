@@ -211,7 +211,7 @@ def test_attendance_tab_csv_and_exit_form(client, users, finished):
 def test_faculty_report_shows_time_inside(client, users, finished):
     attend(register_student(users["student"], finished), (0, 100))
     login(client, users["faculty"])
-    page = client.get(f"/faculty/events/{finished.id}/report").data
+    page = client.get(f"/department/events/{finished.id}/report").data
     assert b"1h 40m" in page and b"Eligible" in page
 
 

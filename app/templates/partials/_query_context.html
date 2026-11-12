@@ -1,0 +1,26 @@
+{# Facts about the linked event beside a query. Expects: query, context (or None) #}
+{% from "components/macros.html" import badge %}
+<div class="ch-card ch-card-body mb-4">
+  <h2 class="mb-3">About this query</h2>
+  <dl class="ch-kv">
+    <dt>Query</dt><dd><span class="ch-code ch-code-nowrap">{{ query.code }}</span></dd>
+    <dt>Category</dt><dd>{{ query.category_label }}</dd>
+    <dt>Raised</dt><dd>{{ query.created_at|fmt_datetime }}</dd>
+    <dt>First reply</dt><dd>{{ query.first_response_at|fmt_datetime if query.first_response_at else 'Not yet' }}</dd>
+    <dt>Student</dt><dd>{{ query.student.name }}<span class="ch-sub">@{{ query.student.username }} &middot; {{ query.student.verification_label }}</span></dd>
+  </dl>
+</div>
+{% if context %}
+<div class="ch-card ch-card-body mb-4">
+  <h2 class="mb-3">Linked event</h2>
+  <p class="mb-2"><strong>{{ context.event.title }}</strong><span class="ch-sub">{{ context.event.event_date|fmt_date }} &middot; {{ context.event.status_label }}</span></p>
+  <dl class="ch-kv">
+    <dt>Registration</dt>
+    <dd>{% if not context.registration %}Not registered{% else %}<span class="ch-code">{{ context.registration.reg_code }}</span> {{ badge('Confirmed', 'success') if context.registration.is_confirmed else badge('Cancelled', 'danger') }}{% endif %}</dd>
+    <dt>Attendance</dt>
+    <dd>{% if not context.attendance or not context.attendance.attendance %}No check-in recorded{% elif context.time_inside %}{{ context.time_inside }} inside ({{ context.attendance.percent }}% of the event){% else %}Checked in{% endif %}</dd>
+    <dt>Certificate</dt>
+    <dd>{% for c in context.certificates %}<div>{{ c.type_label }}{% if c.is_revoked %} {{ badge('Revoked', 'danger') }}{% endif %}<span class="ch-sub">Issued {{ c.issued_at|fmt_short_date }} &middot; <span class="ch-code">{{ c.cert_code }}</span></span></div>{% else %}Not issued{% endfor %}</dd>
+  </dl>
+</div>
+{% endif %}

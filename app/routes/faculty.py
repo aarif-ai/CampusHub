@@ -1,4 +1,4 @@
-"""Faculty (institutional oversight) area."""
+"""Department (institutional oversight) area."""
 from flask import (
     Blueprint, Response, abort, flash, redirect, render_template, request, url_for,
 )
@@ -7,19 +7,23 @@ from flask_login import current_user
 from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
-from app.models import CertificateTemplate, Event, EventChangeRequest, Registration
-from app.services import accounts, analytics, audit, event_changes
+from app.models import (
+    CertificateTemplate, Event, EventChangeRequest, Registration, StudentQuery,
+)
+from app.services import accounts, activity, analytics, audit, event_changes
 from app.services import attendance as attendance_service
 from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import feedback as feedback_service
+from app.services import queries as query_service
 from app.services import sessions as session_service
 from app.services.announcements import announcements_for, create_announcement
 from app.services.errors import ServiceError
 from app.utils import now
 
-bp = Blueprint("faculty", __name__, url_prefix="/faculty")
+bp = Blueprint("faculty", __name__, url_prefix="/department")
 
 
 @bp.route("/")
@@ -59,9 +63,12 @@ def proposals():
 @role_required(C.FACULTY)
 def template_review(template_id):
     template = db.get_or_404(CertificateTemplate, template_id)
+    if template.status == C.TPL_PENDING:
+        activity.mark_review_opened(template.event, current_user, C.REVIEW_TEMPLATE)
     resolved, missing = template_service.resolve_signatures(template.config)
     return render_template("faculty/template_review.html", template=template,
-                           event=template.event, config=resolved, missing=missing)
+                           event=template.event, config=resolved, missing=missing,
+                           timeline=activity.timeline(template.event))
 
 
 @bp.route("/certificate-templates/<int:template_id>/preview.pdf")
@@ -70,7 +77,8 @@ def template_preview(template_id):
     template = db.get_or_404(CertificateTemplate, template_id)
     pdf = cert_service.preview_pdf(
         template.event, template.config,
-        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True))
+        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True),
+        request.args.get("type", C.CERT_PARTICIPATION))
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": "inline; filename=certificate-preview.pdf",
                              "Cache-Control": "no-store"})
@@ -101,8 +109,11 @@ def template_decide(template_id):
 @role_required(C.FACULTY)
 def change_review(request_id):
     change = db.get_or_404(EventChangeRequest, request_id)
+    if change.status == C.CR_PENDING:
+        activity.mark_review_opened(change.event, current_user, C.REVIEW_CHANGE)
     return render_template(
         "faculty/change_review.html", change=change, event=change.event,
+        timeline=activity.timeline(change.event),
         clashes=event_changes.proposed_clashes(change) if change.status == C.CR_PENDING else [],
         registered=change.event.registered_count,
     )
@@ -135,6 +146,9 @@ def change_decide(request_id):
 @role_required(C.FACULTY)
 def review(event_id):
     event = db.get_or_404(Event, event_id)
+    if event.status == C.SUBMITTED:
+        # Opening a waiting proposal starts the review: the Organizer is told once.
+        activity.mark_review_opened(event, current_user, C.REVIEW_PROPOSAL)
     organizer = event.organizer
     past = [e for e in organizer.organized_events
             if e.id != event.id and e.status in C.PUBLIC_STATUSES]
@@ -142,6 +156,7 @@ def review(event_id):
         "faculty/review.html", event=event, organizer=organizer,
         past_events=past, past_stats={e.id: analytics.event_stats(e) for e in past},
         clashes=event_service.clashes_for(event),
+        timeline=activity.timeline(event),
     )
 
 
@@ -193,7 +208,7 @@ def complete(event_id):
 @bp.route("/events/<int:event_id>/schedule/edit", methods=["GET", "POST"])
 @role_required(C.FACULTY)
 def schedule_edit(event_id):
-    """Faculty adjust, add or remove sessions of a live event directly."""
+    """The Department adjusts, adds or removes sessions of a live event directly."""
     event = db.get_or_404(Event, event_id)
     if not session_service.can_adjust_live(event, current_user):
         flash("Only approved or published events can be adjusted here.", "warning")
@@ -238,6 +253,9 @@ def report(event_id):
         format_duration=attendance_service.format_duration,
         readiness=logistics_service.readiness_summary(event),
         registrations=registrations, now_local=now(),
+        timeline=activity.timeline(event),
+        feedback=feedback_service.summary(event),
+        issued=sorted(event.certificates, key=lambda c: (c.student.name.lower(), c.issued_at)),
     )
 
 
@@ -270,7 +288,7 @@ def clubs():
 
 
 # ---------------------------------------------------------------------------
-# Organizer account (Faculty manage the ONE Organizer account)
+# Organizer account (the Department manages the ONE Organizer account)
 # ---------------------------------------------------------------------------
 @bp.route("/organizer-account", methods=["GET", "POST"])
 @role_required(C.FACULTY)
@@ -317,3 +335,82 @@ def organizer_account():
         logistics_account=accounts.managed_account(C.LOGISTICS),
         form=request.form if request.method == "POST" else {},
     ), (400 if errors else 200)
+
+
+# ---------------------------------------------------------------------------
+# Student queries: the Department reads everything and moderates, never replies
+# ---------------------------------------------------------------------------
+@bp.route("/queries")
+@role_required(C.FACULTY)
+def queries():
+    view = request.args.get("view", "")
+    status = request.args.get("status", "")
+    category = request.args.get("category", "")
+    q = (request.args.get("q") or "").strip()[:80]
+    page = request.args.get("page", 1, type=int)
+    pagination = query_service.search(status, category, q, view).paginate(
+        page=page, per_page=20, error_out=False)
+    return render_template("faculty/queries.html", pagination=pagination, view=view,
+                           status=status, category=category, q=q,
+                           overview=query_service.overview())
+
+
+@bp.route("/queries/<int:query_id>")
+@role_required(C.FACULTY)
+def query_detail(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    organizer = accounts.managed_account(C.ORGANIZER)
+    return render_template(
+        "faculty/query_detail.html", query=query, organizer=organizer,
+        context=query_service.linked_context(query),
+        student_history=query_service.moderation_counts(query.student),
+        organizer_history=query_service.moderation_counts(organizer),
+    )
+
+
+@bp.route("/queries/<int:query_id>/moderate", methods=["POST"])
+@role_required(C.FACULTY)
+def query_moderate(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    action = request.form.get("action")
+    reason = request.form.get("reason", "")
+    about = request.form.get("about", C.ABOUT_BOTH)
+    try:
+        if action == "warn":
+            query_service.warn(query, current_user, about, reason)
+            flash("Warning sent.", "success")
+        elif action == "suspend":
+            query_service.suspend(query, current_user, reason, about,
+                                  share_reason=request.form.get("share_reason") == "1")
+            flash("Conversation suspended. Neither side can add messages.", "info")
+        elif action == "restore":
+            query_service.restore(query, current_user, reason)
+            flash("Conversation restored. Both sides can reply again.", "success")
+        elif action == "review":
+            query_service.review_report(query, current_user, reason)
+            flash("Report marked as reviewed.", "success")
+        elif action == "block":
+            query_service.block_student(query.student, current_user, reason, query)
+            flash("The student can no longer raise new queries.", "info")
+        elif action == "unblock":
+            query_service.unblock_student(query.student, current_user, query)
+            flash("The student can raise queries again.", "success")
+        else:
+            flash("Choose an action.", "danger")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return redirect(url_for("faculty.query_detail", query_id=query.id))
+
+
+@bp.route("/certificates/<int:cert_id>/revoke", methods=["POST"])
+@role_required(C.FACULTY)
+def certificate_revoke(cert_id):
+    from app.models import Certificate
+    certificate = db.get_or_404(Certificate, cert_id)
+    try:
+        cert_service.revoke(certificate, current_user, request.form.get("reason", ""))
+        flash(f"Certificate {certificate.cert_code} revoked. The student and the organizer "
+              "can see why.", "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return redirect(url_for("faculty.report", event_id=certificate.event_id))

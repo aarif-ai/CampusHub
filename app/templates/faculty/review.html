@@ -41,7 +41,7 @@
       <div class="ch-card-head"><h2>Organizer</h2></div>
       <div class="ch-card-body">
         <p class="mb-1"><strong>{{ organizer.name }}</strong> <span class="ch-muted">&middot; {{ organizer.email }}</span></p>
-        <p class="small ch-muted">{{ organizer.department or 'Department not set' }}</p>
+        <p class="small ch-muted">{{ organizer.department or 'Academic department not set' }}</p>
         <h3 class="mt-3 mb-2 fs-6">Previously published events ({{ past_events|length }})</h3>
         {% if past_events %}<ul class="small ps-3 mb-0">{% for p in past_events %}
           <li>{{ p.title }}, {{ past_stats[p.id].attended }}/{{ past_stats[p.id].registered }} attended ({{ past_stats[p.id].attendance_rate }}%)</li>{% endfor %}</ul>
@@ -71,5 +71,9 @@
       {% endif %}
     </div>
   </div>
+</div>
+<div class="ch-card mt-4 no-print">
+  <div class="ch-card-head"><h2>Activity</h2><span class="small ch-muted">What has happened to this event, newest first. The Organizer sees the same list.</span></div>
+  {% include 'partials/_activity.html' %}
 </div>
 {% endblock %}

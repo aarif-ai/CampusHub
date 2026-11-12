@@ -1,4 +1,4 @@
-"""Editing events after submission: direct edits, Faculty-approved change
+"""Editing events after submission: direct edits, Department-approved change
 requests for live events, and venue/time clash detection."""
 from datetime import time, timedelta
 
@@ -187,11 +187,11 @@ def test_faculty_pages_and_decision_route(client, users, live):
     event, _ = live
     request_ = request_change(event, users["organizer"], venue="Main Auditorium")
     login(client, users["faculty"])
-    inbox = client.get("/faculty/proposals").data
+    inbox = client.get("/department/proposals").data
     assert b"Test Workshop Event" in inbox and b"Venue" in inbox
-    page = client.get(f"/faculty/change-requests/{request_.id}")
+    page = client.get(f"/department/change-requests/{request_.id}")
     assert page.status_code == 200 and b"Seminar Hall" in page.data
-    resp = client.post(f"/faculty/change-requests/{request_.id}/decide",
+    resp = client.post(f"/department/change-requests/{request_.id}/decide",
                        data={"decision": "approve"})
     assert resp.status_code == 302
     db.session.refresh(event)
@@ -202,7 +202,7 @@ def test_students_cannot_open_change_reviews(client, users, live):
     event, _ = live
     request_ = request_change(event, users["organizer"], venue="Main Auditorium")
     login(client, users["student"])
-    assert client.get(f"/faculty/change-requests/{request_.id}").status_code == 403
+    assert client.get(f"/department/change-requests/{request_.id}").status_code == 403
 
 
 # ---------------------------------------------------------------------------
@@ -238,7 +238,7 @@ def test_change_review_warns_about_proposed_clash(client, users, live):
     request_ = request_change(event, users["organizer"], venue="Main Auditorium")
     assert [e.title for e in changes.proposed_clashes(request_)] == ["Robotics Talk Event"]
     login(client, users["faculty"])
-    assert b"Robotics Talk Event" in client.get(f"/faculty/change-requests/{request_.id}").data
+    assert b"Robotics Talk Event" in client.get(f"/department/change-requests/{request_.id}").data
 
 
 def test_organizer_pages_show_pending_changes_and_history(client, users, live):
@@ -249,7 +249,7 @@ def test_organizer_pages_show_pending_changes_and_history(client, users, live):
 
     request_ = request_change(event, users["organizer"], venue="Main Auditorium")
     overview = client.get(f"/organizer/events/{event.id}").data
-    assert b"Changes awaiting faculty approval" in overview and b"Main Auditorium" in overview
+    assert b"Changes awaiting Department approval" in overview and b"Main Auditorium" in overview
     # The edit form re-opens the pending proposal, not the live values.
     assert b'value="Main Auditorium"' in client.get(f"/organizer/events/{event.id}/edit").data
 

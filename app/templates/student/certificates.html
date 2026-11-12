@@ -1,8 +1,8 @@
 {% extends "layouts/app.html" %}
-{% from "components/macros.html" import page_header, empty_state %}
+{% from "components/macros.html" import page_header, empty_state, badge %}
 {% block title %}Certificates{% endblock %}
 {% block content %}
-{% call page_header('My certificates', 'Certificates of participation for events you attended.') %}{% endcall %}
+{% call page_header('My certificates', 'Participation certificates for events you attended, and any awards you received.') %}{% endcall %}
 {% if items %}
 <div class="row g-3">
   {% for c in items %}
@@ -10,12 +10,20 @@
     <div class="ch-card ch-cert h-100">
       <span class="ch-cert-seal"><i class="bi bi-patch-check"></i></span>
       <div class="flex-grow-1">
+        <span class="ch-cert-type d-block mb-1">{{ badge(c.title, C.CERT_TYPE_TONES[c.cert_type]) }}{% if c.is_revoked %} {{ badge('Revoked', 'danger', 'bi-x-octagon') }}{% endif %}</span>
         <strong>{{ c.event.title }}</strong>
+        {% if c.achievement %}<span class="ch-sub">{{ c.achievement }}</span>{% endif %}
         <span class="ch-sub">{{ c.event.event_date|fmt_date }} &middot; issued {{ c.issued_at|fmt_short_date }}</span>
         <span class="ch-sub ch-code">{{ c.cert_code }}</span>
+        {% if c.is_revoked %}<span class="ch-sub text-danger">Revoked {{ c.revoked_at|fmt_short_date }}: {{ c.revoke_reason }}</span>{% endif %}
       </div>
       <div class="d-grid gap-2">
+        {% if c.is_revoked %}
+        {% elif c.id in blocked %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('student.feedback', event_id=c.event_id) }}"><i class="bi bi-chat-heart me-1"></i>Give feedback to download</a>
+        {% else %}
         <a class="btn btn-primary btn-sm" href="{{ url_for('student.certificate_download', cert_id=c.id) }}"><i class="bi bi-download me-1"></i>PDF</a>
+        {% endif %}
         <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.verify_certificate', code=c.cert_code) }}" target="_blank" rel="noopener">Verify</a>
       </div>
     </div>

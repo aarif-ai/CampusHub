@@ -57,3 +57,17 @@ def fmt_datetime(value) -> str:
 
 def fmt_short_date(value) -> str:
     return value.strftime("%d %b") if value else "-"
+def certificate_wording(config: dict | None, cert_type: str, award_name: str = "") -> tuple[str, str]:
+    """``(title, body)`` printed on a certificate of ``cert_type`` for a design
+    ``config`` (None = the default design). Participation uses the design's
+    own title and wording; the other types use ``config["types"]`` or the
+    defaults. ``{award_name}`` in the title is filled in here; the body keeps
+    its placeholders for the renderer."""
+    from app import constants as C
+    config = config or {}
+    if cert_type == C.CERT_PARTICIPATION:
+        return (config.get("title") or C.DEFAULT_CERTIFICATE_CONFIG["title"],
+                config.get("body") or C.DEFAULT_CERTIFICATE_CONFIG["body"])
+    wording = {**C.CERT_TYPE_DEFAULT_WORDING[cert_type],
+               **((config.get("types") or {}).get(cert_type) or {})}
+    return wording["title"].replace("{award_name}", award_name or "").strip(), wording["body"]

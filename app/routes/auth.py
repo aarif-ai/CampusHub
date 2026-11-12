@@ -47,7 +47,7 @@ def login():
         if not user.is_active:
             # Only said after the password is right, so it does not reveal accounts.
             flash("This account is not active. Please contact the CollegeHub "
-                  "Organizing Committee or your faculty mentor.", "danger")
+                  "Organizing Committee or the Department.", "danger")
             return _login_page(identifier, next_url, 403)
 
         throttle.clear(key)
@@ -102,7 +102,7 @@ def forgot_password():
         throttle.hit(key, WINDOW_SECONDS)
 
         user = accounts.find_by_login(request.form.get("identifier"))
-        # Staff passwords are managed by the hierarchy (Faculty / Organizer).
+        # Staff passwords are managed by the hierarchy (Department / Organizer).
         if user is not None and user.role == C.STUDENT and user.is_active:
             link = url_for("auth.reset_password", token=accounts.make_reset_token(user),
                            _external=True)

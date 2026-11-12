@@ -11,12 +11,15 @@ from app import constants as C
 from app.decorators import role_required, verified_required
 from app.extensions import db
 from app.models import (
-    Achievement, Certificate, Event, Registration, StudentProfile,
+    Achievement, Certificate, Event, Registration, StudentProfile, StudentQuery,
     VolunteerOpportunity,
 )
+from app.routes import query_helpers
 from app.services import achievements, analytics, qr, verification, volunteering
 from app.services import attendance as attendance_service
 from app.services import documents as doc_service
+from app.services import feedback as feedback_service
+from app.services import queries as query_service
 from app.services import certificates as cert_service
 from app.services.announcements import announcements_for
 from app.services.errors import ServiceError
@@ -249,10 +252,17 @@ def registrations():
 @role_required(C.STUDENT)
 def registration_detail(reg_id):
     registration = _own_registration(reg_id)
-    certificate = Certificate.query.filter_by(
-        student_id=current_user.id, event_id=registration.event_id).first()
+    certificates = (Certificate.query.filter_by(student_id=current_user.id,
+                                                event_id=registration.event_id, revoked_at=None)
+                    .order_by(Certificate.issued_at).all())
     return render_template("student/registration_detail.html",
-                           registration=registration, certificate=certificate,
+                           registration=registration, certificates=certificates,
+                           certificate_blocked=(bool(certificates) and
+                                                feedback_service.certificate_blocked(certificates[0])),
+                           feedback_open=feedback_service.cannot_give_reason(
+                               current_user, registration.event) is None,
+                           feedback_given=feedback_service.existing(current_user,
+                                                                    registration.event),
                            presence=attendance_service.student_attendance(registration),
                            format_duration=attendance_service.format_duration)
 
@@ -286,7 +296,8 @@ def cancel(reg_id):
 def certificates():
     items = Certificate.query.filter_by(student_id=current_user.id) \
         .order_by(Certificate.issued_at.desc()).all()
-    return render_template("student/certificates.html", items=items)
+    blocked = {c.id for c in items if feedback_service.certificate_blocked(c)}
+    return render_template("student/certificates.html", items=items, blocked=blocked)
 
 
 @bp.route("/certificates/<int:cert_id>/download")
@@ -296,12 +307,19 @@ def certificate_download(cert_id):
     certificate = db.get_or_404(Certificate, cert_id)
     if certificate.student_id != current_user.id:
         abort(403)
+    if certificate.is_revoked:
+        flash("This certificate was revoked, so it can no longer be downloaded.", "warning")
+        return redirect(url_for("student.certificates"))
+    if feedback_service.certificate_blocked(certificate):
+        flash("Please give your feedback on this event first; then you can download the "
+              "certificate.", "info")
+        return redirect(url_for("student.feedback", event_id=certificate.event_id))
     verify_url = url_for("main.verify_certificate", code=certificate.cert_code, _external=True)
     pdf = cert_service.certificate_pdf(certificate, verify_url)
     return Response(
         pdf, mimetype="application/pdf",
         headers={"Content-Disposition":
-                 f'attachment; filename="CollegeHub-{certificate.cert_code}.pdf"'})
+                 f'attachment; filename="CollegeHub-{certificate.cert_type}-{certificate.cert_code}.pdf"'})
 
 
 @bp.route("/announcements")
@@ -354,8 +372,10 @@ def history():
                             f"Attended {reg.event.title}",
                             url_for("student.registration_detail", reg_id=reg.id)))
     for cert in current_user.certificates:
+        if cert.is_revoked:
+            continue
         entries.append((cert.issued_at, "certificate",
-                        f"Certificate earned: {cert.event.title}",
+                        f"{cert.title}: {cert.event.title}",
                         url_for("student.certificates")))
     for app_ in current_user.volunteer_applications:
         if app_.status == C.APP_APPROVED:
@@ -386,3 +406,100 @@ def assistant():
                         events[0].id if events else None)
     return render_template("student/assistant.html", events=events,
                            selected=selected, registered_ids=registered_ids, today=today)
+
+
+# ---------------------------------------------------------------------------
+# Help & queries (open to every student, verified or not)
+# ---------------------------------------------------------------------------
+def _own_query(query_id: int) -> StudentQuery:
+    query = db.get_or_404(StudentQuery, query_id)
+    if query.student_id != current_user.id:
+        abort(403)
+    return query
+
+
+@bp.route("/queries")
+@role_required(C.STUDENT)
+def queries():
+    return render_template("student/queries.html",
+                           items=query_service.for_student(current_user),
+                           blocked_reason=query_service.cannot_raise_reason(current_user))
+
+
+@bp.route("/queries/new", methods=["GET", "POST"])
+@role_required(C.STUDENT)
+def query_new():
+    events = query_service.linkable_events(current_user)
+    form = {
+        "subject": request.values.get("subject", "")[:160],
+        "category": request.values.get("category", ""),
+        "event_id": request.values.get("event_id", type=int),
+        "body": request.form.get("body", ""),
+    }
+    blocked_reason = query_service.cannot_raise_reason(current_user)
+    if request.method == "POST":
+        try:
+            query = query_service.create_query(
+                current_user, form["subject"], form["category"], form["body"],
+                form["event_id"], request.files.get("attachment"))
+            flash(f"Query {query.code} sent to the Organizing Committee.", "success")
+            return redirect(url_for("student.query_detail", query_id=query.id))
+        except ServiceError as exc:
+            flash(exc.message, "danger")
+    return render_template("student/query_new.html", form=form, events=events,
+                           blocked_reason=blocked_reason), 400 if request.method == "POST" else 200
+
+
+@bp.route("/queries/<int:query_id>")
+@role_required(C.STUDENT)
+def query_detail(query_id):
+    query = _own_query(query_id)
+    query_service.mark_read(query, current_user)
+    return render_template("student/query_detail.html", query=query,
+                           can_reply=query_service.can_reply(query, current_user))
+
+
+@bp.route("/queries/<int:query_id>/reply", methods=["POST"])
+@role_required(C.STUDENT)
+def query_reply(query_id):
+    query = _own_query(query_id)
+    return query_helpers.reply(query, url_for("student.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/resolve", methods=["POST"])
+@role_required(C.STUDENT)
+def query_resolve(query_id):
+    query = _own_query(query_id)
+    return query_helpers.resolve(query, url_for("student.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/report", methods=["POST"])
+@role_required(C.STUDENT)
+def query_report(query_id):
+    query = _own_query(query_id)
+    return query_helpers.report(query, url_for("student.query_detail", query_id=query.id))
+
+
+# ---------------------------------------------------------------------------
+# Event feedback
+# ---------------------------------------------------------------------------
+@bp.route("/events/<int:event_id>/feedback", methods=["GET", "POST"])
+@role_required(C.STUDENT)
+def feedback(event_id):
+    event = db.get_or_404(Event, event_id)
+    given = feedback_service.existing(current_user, event)
+    reason = feedback_service.cannot_give_reason(current_user, event)
+    form, errors = {}, {}
+    if request.method == "POST" and not reason:
+        form, errors = feedback_service.parse_form(request.form)
+        if not errors:
+            feedback_service.submit(current_user, event, request.form)
+            flash("Thank you for your feedback.", "success")
+            certificate = Certificate.query.filter_by(student_id=current_user.id,
+                                                      event_id=event.id).first()
+            if certificate is not None:
+                return redirect(url_for("student.certificates"))
+            return redirect(url_for("student.feedback", event_id=event.id))
+        flash("Please answer every question.", "danger")
+    return render_template("student/feedback.html", event=event, given=given, reason=reason,
+                           form=form, errors=errors), 400 if errors else 200

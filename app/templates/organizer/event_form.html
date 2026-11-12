@@ -3,17 +3,17 @@
 {% block title %}{{ 'Request changes' if change_mode else ('Edit event' if event else 'Create event') }}{% endblock %}
 {% block content %}
 {% if change_mode %}
-{% call page_header('Request changes: ' ~ event.title, 'Changes go to Faculty for approval. Until they approve, students keep seeing the current event.') %}{% endcall %}
+{% call page_header('Request changes: ' ~ event.title, 'Changes go to the Department for approval. Until it is approved, students keep seeing the current event.') %}{% endcall %}
 <div class="alert alert-info ch-alert"><i class="bi bi-shield-check me-2"></i>Only the event details change. Registrations, QR tickets, attendance, logistics tasks, volunteers and documents are kept exactly as they are.{% if registered %} <strong>{{ registered }}</strong> student{{ 's' if registered != 1 }} registered, so capacity cannot go below {{ registered }}.{% endif %}</div>
 {% if pending %}<div class="alert alert-warning ch-alert"><i class="bi bi-hourglass-split me-2"></i>You are editing your pending change request (sent {{ pending.created_at|fmt_datetime }}). Saving replaces it.</div>{% endif %}
 {% elif event and event.status == 'submitted' %}
-{% call page_header('Edit proposal', 'Your proposal is waiting for faculty review. Saved changes are what Faculty will review.') %}{% endcall %}
+{% call page_header('Edit proposal', 'Your proposal is waiting for Department review. Saved changes are what the Department will review.') %}{% endcall %}
 {% else %}
-{% call page_header('Edit event' if event else 'Create event', 'Save as a draft any time. Submit when you are ready for faculty review.') %}{% endcall %}
+{% call page_header('Edit event' if event else 'Create event', 'Save as a draft any time. Submit when you are ready for Department review.') %}{% endcall %}
 {% endif %}
 
 {% if event and event.status == 'rejected' and event.faculty_remarks %}
-<div class="alert alert-danger ch-alert"><i class="bi bi-chat-left-text me-2"></i><strong>Faculty remarks:</strong> {{ event.faculty_remarks }}</div>
+<div class="alert alert-danger ch-alert"><i class="bi bi-chat-left-text me-2"></i><strong>Department remarks:</strong> {{ event.faculty_remarks }}</div>
 {% endif %}
 
 <form method="post" enctype="multipart/form-data" novalidate class="ch-mw-md">
@@ -25,7 +25,7 @@
     <div class="row">
       <div class="col-md-6">{{ select_field('category', 'Category', C.CATEGORY_OPTIONS, form.get('category',''), errors, true) }}</div>
       <div class="col-md-6">{{ select_field('club_id', 'Club or community (optional)', club_options, form.get('club_id',''), errors, placeholder='None') }}</div>
-      <div class="col-md-6">{{ select_field('department', 'Department (optional)', C.DEPARTMENT_OPTIONS, form.get('department',''), errors, placeholder='Open to all') }}</div>
+      <div class="col-md-6">{{ select_field('department', 'Academic department (optional)', C.DEPARTMENT_OPTIONS, form.get('department',''), errors, placeholder='Open to all') }}</div>
       <div class="col-md-6">{{ field('faculty_coordinator', 'Faculty coordinator (optional)', form.get('faculty_coordinator',''), 'text', errors) }}</div>
       <div class="col-md-6">{{ field('contact_info', 'Contact information (optional)', form.get('contact_info',''), 'text', errors, placeholder='Email or phone for questions') }}</div>
       <div class="col-12">{{ field('eligibility', 'Eligibility (optional)', form.get('eligibility',''), 'text', errors, placeholder='e.g. All verified members; 2nd year and above') }}</div>
@@ -48,7 +48,7 @@
 
   <div class="ch-card ch-card-body mb-4" id="schedule">
     <h2 class="mb-1">Schedule</h2>
-    <p class="small ch-muted mb-3">The sessions of the day. Faculty review them with the proposal, and the Logistics Team ticks them off on the event day.</p>
+    <p class="small ch-muted mb-3">The sessions of the day. The Department reviews them with the proposal, and the Logistics Team ticks them off on the event day.</p>
     {% include 'partials/_session_editor.html' %}
   </div>
 
@@ -65,7 +65,7 @@
   {% if change_mode %}
   <div class="ch-card ch-card-body mb-4">
     <h2 class="mb-3">Reason for the change</h2>
-    {{ textarea_field('note', 'Note for Faculty (optional)', form.get('note',''), errors, false, 3, 'e.g. Seminar Hall is under repair, moving to the Auditorium.', maxlength=1000) }}
+    {{ textarea_field('note', 'Note for the Department (optional)', form.get('note',''), errors, false, 3, 'e.g. Seminar Hall is under repair, moving to the Auditorium.', maxlength=1000) }}
   </div>
   {% endif %}
 

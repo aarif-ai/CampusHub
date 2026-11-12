@@ -70,7 +70,7 @@
       <ul class="ch-list">{% for a in announcements %}
         <li><strong class="small">{{ a.title }}</strong><span class="ch-sub">{{ a.created_at|fmt_datetime }}{% if a.event %} &middot; {{ a.event.title }}{% endif %}</span></li>
       {% endfor %}</ul>
-      {% else %}{{ empty_state('bi-megaphone', 'No announcements', 'Updates from faculty and organizers show up here.') }}{% endif %}
+      {% else %}{{ empty_state('bi-megaphone', 'No announcements', 'Updates from the Department and organizers show up here.') }}{% endif %}
     </div>
 
     {{ section_title('Volunteer opportunities', 'See all', url_for('student.volunteering_page')) }}

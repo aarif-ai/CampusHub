@@ -40,7 +40,7 @@ def evaluate_student(user) -> None:
     db.session.flush()
     registered = Registration.query.filter_by(student_id=user.id).count()
     attended = Attendance.query.filter_by(student_id=user.id).count()
-    certs = Certificate.query.filter_by(student_id=user.id).count()
+    certs = Certificate.query.filter_by(student_id=user.id, revoked_at=None).count()
     volunteered = VolunteerApplication.query.filter_by(
         student_id=user.id, status=C.APP_APPROVED
     ).count()

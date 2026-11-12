@@ -12,11 +12,12 @@ from app import constants as C
 from app.extensions import db
 from app.models import (
     Announcement, Certificate, Club, Event, EventDocument, Notification,
-    Registration, VolunteerOpportunity,
+    QueryMessage, Registration, VolunteerOpportunity,
 )
 from app.decorators import role_required
 from app.services import certificate_templates as template_service
 from app.services import documents as doc_service
+from app.services import queries as query_service
 from app.services.errors import ServiceError
 from app.utils import now
 
@@ -158,7 +159,7 @@ def certificate_asset(filename):
 @bp.route("/account/signature", methods=["GET", "POST"])
 @role_required(C.ORGANIZER, C.FACULTY)
 def signature():
-    """The signed-in Organizer or Faculty member's own e-signature."""
+    """The signed-in Organizer's or Department member's own e-signature."""
     if request.method == "POST":
         try:
             if request.form.get("action") == "remove":
@@ -195,6 +196,23 @@ def document_download(document_id):
     )
 
 
+@bp.route("/queries/messages/<int:message_id>/attachment")
+@login_required
+def query_attachment(message_id):
+    """A file attached to a query message: private to the student who owns
+    the thread, the Organizer and the Department."""
+    message = db.get_or_404(QueryMessage, message_id)
+    if not query_service.can_view(message.query_, current_user):
+        abort(403)
+    path = query_service.attachment_path(message)
+    if path is None:
+        abort(404)
+    response = send_from_directory(path.parent, path.name, as_attachment=True,
+                                   download_name=message.attachment_name or path.name)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @bp.route("/notifications")
 @login_required
 def notifications():
@@ -210,6 +228,17 @@ def notifications_read():
         .update({"is_read": True})
     db.session.commit()
     return redirect(url_for("main.notifications"))
+
+
+@bp.route("/faculty/", defaults={"rest": ""}, methods=["GET", "POST"])
+@bp.route("/faculty/<path:rest>", methods=["GET", "POST"])
+def old_faculty_urls(rest):
+    """The Department area used to live under /faculty. Old bookmarks and
+    links in old notifications are sent to the new address."""
+    target = f"/department/{rest}"
+    if request.query_string:
+        target += "?" + request.query_string.decode("utf-8", "ignore")
+    return redirect(target, code=308 if request.method != "GET" else 301)
 
 
 @bp.route("/healthz")

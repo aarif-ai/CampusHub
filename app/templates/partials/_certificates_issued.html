@@ -1,0 +1,36 @@
+{# Every certificate issued for one event, with a revoke form.
+   Expects: issued (list), revoke_endpoint ('organizer.certificate_revoke' or
+   'faculty.certificate_revoke'). #}
+{% from "components/macros.html" import badge, csrf %}
+<div class="ch-card">
+  <div class="ch-card-head"><h2>Issued certificates ({{ issued|rejectattr('is_revoked')|list|length }})</h2>
+    <span class="small ch-muted">Revoked ones stay on record; the verification page shows them as revoked.</span></div>
+  {% if issued %}
+  <div class="ch-table-wrap"><table class="ch-table">
+    <thead><tr><th>Student</th><th>Certificate</th><th>ID</th><th>Issued</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for c in issued %}
+      <tr>
+        <td>{{ c.student.name }}</td>
+        <td>{{ badge(c.type_label, C.CERT_TYPE_TONES[c.cert_type]) }}{% if c.achievement %}<span class="ch-sub">{{ c.achievement }}</span>{% endif %}
+          {% if c.is_revoked %}<span class="ch-sub text-danger">Revoked {{ c.revoked_at|fmt_short_date }} by {{ c.revoked_by.name }}: {{ c.revoke_reason }}</span>{% endif %}</td>
+        <td><a class="ch-code" href="{{ url_for('main.verify_certificate', code=c.cert_code) }}" target="_blank" rel="noopener">{{ c.cert_code }}</a></td>
+        <td>{{ c.issued_at|fmt_short_date }}<span class="ch-sub">by {{ c.issued_by.name if c.issued_by else '-' }}</span></td>
+        <td class="text-end">
+          {% if c.is_revoked %}{{ badge('Revoked', 'danger') }}
+          {% else %}<button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#revoke-{{ c.id }}" aria-expanded="false" aria-controls="revoke-{{ c.id }}">Revoke</button>{% endif %}
+        </td>
+      </tr>
+      {% if not c.is_revoked %}
+      <tr class="collapse" id="revoke-{{ c.id }}"><td colspan="5">
+        <form method="post" action="{{ url_for(revoke_endpoint, cert_id=c.id) }}" class="row g-2 align-items-end">
+          {{ csrf() }}
+          <div class="col-md-9"><label class="form-label small mb-1" for="revoke-reason-{{ c.id }}">Why is {{ c.student.name }}'s {{ c.type_label }} certificate being revoked?</label>
+            <input class="form-control form-control-sm" id="revoke-reason-{{ c.id }}" name="reason" minlength="5" maxlength="500" required placeholder="e.g. Issued to the wrong student"></div>
+          <div class="col-md-3 d-grid"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Revoke this certificate? The student is told, and the public verification page will show it as revoked.">Revoke certificate</button></div>
+        </form>
+      </td></tr>
+      {% endif %}
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="ch-card-body"><p class="small ch-muted mb-0">No certificates have been issued for this event yet.</p></div>{% endif %}
+</div>

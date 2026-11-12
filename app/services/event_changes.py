@@ -1,4 +1,4 @@
-"""Faculty-approved changes to approved or published events.
+"""Department-approved changes to approved or published events.
 
 Flow::
 
@@ -16,7 +16,7 @@ from datetime import date, datetime
 from app import constants as C
 from app.extensions import db
 from app.models import Club, EventChangeRequest, Registration, User
-from app.services import audit
+from app.services import activity, audit
 from app.services import events as event_service
 from app.services import sessions as session_service
 from app.services.accounts import managed_account
@@ -126,9 +126,11 @@ def submit_change_request(event, actor, form, new_image=None, note=None) -> Even
 
     labels = ", ".join(pending.changed_labels)
     audit.record(actor, "event.change_requested", reason=f"Event #{event.id} '{event.title}': {labels}")
+    activity.log(event, actor,
+                 C.ACT_CHANGE_REQUESTED if verb == "requested" else C.ACT_CHANGE_UPDATED, labels)
     for faculty in User.query.filter_by(role=C.FACULTY, account_status=C.ACCOUNT_ACTIVE).all():
         notify(faculty, f"Change {verb} for '{event.title}': {labels}",
-               "/faculty/proposals")
+               "/department/proposals")
     db.session.commit()
     return pending
 
@@ -141,15 +143,17 @@ def withdraw_change_request(request_, actor) -> None:
         raise ServiceError("Only a pending change request can be withdrawn.", "invalid_state")
     request_.status = C.CR_WITHDRAWN
     audit.record(actor, "event.change_withdrawn", reason=f"Event #{event.id} '{event.title}'")
+    activity.notify_reviewers_of_withdrawal(event, C.REVIEW_CHANGE)
+    activity.log(event, actor, C.ACT_CHANGE_WITHDRAWN)
     db.session.commit()
 
 
 # ---------------------------------------------------------------------------
-# Faculty decisions
+# Department decisions
 # ---------------------------------------------------------------------------
 def _require_reviewable(request_, actor) -> None:
     if actor.role != C.FACULTY:
-        raise ServiceError("Only Faculty can approve or reject event changes.", "forbidden")
+        raise ServiceError("Only the Department can approve or reject event changes.", "forbidden")
     if request_.status != C.CR_PENDING:
         raise ServiceError("This change request has already been decided.", "invalid_state")
     if request_.event.status not in C.CHANGE_REQUEST_EVENT_STATUSES:
@@ -190,7 +194,9 @@ def approve_change_request(request_, actor, remarks: str | None = None):
 
     labels = ", ".join(request_.changed_labels) or "no fields"
     audit.record(actor, "event.change_approved", reason=f"Event #{event.id} '{event.title}': {labels}")
-    notify(event.organizer, f"Your changes to '{event.title}' were approved and are now live.",
+    activity.log(event, actor, C.ACT_CHANGE_APPROVED, request_.faculty_remarks)
+    notify(event.organizer,
+           f"Your changes to '{event.title}' were approved by {actor.name} and are now live.",
            f"/organizer/events/{event.id}")
 
     if changes and event.status == C.PUBLISHED:
@@ -227,8 +233,9 @@ def reject_change_request(request_, actor, remarks: str) -> None:
     request_.reviewed_at = now()
     request_.faculty_remarks = remarks[:1000]
     audit.record(actor, "event.change_rejected", reason=f"Event #{event.id} '{event.title}': {remarks}")
-    notify(event.organizer, f"Your changes to '{event.title}' were rejected. "
-           "The event is unchanged; see the faculty remarks.", f"/organizer/events/{event.id}")
+    activity.log(event, actor, C.ACT_CHANGE_REJECTED, remarks)
+    notify(event.organizer, f"Your changes to '{event.title}' were rejected by {actor.name}. "
+           "The event is unchanged; see the Department remarks.", f"/organizer/events/{event.id}")
     db.session.commit()
 
 

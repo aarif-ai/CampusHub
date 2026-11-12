@@ -2,12 +2,37 @@
 (function () {
   'use strict';
 
-  /* Confirm dialogs: <form data-confirm="Are you sure?"> */
+  /* Phones: tab rows scroll sideways, so bring the selected tab into view. */
+  document.querySelectorAll('.nav-tabs .nav-link.active').forEach(function (tab) {
+    var row = tab.closest('.nav-tabs');
+    if (row && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    }
+  });
+
+  /* Award form: show the award name only for custom awards, and mark
+     "Awarded for" as required for Merit. */
+  document.querySelectorAll('[data-award-type]').forEach(function (select) {
+    var form = select.closest('form');
+    function update() {
+      form.querySelectorAll('[data-show-for]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-show-for') !== select.value;
+      });
+      var hint = form.querySelector('[data-achievement-hint]');
+      if (hint) hint.textContent = select.value === 'merit' ? '(required)' : '(optional)';
+    }
+    select.addEventListener('change', update);
+    update();
+  });
+
+  /* Confirm dialogs: <form data-confirm="Are you sure?">, or the same
+     attribute on one submit button when a form has several actions. */
   document.addEventListener('submit', function (event) {
     var form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
 
-    var message = form.getAttribute('data-confirm');
+    var message = (event.submitter && event.submitter.getAttribute('data-confirm'))
+      || form.getAttribute('data-confirm');
     if (message && !window.confirm(message)) {
       event.preventDefault();
       return;

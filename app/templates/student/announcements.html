@@ -2,7 +2,7 @@
 {% from "components/macros.html" import page_header, empty_state %}
 {% block title %}Announcements{% endblock %}
 {% block content %}
-{% call page_header('Announcements', 'Messages from faculty and the organizers of events you joined.') %}{% endcall %}
+{% call page_header('Announcements', 'Messages from the Department and the organizers of events you joined.') %}{% endcall %}
 <div class="ch-card">
   {% if items %}
   <ul class="ch-list">
@@ -14,6 +14,6 @@
     </li>
     {% endfor %}
   </ul>
-  {% else %}{{ empty_state('bi-megaphone', 'No announcements yet', 'You will see updates here when faculty or event organizers post them.') }}{% endif %}
+  {% else %}{{ empty_state('bi-megaphone', 'No announcements yet', 'You will see updates here when the Department or event organizers post them.') }}{% endif %}
 </div>
 {% endblock %}

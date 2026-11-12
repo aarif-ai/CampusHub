@@ -40,7 +40,9 @@ The schema lives in `migrations/` (Flask-Migrate / Alembic). `flask --app wsgi i
 
 ## 5. Authorization
 
-`@role_required("faculty")` (in `app/decorators.py`) wraps `login_required` and returns 403 for the wrong role. `@verified_required` renders a 403 explanation page for students who are not VERIFIED; the services check it again. The hierarchy lives in `accounts.MANAGER_OF` (Organizer is managed by Faculty, Logistics by the Organizer). Verification rules are in `services/verification.py`; every decision calls `services/audit.record`. Ownership is checked in routes/services: `_own_event()` in the organizer blueprint, `_own_registration()` in the student blueprint. State changes are checked in `services/events.py::change_status`: *who* (`_actor_may`) and *from which state* (`ALLOWED_TRANSITIONS`). `tests/test_authorization.py` loops over every role × area.
+`@role_required("faculty")` (in `app/decorators.py`) wraps `login_required` and returns 403 for the wrong role. `@verified_required` renders a 403 explanation page for students who are not VERIFIED; the services check it again. The hierarchy lives in `accounts.MANAGER_OF` (Organizer is managed by the Department, Logistics by the Organizer). Verification rules are in `services/verification.py`; every decision calls `services/audit.record`. Ownership is checked in routes/services: `_own_event()` in the organizer blueprint, `_own_registration()` in the student blueprint. State changes are checked in `services/events.py::change_status`: *who* (`_actor_may`) and *from which state* (`ALLOWED_TRANSITIONS`). `tests/test_authorization.py` loops over every role × area.
+
+**Department naming.** The oversight role is shown to people as **Department**, and its pages live under `/department/`. In the code and the database it is still called `faculty` (`C.FACULTY`, the `faculty` blueprint, `templates/faculty/`, the `faculty_remarks` columns), so no schema change was needed. Use "Department" in anything a person reads and `faculty` in identifiers. Old `/faculty/...` addresses redirect to `/department/...` (`main.old_faculty_urls`). The event and profile field `department` is the *academic* department and is labelled "Academic department"; "Faculty coordinator" on an event is a person's name and keeps its label.
 
 ## 6. Routes
 
@@ -50,7 +52,7 @@ The schema lives in `migrations/` (Flask-Migrate / Alembic). `flask --app wsgi i
 | `auth` | `/` | login, register, logout |
 | `student` | `/student` | student |
 | `organizer` | `/organizer` | organizer (own events only) |
-| `faculty` | `/faculty` | faculty |
+| `faculty` (shown to users as Department) | `/department` | faculty |
 | `logistics` | `/logistics` | logistics |
 | `api` | `/api` | JSON for the AI chat |
 
@@ -61,12 +63,16 @@ List them all: `flask --app wsgi routes`.
 | Module | Responsibility |
 |--------|----------------|
 | `events.py` | form validation, create/update/delete, lifecycle state machine, venue/time clash detection (`find_clashes`) |
-| `sessions.py` | event schedule: parse and validate session rows (window, overlaps), sync rows to the database by id, default session on submit, live adjustments (organizer: edit only; Faculty: add/remove too), Logistics status ticks with actual times |
+| `sessions.py` | event schedule: parse and validate session rows (window, overlaps), sync rows to the database by id, default session on submit, live adjustments (organizer: edit only; Department: add/remove too), Logistics status ticks with actual times |
 | `certificate_templates.py` | certificate designs: private image store (`save_asset` re-encodes to PNG, removes white backgrounds from signatures), form parsing with a placeholder whitelist, signature resolution from staff profiles, draft → pending → approved/rejected, `issuing_config` (default, approved design, or refuse), lock after issue |
-| `event_changes.py` | change requests for approved/published events: submit, withdraw, Faculty approve (re-validates, applies changed fields in place, notifies students and Logistics) or reject |
+| `activity.py` | the activity trail: `log` adds an entry (the caller commits), `mark_review_opened` records and announces "under review" once per reviewer per submission, `under_review` answers who opened the current submission, `mark_remarks_seen` is the Organizer's read receipt, `timeline` lists entries newest first. Call `activity.log` from any service that changes what the Department reviews |
+| `queries.py` | student queries: create, reply, resolve, report; attachments validated and stored under `uploads/query-attachments/`; Department moderation (`warn`, `suspend`, `restore`, `review_report`, `block_student`); `search` for the inbox and the Department list; `overview` for response-time figures; `linked_context` for the record beside a query. The Department can read every thread and `can_reply` never allows it to write |
+| `certificates.py` (types) | `issue_certificates` issues Participation by attendance; `award_candidates` lists registrants and approved volunteers; `issue_awards` issues Appreciation / Merit / custom awards to chosen students; `revoke` withdraws one (reason required). `render_certificate` takes the type: the title and wording come from `utils.certificate_wording`, i.e. `config["types"]` in the approved design or `CERT_TYPE_DEFAULT_WORDING` |
+| `feedback.py` | event feedback: `cannot_give_reason` (attended, event ended, not given yet), `parse_form`, `submit`, `summary` (averages from unrounded per-response means, distribution, response rate, comments), `certificate_blocked` (used by the download route), `set_required`, `invite_attendees` (called when an event is completed) |
+| `event_changes.py` | change requests for approved/published events: submit, withdraw, Department approval (re-validates, applies changed fields in place, notifies students and Logistics) or rejection |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |
-| `attendance.py` | `record_attendance(raw, event_id, scanner, mode)`: the single place an entry or exit scan becomes attendance; `student_attendance` / `attendance_summary`: time inside per student (visits clipped to the event window, summed), percentage and state; `set_missing_exit` for exits entered later (audited) |
+| `attendance.py` | `record_attendance(raw, event_id, scanner, mode)`: the single place an entry or exit scan becomes attendance; `student_attendance` / `attendance_summary`: time inside per student (visits clipped to the event window, summed), percentage and state; `set_missing_exit` for exits entered later (audited); `edit_visit`, `add_visit`, `remove_visit` let the organizer correct any visit (reason required, same-day and no-overlap checks, locked once the student has a certificate; audit log, activity trail and a notice to the student) |
 | `logistics.py` | default checklist, task updates, readiness summary |
 | `documents.py` | validate/store PDFs and cover images, path-traversal guard |
 | `certificates.py` | issue certificates, render PDF |
@@ -106,7 +112,7 @@ Organizer uploads → `documents.save_document`: extension must be `pdf`, size �
 
 ## 11. Certificate workflow
 
-`certificates.issue_certificates` (owner organizer or faculty, completed event only) refuses while any exit is missing, then creates one `Certificate` per **eligible** verified attendee (time inside ≥ `event.min_attendance_percent`, or a legacy check-in made before exit scans existed) that has none. Each certificate stores `template_snapshot` (the approved design, or `NULL` for the default). `render_certificate(config, ...)` draws a landscape A4 PDF with ReportLab from any design: theme colours, optional background and logos, title, opening line, name, wording with placeholders filled by plain text replacement (`str` substitution, never a template engine), up to three signatures with images, certificate ID and a QR to `/verify/<code>`. `certificate_pdf` renders an issued certificate from its snapshot; `preview_pdf` renders a sample. Template images are private: served only to Organizer/Faculty through `/media/certificate-assets/<name>` (name must be 32 hex characters + `.png`), and missing files are skipped instead of breaking the PDF. Students download only their own; `/verify/<code>` is public.
+`certificates.issue_certificates` (owner organizer or Department, completed event only) refuses while any exit is missing, then creates one `Certificate` per **eligible** verified attendee (time inside ≥ `event.min_attendance_percent`, or a legacy check-in made before exit scans existed) that has none. Each certificate stores `template_snapshot` (the approved design, or `NULL` for the default). `render_certificate(config, ...)` draws a landscape A4 PDF with ReportLab from any design: theme colours, optional background and logos, title, opening line, name, wording with placeholders filled by plain text replacement (`str` substitution, never a template engine), up to three signatures with images, certificate ID and a QR to `/verify/<code>`. `certificate_pdf` renders an issued certificate from its snapshot; `preview_pdf` renders a sample. Template images are private: served only to Organizer/Faculty through `/media/certificate-assets/<name>` (name must be 32 hex characters + `.png`), and missing files are skipped instead of breaking the PDF. Students download only their own; `/verify/<code>` is public.
 
 ## 12. Templates and static files
 
@@ -120,7 +126,7 @@ Organizer uploads → `documents.save_document`: extension must be `pdf`, size �
 
 ## 13. Seed system
 
-`app/seed.py::seed_demo_data` builds users, clubs, 8 events (one per interesting state, past/future), two official PDFs generated with ReportLab and run through the real extractor, registrations, attendance, certificates, tasks, volunteering, announcements and achievements. It is idempotent (skips if the demo faculty exists); `--reset` rebuilds. Demo usernames and the password come from `DEMO_*` settings, never from hard-coded real credentials. `flask create-faculty` creates the first Faculty account on a real deployment (password prompted).
+`app/seed.py::seed_demo_data` builds users, clubs, 8 events (one per interesting state, past/future), two official PDFs generated with ReportLab and run through the real extractor, registrations, attendance, certificates, tasks, volunteering, announcements and achievements. It is idempotent (skips if the demo faculty exists); `--reset` rebuilds. Demo usernames and the password come from `DEMO_*` settings, never from hard-coded real credentials. `flask create-faculty` creates the first Department account on a real deployment (password prompted).
 
 ## 14. Testing
 

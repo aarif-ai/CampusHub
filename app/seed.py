@@ -15,8 +15,8 @@ from reportlab.pdfgen import canvas
 from app import constants as C
 from app.extensions import db
 from app.models import (
-    Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventDocument,
-    EventSession,
+    Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventActivity,
+    EventDocument, EventFeedback, EventSession, QueryMessage, StudentQuery,
     Registration, StudentProfile, User, VolunteerApplication,
     VolunteerOpportunity,
 )
@@ -29,7 +29,7 @@ from app.utils import now
 
 DOMAIN = "demo.collegehub.test"
 
-# The hierarchy: ONE faculty mentor -> ONE organizer -> ONE logistics account.
+# The hierarchy: ONE Department -> ONE organizer -> ONE logistics account.
 # Usernames/emails come from configuration (see .env.example); the password is
 # DEMO_PASSWORD. Nothing here is a real credential.
 FACULTY_NAME = ("Dr. Farhana Qureshi", "Computer Science & Engineering")
@@ -420,6 +420,16 @@ def seed_demo_data() -> str:
             cert_code=generate_cert_code(), student_id=student.id, event_id=past.id,
             issued_by_id=org.id))
         db.session.flush()
+    # Hand-picked awards for the same workshop.
+    db.session.add(Certificate(
+        cert_code=generate_cert_code(), student_id=verified[1].id, event_id=past.id,
+        issued_by_id=org.id, cert_type=C.CERT_MERIT,
+        achievement="securing First Prize in the model-building challenge"))
+    db.session.add(Certificate(
+        cert_code=generate_cert_code(), student_id=verified[4].id, event_id=past.id,
+        issued_by_id=org.id, cert_type=C.CERT_APPRECIATION,
+        achievement="helping beginners during the hands-on lab"))
+    db.session.flush()
 
     # --- Logistics tasks (approved/published events) -----------------------------
     for event, done in ((past, 11), (ai_summit, 7), (hackathon, 4), (debate_ev, 2)):
@@ -470,12 +480,80 @@ def seed_demo_data() -> str:
             audience="logistics", author_id=farhana.id, created_at=now() - timedelta(days=2)),
     ])
 
+    # --- Student queries (one answered, one still waiting) ---------------------------------
+    def demo_query(student, subject, category, event, hours_ago, lines):
+        raised = now() - timedelta(hours=hours_ago)
+        query = StudentQuery(code="Q-TMP", student_id=student.id, category=category,
+                             subject=subject, event_id=event.id if event else None,
+                             created_at=raised, last_message_at=raised, awaiting_since=raised)
+        db.session.add(query)
+        db.session.flush()
+        query.code = f"Q-{raised.year}-{query.id:04d}"
+        for offset, (author, body) in enumerate(lines):
+            sent = raised + timedelta(hours=2 * offset)
+            db.session.add(QueryMessage(query_id=query.id, author_id=author.id, body=body,
+                                        created_at=sent))
+            query.last_message_at = sent
+            if author.role == C.ORGANIZER:
+                query.status, query.awaiting_since = C.QUERY_ANSWERED, None
+                query.first_response_at = query.first_response_at or sent
+                query.organizer_unread, query.student_unread = False, True
+        return query
+
+    demo_query(students[0], "My certificate shows the wrong spelling of my name", "certificate",
+               past, 30, [
+                   (students[0], "My name is spelled wrongly on the workshop certificate. "
+                                 "Can it be corrected and issued again?"),
+                   (org, "Thank you for telling us. Please confirm the correct spelling as on "
+                         "your university ID and we will correct it."),
+               ])
+    demo_query(students[1], "Can I change my team after registering?", "registration",
+               None, 5, [
+                   (students[1], "I registered for the hackathon alone. A friend wants to join "
+                                 "my team. How do we register as a team?"),
+               ])
+
+    # --- Feedback for the finished workshop -----------------------------------------------
+    # Aisha (the main demo student) has not given hers yet, so the demo shows
+    # "Give feedback to download" on her certificate.
+    db.session.flush()
+    comments = [
+        "The hands-on notebooks were the best part. More time for questions next time.",
+        "Great speaker, but the lab got very warm after lunch.",
+        None,
+        "Clear explanations. Please share the slides before the session.",
+        "Too fast in the second half for beginners.",
+    ]
+    ratings = [(5, 5, 4, 4), (4, 5, 2, 4), (5, 4, 4, 5), (4, 4, 3, 4), (3, 4, 3, 3)]
+    attendees = [r for r in Registration.query.filter_by(event_id=past.id).all()
+                 if r.attendance is not None and r.student_id != students[0].id]
+    for (content, speakers, venue, organisation), comment, registration in zip(
+            ratings, comments, attendees):
+        db.session.add(EventFeedback(
+            event_id=past.id, student_id=registration.student_id, rating_content=content,
+            rating_speakers=speakers, rating_venue=venue, rating_organisation=organisation,
+            comment=comment, created_at=past.completed_at + timedelta(hours=6)))
+
+    # --- Activity trail (so the demo timelines are not empty) -----------------------------
+    for event in Event.query.order_by(Event.id).all():
+        steps = [(event.submitted_at, org, C.ACT_SUBMITTED, None)]
+        if event.reviewed_at:
+            decision = C.ACT_REJECTED if event.status == C.REJECTED else C.ACT_APPROVED
+            steps += [(event.reviewed_at - timedelta(hours=3), farhana, C.ACT_REVIEW_OPENED, None),
+                      (event.reviewed_at, farhana, decision, event.faculty_remarks)]
+        steps += [(event.published_at, org, C.ACT_PUBLISHED, None),
+                  (event.completed_at, org, C.ACT_COMPLETED, None)]
+        for when, actor, action, note in steps:
+            if when:
+                db.session.add(EventActivity(event_id=event.id, actor_id=actor.id,
+                                             action=action, note=note, created_at=when))
+
     # --- Achievements & notifications -----------------------------------------------------
     db.session.flush()
     for student in students:
         achievements.evaluate_student(student)
     db.session.commit()
 
-    return (f"Seeded 1 faculty, 1 organizer, 1 logistics, {len(students)} students "
+    return (f"Seeded 1 Department account, 1 organizer, 1 logistics, {len(students)} students "
             f"({len(verified)} verified, 2 pending, 1 rejected, 1 suspended), "
             f"{Event.query.count()} events. Password for every demo account: {password}")

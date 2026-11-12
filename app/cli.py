@@ -63,13 +63,26 @@ def register_cli(app):
 def register_account_cli(app):
     """Provision the staff accounts that students can never create."""
 
-    @app.cli.command("create-faculty")
+    @app.cli.command("create-department")
+    @click.option("--username", prompt=True)
+    @click.option("--email", prompt=True)
+    @click.option("--name", prompt="Full name")
+    @click.password_option()
+    def create_department(username, email, name, password):
+        """Create a Department account (not available through the website)."""
+        _create_department_account(username, email, name, password)
+
+    # Old name of the command, kept so existing notes and scripts still work.
+    @app.cli.command("create-faculty", hidden=True)
     @click.option("--username", prompt=True)
     @click.option("--email", prompt=True)
     @click.option("--name", prompt="Full name")
     @click.password_option()
     def create_faculty(username, email, name, password):
-        """Create a Faculty Mentor account (not available through the website)."""
+        """Old name of ``create-department``."""
+        _create_department_account(username, email, name, password)
+
+    def _create_department_account(username, email, name, password):
         from app import constants as C
         from app.models import User
         from app.services import accounts
@@ -83,4 +96,4 @@ def register_account_cli(app):
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        click.echo(f"Faculty account '{username}' created.")
+        click.echo(f"Department account '{username}' created.")

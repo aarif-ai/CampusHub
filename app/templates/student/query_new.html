@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, csrf %}
+{% block title %}New query{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('student.queries') }}"><i class="bi bi-arrow-left"></i> Help &amp; queries</a></nav>
+{% call page_header('New query', 'Your message goes to the Organizing Committee. The Department can read it too.') %}{% endcall %}
+{% if blocked_reason %}
+<div class="alert alert-warning ch-alert" role="alert"><i class="bi bi-info-circle me-2"></i>{{ blocked_reason }}</div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="ch-card ch-card-body ch-mw-md">
+  {{ csrf() }}
+  <div class="mb-3"><label class="form-label" for="subject">Subject</label>
+    <input class="form-control" id="subject" name="subject" value="{{ form.subject }}" minlength="4" maxlength="160" required placeholder="e.g. I have not received my certificate"></div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6"><label class="form-label" for="category">What is it about?</label>
+      <select class="form-select" id="category" name="category" required>
+        <option value="">Select...</option>
+        {% for value, label in C.QUERY_CATEGORY_OPTIONS %}<option value="{{ value }}" {{ 'selected' if form.category == value }}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-6"><label class="form-label" for="event_id">Event <span class="ch-muted">(optional)</span></label>
+      <select class="form-select" id="event_id" name="event_id">
+        <option value="">Not about one event</option>
+        {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if form.event_id == e.id }}>{{ e.title }} ({{ e.event_date|fmt_short_date }})</option>{% endfor %}
+      </select>
+      <div class="form-text">Events you registered for. Linking one helps the organizers check your record.</div></div>
+  </div>
+  <div class="mb-3"><label class="form-label" for="body">Message</label>
+    <textarea class="form-control" id="body" name="body" rows="6" maxlength="{{ C.QUERY_MAX_MESSAGE_CHARS }}" required placeholder="Explain what happened and what you need.">{{ form.body }}</textarea></div>
+  <div class="mb-4"><label class="form-label" for="attachment">Attachment <span class="ch-muted">(optional: one image or PDF, up to {{ C.QUERY_ATTACHMENT_MB }} MB)</span></label>
+    <input class="form-control" type="file" id="attachment" name="attachment" accept=".png,.jpg,.jpeg,.webp,.pdf"></div>
+  <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Send query</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('student.queries') }}">Cancel</a>
+</form>
+{% endif %}
+{% endblock %}

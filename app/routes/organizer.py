@@ -13,10 +13,12 @@ from app import constants as C
 from app.decorators import role_required
 from app.extensions import db
 from app.models import (
-    AttendanceVisit, Club, Event, EventDocument, LogisticsTask, Registration, User,
-    VolunteerApplication,
+    AttendanceVisit, Certificate, Club, Event, EventDocument, LogisticsTask, Registration,
+    StudentQuery,
+    User, VolunteerApplication,
 )
-from app.services import accounts, analytics, audit, verification, volunteering
+from app.routes import query_helpers
+from app.services import accounts, activity, analytics, audit, verification, volunteering
 from app.services import attendance as attendance_service
 from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
@@ -24,6 +26,8 @@ from app.services import event_changes
 from app.services import documents as doc_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import feedback as feedback_service
+from app.services import queries as query_service
 from app.services import sessions as session_service
 from app.services.announcements import create_announcement
 from app.services.errors import ServiceError
@@ -33,7 +37,7 @@ from app.utils import is_safe_redirect, now
 bp = Blueprint("organizer", __name__, url_prefix="/organizer")
 
 TABS = ("overview", "schedule", "registrations", "attendance", "documents", "logistics",
-        "volunteers", "certificates", "announcements")
+        "volunteers", "certificates", "feedback", "announcements", "activity")
 
 
 def _own_event(event_id: int) -> Event:
@@ -125,10 +129,10 @@ def _event_form(event: Event | None):
             action = request.form.get("action")
             try:
                 if event.status == C.SUBMITTED:
-                    flash("Changes saved. Faculty will review the updated proposal.", "success")
+                    flash("Changes saved. The Department will review the updated proposal.", "success")
                 elif action == "submit":
                     event_service.change_status(event, C.SUBMITTED, current_user)
-                    flash("Event submitted for faculty approval.", "success")
+                    flash("Event submitted for Department approval.", "success")
                 else:
                     if event.status == C.REJECTED:
                         event_service.change_status(event, C.DRAFT, current_user)
@@ -193,8 +197,8 @@ def _change_form(event: Event):
             _warn_about_clashes(event_service.find_clashes(
                 data["venue"], data["event_date"], data["start_time"], data["end_time"],
                 exclude_event_id=event.id))
-            flash("Changes sent to Faculty for approval. The live event stays as it is "
-                  "until they approve.", "success")
+            flash("Changes sent to the Department for approval. The live event stays as it is "
+                  "until it is approved.", "success")
             return redirect(url_for("organizer.event_manage", event_id=event.id))
         flash("Please fix the highlighted fields.", "danger")
         return render_template("organizer/event_form.html", form=request.form, errors=errors,
@@ -221,7 +225,7 @@ def schedule_edit(event_id):
     if request.method == "POST":
         try:
             changed = session_service.update_live_schedule(event, current_user, request.form)
-            flash("Schedule updated. Faculty have been notified." if changed
+            flash("Schedule updated. The Department has been notified." if changed
                   else "Nothing was changed.", "success" if changed else "info")
             return _back_to(event, "schedule")
         except ServiceError as exc:
@@ -275,8 +279,20 @@ def event_manage(event_id):
         tab = "overview"
     registrations = Registration.query.filter_by(event_id=event.id) \
         .order_by(Registration.created_at.desc()).all()
+    if tab in ("overview", "activity"):
+        # Read receipt: the Department can see its remarks were opened.
+        activity.mark_remarks_seen(event, current_user)
     return render_template(
         "organizer/event_manage.html", event=event, tab=tab, tabs=TABS,
+        timeline=activity.timeline(event) if tab == "activity" else [],
+        feedback=feedback_service.summary(event) if tab == "feedback" else None,
+        candidates=cert_service.award_candidates(event) if tab == "certificates" else [],
+        issued=(sorted(event.certificates, key=lambda c: (c.student.name.lower(), c.issued_at))
+                if tab == "certificates" else []),
+        review_opened=(activity.under_review(event, C.REVIEW_PROPOSAL)
+                       if event.status == C.SUBMITTED else None),
+        change_opened=(activity.under_review(event, C.REVIEW_CHANGE)
+                       if event.pending_change_request else None),
         stats=analytics.event_stats(event), registrations=registrations,
         readiness=logistics_service.readiness_summary(event),
         can_edit=event_service.can_edit(event, current_user),
@@ -298,7 +314,7 @@ def event_submit(event_id):
     event = _own_event(event_id)
     try:
         event_service.change_status(event, C.SUBMITTED, current_user)
-        flash("Event submitted for faculty approval.", "success")
+        flash("Event submitted for Department approval.", "success")
     except ServiceError as exc:
         flash(exc.message, "danger")
     return _back_to(event, "overview")
@@ -398,7 +414,7 @@ def registrations_export(event_id):
     event = _own_event(event_id)
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["Registration ID", "Name", "Email", "Department", "Status",
+    writer.writerow(["Registration ID", "Name", "Email", "Academic department", "Status",
                      "Registered at", "Attended at"])
     for reg in Registration.query.filter_by(event_id=event.id).order_by(Registration.created_at):
         writer.writerow([
@@ -426,7 +442,7 @@ def _task_redirect(event: Event):
 def task_create(event_id):
     event = _own_event(event_id)
     if event.status not in (C.APPROVED, C.PUBLISHED):
-        flash("The checklist opens once faculty approve the event.", "warning")
+        flash("The checklist opens once the Department approves the event.", "warning")
         return _back_to(event, "logistics")
     try:
         logistics_service.add_task(event, current_user, request.form.get("title"),
@@ -525,6 +541,8 @@ def certificate_template(event_id):
     template = event.certificate_template
     current = dict(template.config) if template else dict(C.DEFAULT_CERTIFICATE_CONFIG)
     errors = {}
+    if request.method == "GET" and template is not None and template.status == C.TPL_REJECTED:
+        activity.mark_remarks_seen(event, current_user)   # the remarks are shown on this page
     if request.method == "POST":
         action = request.form.get("action", "save")
         try:
@@ -538,7 +556,7 @@ def certificate_template(event_id):
                 template_service.save_draft(event, current_user, config)
                 if action == "submit":
                     template_service.submit(event, current_user)
-                    flash("Design sent to Faculty for approval.", "success")
+                    flash("Design sent to the Department for approval.", "success")
                     return _back_to(event, "certificates")
                 flash("Design saved as a draft. Preview it, then submit it for approval.",
                       "success")
@@ -552,7 +570,10 @@ def certificate_template(event_id):
     return render_template(
         "organizer/certificate_template.html", event=event, template=template, config=current,
         errors=errors, faculty=template_service.faculty_signers(),
-        locked=template_service.is_locked(event)), 400 if errors else 200
+        locked=template_service.is_locked(event),
+        template_opened=(activity.under_review(event, C.REVIEW_TEMPLATE)
+                         if template is not None and template.status == C.TPL_PENDING else None),
+        ), 400 if errors else 200
 
 
 @bp.route("/events/<int:event_id>/certificate-template/preview.pdf")
@@ -562,7 +583,8 @@ def certificate_template_preview(event_id):
     template = event.certificate_template
     pdf = cert_service.preview_pdf(
         event, template.config if template else None,
-        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True))
+        url_for("main.verify_certificate", code="CERT-PREVIEW", _external=True),
+        request.args.get("type", C.CERT_PARTICIPATION))
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": "inline; filename=certificate-preview.pdf",
                              "Cache-Control": "no-store"})
@@ -588,6 +610,61 @@ def visit_exit(visit_id):
     return _back_to(event, "attendance")
 
 
+def _form_datetime(field: str):
+    raw = (request.form.get(field) or "").strip()
+    try:
+        return datetime.strptime(raw, "%Y-%m-%dT%H:%M") if raw else None
+    except ValueError:
+        return None
+
+
+@bp.route("/events/<int:event_id>/attendance/<int:reg_id>", methods=["GET", "POST"])
+@role_required(C.ORGANIZER)
+def attendance_edit(event_id, reg_id):
+    """Correct one student's door attendance: change, add or remove visits."""
+    event = _own_event(event_id)
+    registration = db.get_or_404(Registration, reg_id)
+    if registration.event_id != event.id:
+        abort(404)
+    if request.method == "POST":
+        action = request.form.get("action")
+        reason = request.form.get("reason", "")
+        visit = None
+        if action in ("save", "remove"):
+            visit = db.get_or_404(AttendanceVisit, request.form.get("visit_id", type=int) or 0)
+            if visit.attendance.registration_id != registration.id:
+                abort(404)
+        try:
+            if action == "save":
+                attendance_service.edit_visit(visit, current_user, _form_datetime("entry_at"),
+                                              _form_datetime("exit_at"), reason)
+                flash("Visit updated. The student has been notified.", "success")
+            elif action == "remove":
+                attendance_service.remove_visit(visit, current_user, reason)
+                flash("Visit removed. The student has been notified.", "info")
+            elif action == "add":
+                attendance_service.add_visit(registration, current_user,
+                                             _form_datetime("entry_at"),
+                                             _form_datetime("exit_at"), reason)
+                flash("Visit added. The student has been notified.", "success")
+            else:
+                flash("Choose what to do.", "danger")
+        except ServiceError as exc:
+            db.session.rollback()
+            flash(exc.message, "danger")
+        return redirect(url_for("organizer.attendance_edit", event_id=event.id,
+                                reg_id=registration.id))
+    db.session.refresh(registration)
+    return render_template(
+        "organizer/attendance_edit.html", event=event, registration=registration,
+        row=attendance_service.student_attendance(registration),
+        format_duration=attendance_service.format_duration,
+        locked=attendance_service.edit_locked_reason(registration),
+        editable=event.status in (C.PUBLISHED, C.COMPLETED) and registration.is_confirmed,
+        now_local=now(),
+    )
+
+
 @bp.route("/events/<int:event_id>/attendance.csv")
 @role_required(C.ORGANIZER)
 def attendance_export(event_id):
@@ -596,7 +673,7 @@ def attendance_export(event_id):
     fmt = attendance_service.format_duration
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["Student", "Registration ID", "Department", "Visits", "First entry",
+    writer.writerow(["Student", "Registration ID", "Academic department", "Visits", "First entry",
                      "Last exit", "Time inside", "Percent of event", "Status"])
     for row in summary["rows"]:
         writer.writerow([
@@ -747,3 +824,95 @@ def logistics_account():
         history=audit.history_for(account) if account else [], errors=errors,
         form=request.form if request.method == "POST" else {},
     ), (400 if errors else 200)
+
+
+# ---------------------------------------------------------------------------
+# Student queries (the Organizing Committee's inbox)
+# ---------------------------------------------------------------------------
+@bp.route("/queries")
+@role_required(C.ORGANIZER)
+def queries():
+    status = request.args.get("status", "")
+    category = request.args.get("category", "")
+    q = (request.args.get("q") or "").strip()[:80]
+    page = request.args.get("page", 1, type=int)
+    pagination = query_service.search(status, category, q).paginate(
+        page=page, per_page=20, error_out=False)
+    counts = {s: StudentQuery.query.filter_by(status=s).count() for s in C.QUERY_STATUSES}
+    return render_template("organizer/queries.html", pagination=pagination, status=status,
+                           category=category, q=q, counts=counts)
+
+
+@bp.route("/queries/<int:query_id>")
+@role_required(C.ORGANIZER)
+def query_detail(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    query_service.mark_read(query, current_user)
+    return render_template("organizer/query_detail.html", query=query,
+                           can_reply=query_service.can_reply(query, current_user),
+                           context=query_service.linked_context(query))
+
+
+@bp.route("/queries/<int:query_id>/reply", methods=["POST"])
+@role_required(C.ORGANIZER)
+def query_reply(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    return query_helpers.reply(query, url_for("organizer.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/resolve", methods=["POST"])
+@role_required(C.ORGANIZER)
+def query_resolve(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    return query_helpers.resolve(query, url_for("organizer.query_detail", query_id=query.id))
+
+
+@bp.route("/queries/<int:query_id>/report", methods=["POST"])
+@role_required(C.ORGANIZER)
+def query_report(query_id):
+    query = db.get_or_404(StudentQuery, query_id)
+    return query_helpers.report(query, url_for("organizer.query_detail", query_id=query.id))
+
+
+@bp.route("/events/<int:event_id>/feedback-setting", methods=["POST"])
+@role_required(C.ORGANIZER)
+def feedback_setting(event_id):
+    event = _own_event(event_id)
+    required = request.form.get("required") == "1"
+    feedback_service.set_required(event, current_user, required)
+    flash("Students must now give feedback before downloading their certificate." if required
+          else "Certificates can now be downloaded without giving feedback.", "success")
+    return _back_to(event, "feedback")
+
+
+@bp.route("/events/<int:event_id>/awards", methods=["POST"])
+@role_required(C.ORGANIZER)
+def awards_issue(event_id):
+    """Issue Appreciation, Merit or a custom award to the ticked students."""
+    event = _own_event(event_id)
+    try:
+        created, skipped = cert_service.issue_awards(
+            event, current_user, request.form.getlist("student_ids"),
+            request.form.get("cert_type", ""), request.form.get("achievement", ""),
+            request.form.get("award_name", ""))
+        message = f"{created} certificate{'s' if created != 1 else ''} issued."
+        if skipped:
+            message += " Already held by: " + ", ".join(skipped) + "."
+        flash(message, "success" if created else "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return _back_to(event, "certificates")
+
+
+@bp.route("/certificates/<int:cert_id>/revoke", methods=["POST"])
+@role_required(C.ORGANIZER)
+def certificate_revoke(cert_id):
+    certificate = db.get_or_404(Certificate, cert_id)
+    event = _own_event(certificate.event_id)
+    try:
+        cert_service.revoke(certificate, current_user, request.form.get("reason", ""))
+        flash(f"Certificate {certificate.cert_code} revoked. The student has been notified.",
+              "info")
+    except ServiceError as exc:
+        flash(exc.message, "danger")
+    return _back_to(event, "certificates")

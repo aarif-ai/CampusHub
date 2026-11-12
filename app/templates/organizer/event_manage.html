@@ -5,13 +5,14 @@
 <nav class="small mb-3"><a class="ch-link" href="{{ url_for('organizer.events') }}"><i class="bi bi-arrow-left"></i> My events</a></nav>
 {% call page_header(event.title, event.event_date|fmt_date ~ ' · ' ~ event.venue) %}
   {{ status_badge(event.status) }}
+  {% if review_opened %}{{ badge('Under review', 'info', 'bi-eye') }}{% endif %}
   <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.event_detail', event_id=event.id) }}">{{ 'Public page' if event.status == 'published' else 'Preview' }}</a>
   {% if can_edit %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
   {% elif can_request_change %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}"><i class="bi bi-pencil-square me-1"></i>{{ 'Edit pending changes' if event.pending_change_request else 'Request changes' }}</a>{% endif %}
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
-  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements'} %}
+  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','feedback':'Feedback','announcements':'Announcements','activity':'Activity'} %}
   {% for t in tabs %}
   <li class="nav-item"><a class="nav-link {{ 'active' if t == tab }}" href="{{ url_for('organizer.event_manage', event_id=event.id, tab=t) }}">{{ labels[t] }}</a></li>
   {% endfor %}
@@ -27,12 +28,12 @@
 {% set pending_change = event.pending_change_request %}
 {% if pending_change %}
 <div class="ch-card mb-4">
-  <div class="ch-card-head"><h2><i class="bi bi-hourglass-split me-1"></i>Changes awaiting faculty approval</h2>
+  <div class="ch-card-head"><h2><i class="bi bi-hourglass-split me-1"></i>Changes awaiting Department approval</h2>
     <div class="d-flex gap-2">
       <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.event_edit', event_id=event.id) }}">Edit</a>
       {{ post_button(url_for('organizer.change_request_withdraw', event_id=event.id), 'Withdraw', 'outline-danger', confirm='Withdraw these changes? The event stays as it is.') }}
     </div></div>
-  <div class="ch-card-body pb-0"><p class="small ch-muted">Sent {{ pending_change.created_at|fmt_datetime }}. Students see the current details until Faculty approve.{% if pending_change.note %} <strong>Your note:</strong> {{ pending_change.note }}{% endif %}</p></div>
+  <div class="ch-card-body pb-0"><p class="small ch-muted">Sent {{ pending_change.created_at|fmt_datetime }}. Students see the current details until the Department approves.{% if change_opened %} <strong>Under review</strong> by {{ change_opened.actor.name }} since {{ change_opened.created_at|fmt_datetime }}.{% endif %}{% if pending_change.note %} <strong>Your note:</strong> {{ pending_change.note }}{% endif %}</p></div>
   {% with change = pending_change %}{% include 'partials/_change_diff.html' %}{% endwith %}
 </div>
 {% endif %}
@@ -48,15 +49,19 @@
       <h2 class="mb-3">Lifecycle</h2>
       <p class="mb-3">Status: {{ status_badge(event.status) }}</p>
       {% if event.status == 'draft' %}
-        <p class="small ch-muted">Edit your draft, then submit it for faculty approval.</p>
+        <p class="small ch-muted">Edit your draft, then submit it for Department approval.</p>
         {{ post_button(url_for('organizer.event_submit', event_id=event.id), 'Submit for approval', 'primary', 'bi-send', size='md') }}
         {{ post_button(url_for('organizer.event_delete', event_id=event.id), 'Delete draft', 'outline-danger', 'bi-trash', 'Delete this draft permanently?', size='md') }}
       {% elif event.status == 'submitted' %}
-        <p class="small ch-muted">Waiting for faculty review{% if event.submitted_at %} (submitted {{ event.submitted_at|fmt_datetime }}){% endif %}.</p>
+        {% if review_opened %}
+        <div class="alert alert-info ch-alert"><i class="bi bi-eye me-2"></i><strong>Under review.</strong> {{ review_opened.actor.name }} (Department) opened your proposal on {{ review_opened.created_at|fmt_datetime }}. You will be notified of the decision.</div>
+        {% else %}
+        <p class="small ch-muted">Waiting for Department review{% if event.submitted_at %} (submitted {{ event.submitted_at|fmt_datetime }}){% endif %}. You will be notified when someone opens it.</p>
+        {% endif %}
         {{ post_button(url_for('organizer.event_withdraw', event_id=event.id), 'Withdraw to draft', 'outline-secondary', 'bi-arrow-counterclockwise', size='md') }}
       {% elif event.status == 'approved' %}
         <div class="alert alert-success ch-alert"><i class="bi bi-check-circle me-2"></i>Approved{% if event.reviewer %} by {{ event.reviewer.name }}{% endif %}. Publish when you are ready for students to register.</div>
-        {% if event.faculty_remarks %}<p class="small"><strong>Faculty remarks:</strong> {{ event.faculty_remarks }}</p>{% endif %}
+        {% if event.faculty_remarks %}<p class="small"><strong>Department remarks:</strong> {{ event.faculty_remarks }}</p>{% endif %}
         {{ post_button(url_for('organizer.event_publish', event_id=event.id), 'Publish event', 'success', 'bi-broadcast', 'Publish now? Students will be able to see and register for this event.', size='md') }}
       {% elif event.status == 'rejected' %}
         <div class="alert alert-danger ch-alert"><i class="bi bi-x-circle me-2"></i><strong>Rejected.</strong> {{ event.faculty_remarks }}</div>
@@ -161,7 +166,7 @@
 {# ===== LOGISTICS ===== #}
 {% elif tab == 'logistics' %}
 {% if event.status not in ('approved', 'published') %}
-  <div class="ch-card">{{ empty_state('bi-clipboard-check', 'Checklist opens after approval', 'Once faculty approve this event, the logistics checklist is created automatically.') }}</div>
+  <div class="ch-card">{{ empty_state('bi-clipboard-check', 'Checklist opens after approval', 'Once the Department approves this event, the logistics checklist is created automatically.') }}</div>
 {% else %}
 <div class="ch-card ch-card-body mb-4">{{ meter(readiness.percent, 'Event readiness (' ~ readiness.completed ~ ' of ' ~ readiness.total ~ ' tasks complete)', 'good' if readiness.percent == 100 else '') }}</div>
 <div class="ch-card mb-4">
@@ -255,7 +260,7 @@
 <div class="ch-card ch-card-body mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
     <div><h2 class="mb-1">Certificate design</h2>
-      <p class="small ch-muted mb-0">{% if not tpl %}Default CollegeHub design.{% elif tpl.status == 'approved' %}Custom design "{{ tpl.approved_config.title }}", approved{% if tpl.reviewed_by %} by {{ tpl.reviewed_by.name }}{% endif %}.{% elif tpl.approved_config %}You are editing an approved design; certificates use the approved version until Faculty approve the changes.{% else %}Custom design: {{ tpl.status_label|lower }}. Certificates cannot be issued until Faculty approve it.{% endif %}</p></div>
+      <p class="small ch-muted mb-0">{% if not tpl %}Default CollegeHub design.{% elif tpl.status == 'approved' %}Custom design "{{ tpl.approved_config.title }}", approved{% if tpl.reviewed_by %} by {{ tpl.reviewed_by.name }}{% endif %}.{% elif tpl.approved_config %}You are editing an approved design; certificates use the approved version until the Department approves the changes.{% else %}Custom design: {{ tpl.status_label|lower }}. Certificates cannot be issued until the Department approves it.{% endif %}</p></div>
     <div class="d-flex gap-2">
       {% if tpl %}{{ badge(tpl.status_label, {'approved':'success','pending':'warning','rejected':'danger'}.get(tpl.status, 'neutral')) }}{% endif %}
       <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.certificate_template', event_id=event.id) }}"><i class="bi bi-palette me-1"></i>{{ 'View design' if event.certificates else 'Customise design' }}</a>
@@ -264,7 +269,7 @@
 </div>
 <div class="ch-card ch-card-body">
   <h2 class="mb-2">Certificates of participation</h2>
-  <p class="ch-muted">Certificates go to verified students who spent at least <strong>{{ event.min_attendance_percent }}%</strong> of the event inside, and only after the event is completed. {{ attendance.eligible }} eligible, {{ attendance.counts.below }} below the threshold, {{ stats.certificates }} certificate{{ '' if stats.certificates == 1 else 's' }} issued.</p>
+  <p class="ch-muted">Certificates go to verified students who spent at least <strong>{{ event.min_attendance_percent }}%</strong> of the event inside, and only after the event is completed. {{ attendance.eligible }} eligible, {{ attendance.counts.below }} below the threshold, {% set part = event.certificates|selectattr('cert_type', 'equalto', 'participation')|rejectattr('is_revoked')|list|length %}{{ part }} participation certificate{{ '' if part == 1 else 's' }} issued.</p>
   {% if attendance.counts.exit_missing %}<div class="alert alert-warning ch-alert"><i class="bi bi-exclamation-triangle me-2"></i>{{ attendance.counts.exit_missing }} exit time{{ 's are' if attendance.counts.exit_missing != 1 else ' is' }} missing. <a href="{{ url_for('organizer.event_manage', event_id=event.id, tab='attendance') }}">Enter them on the Attendance tab</a> before issuing.</div>{% endif %}
   {% if event.status == 'completed' %}
     {{ post_button(url_for('organizer.certificates_issue', event_id=event.id), 'Issue certificates to eligible attendees', 'primary', 'bi-patch-check', 'Issue certificates to every eligible attendee who does not have one yet?', size='md') }}
@@ -275,6 +280,43 @@
     {% else %}<p class="small ch-muted mb-0">Available once the event has started.</p>{% endif %}
   {% else %}<p class="small ch-muted mb-0">Available after the event is published and completed.</p>{% endif %}
 </div>
+
+{% if event.status == 'completed' %}
+<div class="ch-card ch-card-body mt-4">
+  <h2 class="mb-1">Appreciation, merit and other awards</h2>
+  <p class="small ch-muted">Choose the students yourself, for example volunteers, coordinators or winners. Awards do not depend on attendance time. A student can hold one of each type for this event; every award is recorded in the event's Activity, which the Department sees.</p>
+  {% if candidates %}
+  <form method="post" action="{{ url_for('organizer.awards_issue', event_id=event.id) }}">
+    {{ csrf() }}
+    <div class="row g-2 mb-3">
+      <div class="col-md-3"><label class="form-label small mb-1" for="cert_type">Certificate</label>
+        <select class="form-select form-select-sm" id="cert_type" name="cert_type" data-award-type>
+          {% for t in C.CERT_AWARD_TYPES %}<option value="{{ t }}">{{ C.CERT_TYPE_LABELS[t] }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-3" data-show-for="custom" hidden><label class="form-label small mb-1" for="award_name">Award name</label>
+        <input class="form-control form-control-sm" id="award_name" name="award_name" maxlength="60" placeholder="e.g. Best Speaker Award"></div>
+      <div class="col"><label class="form-label small mb-1" for="achievement">Awarded for <span class="ch-muted" data-achievement-hint>(optional)</span></label>
+        <input class="form-control form-control-sm" id="achievement" name="achievement" maxlength="120" placeholder="e.g. volunteering at the registration desk"></div>
+    </div>
+    <div class="ch-table-wrap mb-3"><table class="ch-table">
+      <thead><tr><th><span class="visually-hidden">Choose</span></th><th>Student</th><th>Role at the event</th><th>Attendance</th><th>Already holds</th></tr></thead>
+      <tbody>{% for row in candidates %}
+        <tr>
+          <td><input class="form-check-input" type="checkbox" name="student_ids" value="{{ row.student.id }}" id="cand-{{ row.student.id }}"></td>
+          <td><label for="cand-{{ row.student.id }}">{{ row.student.name }}</label><span class="ch-sub">@{{ row.student.username }}</span></td>
+          <td>{% if row.volunteer %}{{ badge('Volunteer', 'success', 'bi-hand-thumbs-up') }}<span class="ch-sub">{{ row.volunteer }}</span>{% else %}Participant{% endif %}</td>
+          <td class="small">{% if row.attendance and row.attendance.percent is not none %}{{ row.attendance.percent }}%{% elif row.attendance and row.attendance.attendance %}Attended{% else %}<span class="ch-muted">-</span>{% endif %}</td>
+          <td>{% for c in row.certificates %}{{ badge(c.type_label, C.CERT_TYPE_TONES[c.cert_type]) }} {% else %}<span class="ch-muted small">-</span>{% endfor %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit" data-confirm="Issue this certificate to every ticked student?"><i class="bi bi-award me-1"></i>Issue to ticked students</button>
+  </form>
+  {% else %}<p class="small ch-muted mb-0">Nobody to choose yet: awards can go to verified students who registered for or volunteered at this event.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="mt-4">{% with revoke_endpoint = 'organizer.certificate_revoke' %}{% include 'partials/_certificates_issued.html' %}{% endwith %}</div>
 
 {# ===== ANNOUNCEMENTS ===== #}
 {% elif tab == 'announcements' %}
@@ -298,6 +340,24 @@
       {% else %}{{ empty_state('bi-megaphone', 'Nothing posted yet') }}{% endif %}
     </div>
   </div>
+</div>
+
+{# ===== FEEDBACK ===== #}
+{% elif tab == 'feedback' %}
+<div class="ch-card ch-card-body mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div><h2 class="mb-1">Feedback before certificates</h2>
+    <p class="small ch-muted mb-0">{% if event.feedback_required %}<strong>On.</strong> Students must give feedback before they can download their certificate.{% else %}<strong>Off.</strong> Students can download their certificate without giving feedback; they are still asked for it.{% endif %}</p></div>
+  <form method="post" action="{{ url_for('organizer.feedback_setting', event_id=event.id) }}">{{ csrf() }}
+    <input type="hidden" name="required" value="{{ '0' if event.feedback_required else '1' }}">
+    <button class="btn btn-outline-secondary btn-sm" type="submit">{{ 'Turn off' if event.feedback_required else 'Require feedback' }}</button></form>
+</div>
+{% with show_names = false %}{% include 'partials/_feedback_summary.html' %}{% endwith %}
+
+{# ===== ACTIVITY ===== #}
+{% elif tab == 'activity' %}
+<div class="ch-card ch-mw-md">
+  <div class="ch-card-head"><h2>Activity</h2><span class="small ch-muted">Every step of the Department's review, newest first</span></div>
+  {% include 'partials/_activity.html' %}
 </div>
 {% endif %}
 {% endblock %}

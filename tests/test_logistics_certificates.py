@@ -108,6 +108,9 @@ def test_student_downloads_own_certificate_only(client, users, attended):
     certs.issue_certificates(attended, users["organizer"])
     cert = Certificate.query.one()
     login(client, users["student"])
+    # New events ask for feedback before the download (see test_feedback.py).
+    client.post(f"/student/events/{attended.id}/feedback",
+                data={"content": "5", "speakers": "5", "venue": "4", "organisation": "4"})
     resp = client.get(f"/student/certificates/{cert.id}/download")
     assert resp.status_code == 200 and resp.mimetype == "application/pdf"
     client.post("/logout")
