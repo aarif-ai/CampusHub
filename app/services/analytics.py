@@ -53,7 +53,7 @@ def student_stats(student) -> dict:
 
 def organizer_stats(organizer) -> dict:
     events = Event.query.filter_by(organizer_id=organizer.id).all()
-    by_status = {s: 0 for s in C.EVENT_STATUSES}
+    by_status = dict.fromkeys(C.EVENT_STATUSES, 0)
     for event in events:
         by_status[event.status] += 1
     performance = []

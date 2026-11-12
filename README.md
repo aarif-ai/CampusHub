@@ -1,178 +1,202 @@
 # CollegeHub
 
-**A College Event, Student Engagement, Operations and AI Platform.**
+**The college event, student engagement and operations platform** for the University of Kashmir, North Campus.
 
-CollegeHub manages the complete life of a campus event: proposal, Department approval, publication, registration, QR attendance, logistics, participation and certificates. It also connects students with volunteering, achievements and announcements, and includes a **document-grounded AI Event Assistant** that never guesses.
+CollegeHub runs the whole life of a campus event in one place: proposal, Department review, publication, registration, QR tickets, entry and exit scanning at the door, the event-day schedule, logistics, feedback and verifiable certificates. Students can ask a document-grounded **AI Event Assistant** that never guesses, raise **queries** with the organizing team, volunteer and collect achievements.
 
-> Built with Flask, Jinja2, Bootstrap 5, Tailwind CSS (layout utilities), custom CSS and vanilla JavaScript. No React, no TypeScript, no Docker.
+> Python · Flask · Jinja2 · Bootstrap 5 · vanilla JavaScript · SQLAlchemy · SQLite / PostgreSQL. No React, no TypeScript, no Docker. Every front-end asset is self-hosted.
 
 ---
 
-## 1. The problem
+## Contents
 
-Most campus events run on WhatsApp groups, paper forms and spreadsheets. Proposals are not tracked, attendance is on paper and can be faked, logistics are forgotten until the morning of the event, certificates take weeks, and students keep asking the same questions ("what time does it start?").
+1. [Why CollegeHub](#1-why-collegehub)
+2. [Roles](#2-roles)
+3. [Features](#3-features)
+4. [Technology](#4-technology)
+5. [Architecture](#5-architecture)
+6. [Project structure](#6-project-structure)
+7. [Getting started](#7-getting-started)
+8. [Configuration](#8-configuration)
+9. [Database and demo data](#9-database-and-demo-data)
+10. [Demo accounts](#10-demo-accounts)
+11. [Testing and code quality](#11-testing-and-code-quality)
+12. [Deployment](#12-deployment)
+13. [Documentation](#13-documentation)
+14. [Limitations and future scope](#14-limitations-and-future-scope)
+15. [Author](#15-author)
 
-## 2. The solution
+---
 
-One platform with exactly four roles, each with a focused workspace:
+## 1. Why CollegeHub
 
-| Role | Purpose |
-|------|---------|
-| **Student** | Discover events, register, show a personal QR code, ask the AI assistant, collect certificates and achievements, volunteer |
-| **Organizer** (one account) | Verifies students, proposes and manages events, assigns volunteers, issues certificates, manages the Logistics account |
-| **Logistics Team** (one account) | Work the event-day checklist, track readiness, scan QR codes at the door |
-| **Department** | Institutional oversight: manages the Organizer account, approves or rejects proposals, monitors events, publishes announcements |
+Most campus events still run on WhatsApp groups, paper forms and spreadsheets. Proposals are not tracked, attendance is on paper and easy to fake, logistics are remembered on the morning of the event, certificates take weeks, and students keep asking the same questions. CollegeHub replaces all of that with one platform where every step is recorded, checked on the server and visible to the people who need it.
 
-**Hierarchy:** Department → the one Organizer account → the one Logistics account. Students register themselves. The Department is the institutional oversight role; there is no fifth "admin" role and no Organizer registration page.
+## 2. Roles
+
+There are exactly four roles, each with its own workspace.
+
+| Role | What they do |
+|------|--------------|
+| **Student** | Discover and register for events, show a QR ticket, ask the AI assistant, give feedback, raise queries, collect certificates and achievements, volunteer |
+| **Organizer** (one account) | Verify students, propose and run events, answer student queries, correct attendance, issue certificates and awards, manage the Logistics account |
+| **Logistics Team** (one account) | Work the event-day checklist, tick off sessions, scan students in and out at the door |
+| **Department** | Institutional oversight: review and approve proposals, changes and certificate designs, monitor events, moderate student queries, manage the Organizer account |
+
+**Hierarchy:** Department → the one Organizer account → the one Logistics account. Students register themselves and are verified by the Organizer. There is no separate "admin" role. (Internally the Department role is stored as `faculty`; everything people see says Department.)
 
 ## 3. Features
 
-- **Accounts and hierarchy**: students self-register with a `firstname.lastname` username; the Department creates, resets, activates and deactivates the one Organizer account; the Organizer does the same for the one Logistics account. The database enforces "exactly one" with partial unique indexes.
-- **Member verification**: the Organizer approves, rejects (with reason), requests corrections or suspends students; history is kept in an audit log. Verified students get the blue **Verified CollegeHub Member** badge, decided only on the server. Unverified students can browse and edit their profile but cannot register, volunteer or get certificates.
-- **Password management**: change password for every role, secure expiring forgot-password links for students, staff passwords set or reset by their manager (forced change at next sign-in).
-- **Event lifecycle**: Draft → Submitted → Approved/Rejected → Published → **Completed**. Certificates are issued only after completion, only to verified attendees. Every transition is checked on the server (who may do it, and from which state). Events carry department, faculty coordinator, eligibility, schedule, rules and contact info.
-- **Activity trail**: every step of the Department's review (submitted, opened for review, approved or rejected with remarks, published, completed, change requests, certificate design) is recorded on one timeline per event. The Organizer is notified at each step, including the moment a reviewer opens the proposal ("under review"), and the Department sees when its remarks were read.
-- **Student queries**: any student can raise a query with the Organizing Committee at any time (certificate, registration, attendance, event information), with a query number, statuses and one attachment per message. The Organizer answers from an inbox that shows the student's record for the linked event. The Department reads every conversation and can warn, suspend, restore or block, but never replies; it also sees response times and overdue queries.
-- **Certificate types**: Participation for every eligible attendee, plus Appreciation, Merit and custom awards (e.g. Best Speaker) that the Organizer gives to chosen students, with what they were awarded for. Each type has its own wording in the approved design. Certificates can be revoked with a reason; the public verification page then shows them as revoked.
-- **Event feedback**: attendees rate content, speakers, venue and organisation (1 to 5) and can comment once the event ends. The Organizer sees averages, the spread and comments anonymously; the Department sees names. Giving feedback can be required before downloading the certificate (on by default for new events).
-- **Registration**: unique registration ID (e.g. `CH-2026-004-7K2QX`), duplicate, deadline, capacity and unpublished-event protection, cancellation.
-- **QR attendance**: each registration gets a *signed* QR token. The scanner sends the text to the server, which checks that the token is genuine, the registration exists and belongs to this event, is confirmed, and has no earlier check-in. A database `UNIQUE` constraint makes duplicate attendance impossible even under a race.
-- **AI Event Assistant**: answers only from the official event listing and uploaded PDFs, cites the source file and page, and says "I couldn't find that" instead of guessing. Works with no API key (offline demo mode).
-- **Logistics**: default checklist (venue, projector, microphone, speakers, seating, refreshments, registration desk, internet, power, volunteers, certificates) with a readiness percentage.
-- **Certificates**: PDF certificates with a certificate ID and a QR code that opens a public verification page.
-- **Volunteering, announcements, achievements, notifications, analytics** for each role.
-- **Security**: hashed passwords, CSRF protection, role-based access on every route, safe uploads, login throttling, safe redirects, security headers, no stack traces shown to users.
+### Events from proposal to completion
+- **Lifecycle**: Draft → Submitted → Approved / Rejected → Published → Completed. Every transition is checked on the server: who may make it and from which state.
+- **Session schedule** in the proposal; on the day the Logistics Team marks each session in progress, done or skipped, with planned-versus-actual times.
+- **Changes to live events** go to the Department as a change request with a before/after table. Registrations, tickets and attendance are never touched.
+- **Venue clash warnings** when two events book the same venue at overlapping times.
+- **Activity trail**: one timeline per event of every review step. The Organizer is told the moment the Department opens a proposal ("under review") and at every decision, and the Department sees when its remarks were read.
 
-## 4. Technology stack
+### Registration and attendance
+- Unique registration IDs (e.g. `CH-2026-004-7K2QX`) with duplicate, deadline and capacity checks. The event row is locked while a seat is taken, so the last seat cannot be sold twice.
+- **Signed QR tickets.** The door scanner records every **entry and exit**, adds up the time spent inside the event window, and a database constraint stops a student from being "inside" twice.
+- **Attendance corrections**: the Organizer can change any check-in or check-out, add a missed visit or remove a mistaken scan, always with a reason. Each record shows who scanned each time; every change is audited, shown to the Department and sent to the student.
+
+### Certificates
+- **Participation** certificates for every verified attendee who stayed at least the event's threshold (75% by default).
+- **Appreciation, Merit and custom awards** (e.g. *Best Speaker Award*) that the Organizer gives to chosen students, with what they were awarded for. Volunteers are suggested first.
+- **Custom designs**: colour theme, logos, background and up to three e-signatures, with wording for each certificate type. The Department approves a design before it is used, and each certificate keeps the design it was issued with.
+- **Public verification** by QR code or ID, from the certificate or the site footer. Certificates can be **revoked** with a reason; the verification page then says so.
+
+### Feedback and queries
+- **Event feedback**: attendees rate content, speakers, venue and organisation from 1 to 5 and can comment. The Organizer sees averages, the spread and anonymous comments; the Department sees names. Feedback can be required before the certificate download (on for new events).
+- **Student queries**: any student can write to the Organizing Committee at any time (certificate, registration, attendance, event information, other) with a query number and an optional image or PDF. The Organizer answers from an inbox that shows the student's registration, time inside and certificates for the linked event, and must answer before marking a query resolved.
+- **Department moderation**: the Department reads every conversation but never replies. It can send a warning, suspend a conversation (read-only for both sides), restore it, or stop a student from raising new queries, and it sees overdue queries and average response times.
+
+### AI Event Assistant
+Answers only from the official event listing and uploaded PDFs, cites the file and page, and says "I couldn't find that" instead of guessing. Works offline with no API key (extractive mode) or with Anthropic or any OpenAI-compatible model. Each user can ask up to 20 questions per 10 minutes.
+
+### Accounts and security
+- Member verification (approve, reject with reason, request corrections, suspend), password reset by e-mail, staff passwords managed by their manager with a forced change.
+- Hashed passwords, CSRF protection, role checks on every route and again in the services, safe file uploads, login throttling, security headers and friendly error pages.
+
+### Also included
+Volunteering, announcements, achievements, notifications, per-role dashboards and analytics, CSV exports, and a mobile-friendly design with a bottom navigation bar for students.
+
+## 4. Technology
 
 | Layer | Choice |
 |-------|--------|
-| Backend | Python 3.11+, Flask 3, Flask-SQLAlchemy, Flask-Login, Flask-WTF (CSRF) |
-| Database | SQLite (local demo), PostgreSQL-ready (tested on PostgreSQL 16) |
-| Frontend | Jinja2, HTML5, Bootstrap 5.3, Bootstrap Icons, Tailwind CSS (CDN, `tw-` prefix), custom CSS design system, vanilla JavaScript |
-| QR | `qrcode` (generate), `html5-qrcode` (browser camera scan) |
-| PDF | `reportlab` (certificates), `pypdf` (text extraction) |
-| AI | Optional provider via environment variables (Anthropic or any OpenAI-compatible API) |
-| Config | `python-dotenv`, environment variables |
-| Tests | `pytest` |
+| Backend | Python 3.10+, Flask 3, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login, Flask-WTF |
+| Database | SQLite locally; PostgreSQL in production (psycopg 3). Tested on both |
+| Front end | Jinja2, Bootstrap 5.3, Bootstrap Icons, Inter and Bricolage Grotesque fonts, a custom CSS design system, vanilla JavaScript. All self-hosted under `app/static/vendor/` |
+| QR | `qrcode` to generate, `html5-qrcode` to scan with the browser camera |
+| PDF | `reportlab` for certificates, `pypdf` to read uploaded documents, Pillow for images |
+| AI | Optional provider via environment variables; offline mode needs nothing |
+| E-mail | Resend, with SMTP as a fallback |
+| Quality | `pytest` (450 tests), `ruff`, GitHub Actions CI |
 
 ## 5. Architecture
 
 ```
 Browser ──► Flask routes (app/routes/*) ──► Services (app/services/*) ──► SQLAlchemy models ──► SQLite / PostgreSQL
-              │  thin: parse input,           │  all business rules,
-              │  check role, render           │  validation and permissions
+              thin: read input,               every business rule,
+              check the role, render          validation and permission
               ▼
         Jinja templates (app/templates) + static CSS/JS (app/static)
 ```
 
-Routes stay thin. Rules such as "who may approve" or "is this scan valid" live in services, so they are unit-tested without a browser. See `docs/DEVELOPER_MANUAL.md`.
+Routes stay thin. Rules such as "who may approve this", "is this scan valid" or "can this query be resolved" live in services, so they are tested without a browser. Schema changes ship as migrations. See `docs/ARCHITECTURE.md` and `docs/DEVELOPER_MANUAL.md`.
 
-## 6. Folder structure
+## 6. Project structure
 
 ```
-collegehub/
+campushub/
 ├── app/
 │   ├── __init__.py          # application factory, error handlers, security headers
 │   ├── config.py            # configuration from environment variables
-│   ├── constants.py         # roles, statuses, categories, default checklist
-│   ├── extensions.py        # db, migrations, login manager, CSRF
+│   ├── constants.py         # roles, statuses, labels, certificate types, ...
 │   ├── models.py            # all database models
 │   ├── decorators.py        # role_required, verified_required
-│   ├── utils.py             # time helpers, safe redirects, template filters
-│   ├── cli.py               # `flask init-db`, `flask seed`, `flask create-department`
+│   ├── cli.py               # flask init-db, seed, create-department
 │   ├── seed.py              # realistic demo data
-│   ├── routes/              # main, auth, student, organizer, faculty, logistics, api
-│   ├── services/            # events, registration, qr, attendance, logistics, documents,
-│   │   └── ai/              #   certificates, volunteering, announcements, analytics,
-│   │                        #   accounts, verification, audit, throttle, mailer, ...
-│   │                        # ai/: extraction, processing, retrieval, provider, validation, assistant
-│   ├── templates/           # layouts, partials, components (macros), one folder per role
-│   └── static/              # css/app.css (design system), js/, img/, vendor/ (self-hosted Bootstrap, icons, fonts, QR library)
-├── migrations/              # Alembic database migrations (Flask-Migrate)
+│   ├── routes/              # main, auth, student, organizer, faculty (Department), logistics, api
+│   ├── services/            # events, registration, attendance, sessions, certificates, feedback,
+│   │   └── ai/              #   queries, activity, accounts, verification, documents, ...
+│   ├── templates/           # layouts, partials, macros, one folder per role
+│   └── static/              # css/app.css, js/, img/, vendor/ (Bootstrap, icons, fonts, QR library)
+├── migrations/              # Alembic migrations 0001-0011
 ├── tests/                   # pytest suite
-├── docs/                    # manuals, plan, demo script, checklists
-├── .github/                 # CI workflow, issue and PR templates, CODEOWNERS
-├── uploads/                 # runtime uploads (git-ignored)
-├── wsgi.py                  # production entry point
-├── requirements.txt
-└── .env.example
+├── docs/                    # manuals, demo script and checklists
+├── .github/                 # CI workflow, issue and PR templates
+├── requirements.txt         # what the server needs
+├── requirements-dev.txt     # plus pytest, pytest-xdist and ruff
+├── ruff.toml
+└── wsgi.py                  # production entry point
 ```
 
-## 7. Installation
+## 7. Getting started
 
 ```bash
-git clone <your-repo-url> collegehub
-cd collegehub
+git clone https://github.com/aarif-ai/CampusHub.git campushub
+cd campushub
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt    # or requirements.txt to run only
+cp .env.example .env                   # Windows: copy .env.example .env
+flask --app wsgi init-db
+flask --app wsgi seed
+flask --app wsgi run --debug
 ```
 
-`psycopg2-binary` is included for PostgreSQL. If it fails to install on your machine and you only use SQLite, you can remove that line.
+Open <http://127.0.0.1:5000>. The QR **camera** works on `localhost` or HTTPS only (a browser rule); typing the registration ID always works as a fallback.
 
-## 8. Environment configuration
+> **Moved the project folder?** A virtual environment cannot be moved. Delete `.venv` and create it again with the commands above.
 
-```bash
-cp .env.example .env               # Windows: copy .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"   # paste into SECRET_KEY
-```
+## 8. Configuration
+
+Settings come from environment variables, read from `.env`. Generate a secret key with `python -c "import secrets; print(secrets.token_hex(32))"`.
 
 | Variable | Meaning |
 |----------|---------|
 | `APP_ENV` | `development`, `production` or `testing` |
-| `SECRET_KEY` | Required in production. Signs sessions and QR tokens |
+| `SECRET_KEY` | Required in production. Signs sessions and QR tickets |
 | `DATABASE_URL` | Empty = SQLite file in `instance/`. Or `postgresql://user:pass@host/db` |
-| `UPLOAD_FOLDER`, `MAX_UPLOAD_MB` | Where PDFs and covers go, and the size limit |
-| `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | Optional. Leave `AI_API_KEY` empty for offline demo mode |
-| `DEMO_PASSWORD` | Password given to all seeded demo accounts (default `CollegeHub@2026`; change it for any public deployment) |
-| `DEMO_FACULTY_USERNAME`, `DEMO_ORGANIZER_USERNAME`, `DEMO_LOGISTICS_USERNAME` | Optional overrides of the seeded staff usernames |
+| `UPLOAD_FOLDER`, `MAX_UPLOAD_MB` | Where uploads are stored, and the size limit |
+| `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | Optional. Leave `AI_API_KEY` empty for offline mode |
+| `RESEND_API_KEY`, `MAIL_FROM` | E-mail through Resend (preferred) |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP fallback |
 | `RESET_TOKEN_MAX_AGE` | Seconds a password-reset link stays valid (default 3600) |
-| `DEMO_SHOW_RESET_LINK` | `1` shows the reset link on screen. **Development only, insecure.** Otherwise the link is e-mailed (SMTP) or written to the server log |
-| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional SMTP settings for reset e-mails |
+| `DEMO_SHOW_RESET_LINK` | `1` shows the reset link on screen. Development only |
+| `DEMO_PASSWORD` | Password of every seeded demo account. Change it before seeding anything public |
+| `DEMO_FACULTY_USERNAME`, `DEMO_ORGANIZER_USERNAME`, `DEMO_LOGISTICS_USERNAME` | Optional overrides of the seeded staff usernames |
 
-Never commit `.env`. It is in `.gitignore`.
+Never commit `.env`; it is git-ignored.
 
-## 9. Database setup
+## 9. Database and demo data
 
-The schema is managed by migrations (Flask-Migrate / Alembic, in `migrations/`). Create or upgrade the database with:
+The schema is managed by migrations in `migrations/`.
 
 ```bash
-flask --app wsgi init-db
+flask --app wsgi init-db          # create or upgrade; safe to run after every git pull
+flask --app wsgi seed             # add demo data (skipped if already present)
+flask --app wsgi seed --reset     # wipe everything, then seed again
 ```
 
-Run it again after every `git pull`: it applies only the migrations your database is missing and keeps your data. A database created by an older version without migrations is detected and upgraded in place. To start over with fresh demo data: `flask --app wsgi seed --reset` (deletes everything).
+`init-db` applies only the migrations your database is missing and keeps your data; a database made before migrations existed is upgraded in place.
 
-On a real deployment there is no seeded Department account. Create the first one from the command line (the password is prompted, never stored in source code):
+The demo data has 1 Department, 1 Organizer and 1 Logistics account, 12 students in every verification state, 6 clubs, 8 events across the whole lifecycle, registrations with entry and exit times, schedules, logistics checklists, volunteers, Participation, Merit and Appreciation certificates, feedback, student queries, announcements, achievements, an activity trail and two official PDFs for the AI assistant.
+
+On a real deployment there is no seeded Department account. Create the first one from the command line (the password is prompted, never stored):
 
 ```bash
 flask --app wsgi create-department --username dept_example --email department@your-college.example --name "Dr. Example"
 ```
 
-The Department then creates the Organizer account from **Organizer account** in the sidebar, and the Organizer creates the Logistics account.
+The Department then creates the Organizer account, and the Organizer creates the Logistics account.
 
-## 10. Seed instructions
+## 10. Demo accounts
 
-```bash
-flask --app wsgi seed            # adds demo data (does nothing if already seeded)
-flask --app wsgi seed --reset    # wipes the database first, then seeds
-```
+All demo accounts are fictional, use the reserved `demo.collegehub.test` domain and share the password in `DEMO_PASSWORD`. Log in with the username or the e-mail.
 
-The seed creates **1 Department, 1 organizer, 1 logistics** account and 12 students in the four verification states (8 verified, 2 pending, 1 rejected with a correction reason, 1 suspended), 6 clubs, **8 events across the lifecycle** (including a completed one), registrations, attendance, logistics checklists, volunteer opportunities and applications, certificates, announcements, achievements, an audit trail and two official PDFs for the AI demo.
-
-## 11. Run instructions
-
-```bash
-flask --app wsgi run --debug
-```
-
-Open <http://127.0.0.1:5000>. The QR **camera** works on `localhost` or HTTPS only (browser rule). Manual entry of the registration ID is always available as a fallback.
-
-## 12. Demo accounts
-
-All demo accounts are fictional, use the reserved `demo.collegehub.test` domain and share the password in `DEMO_PASSWORD` (default `CollegeHub@2026`). **Change `DEMO_PASSWORD` before seeding any public deployment.** Nothing here is a real credential.
-
-| Role | Username (log in with username or e-mail) |
+| Role | Username |
 |------|----------|
 | Department | `collegehub_department` |
 | Organizer | `collegehub_org` |
@@ -182,44 +206,48 @@ All demo accounts are fictional, use the reserved `demo.collegehub.test` domain 
 | Student, rejected (correction requested) | `sumaira.hamid` |
 | Student, suspended | `irfan.peer` |
 
-Student e-mails look like `aisha_khan@demo.collegehub.test`.
+Good places to start: as `collegehub_org`, open **Intro to Machine Learning Workshop** (attendance, certificates, feedback, activity) and **Student queries**; as `collegehub_department`, open **Event proposals** and **Student queries**; as `aisha.khan`, open **Certificates** and **Help & queries**.
 
-## 13. Testing
+## 11. Testing and code quality
 
 ```bash
-python -m pytest -q                         # 244 tests, in-memory SQLite
-TEST_DATABASE_URL=postgresql://... python -m pytest -q   # same tests on PostgreSQL (use an empty database)
+python -m pytest -q -n auto                                  # 450 tests, in-memory SQLite
+TEST_DATABASE_URL=postgresql://... python -m pytest -q       # the same tests on PostgreSQL (empty database)
+ruff check app tests migrations                              # lint
 ```
 
-See `docs/TESTING_CHECKLIST.md` for the manual checklist.
+GitHub Actions runs `ruff` and the full test suite on every push and pull request. A test also checks that the migrations build exactly the schema the models describe. See `docs/TESTING_CHECKLIST.md` for the manual checklist.
 
-## 14. Deployment
+## 12. Deployment
 
-See `docs/DEPLOYMENT_MANUAL.md`: local deployment, Render (free web service) with a Neon free PostgreSQL database, and the limits of each. Short version: start command `gunicorn wsgi:app`, set `SECRET_KEY`, `APP_ENV=production`, `DATABASE_URL`.
+See `docs/DEPLOYMENT_MANUAL.md`. In short: start command `flask --app wsgi init-db && gunicorn wsgi:app --workers 2 --timeout 60`, and set `APP_ENV=production`, `SECRET_KEY` and `DATABASE_URL`. `init-db` applies pending migrations on every deploy.
 
-## 15. GitHub workflow
+## 13. Documentation
 
-Work on feature branches, open pull requests into a protected `main`, get one review, then merge. See `docs/GITHUB_MANUAL.md`.
+| Document | For |
+|----------|-----|
+| `docs/USER_MANUAL.md` | Everyone: how each role uses CollegeHub |
+| `docs/DEVELOPER_MANUAL.md` | Developers: services, routes, rules and conventions |
+| `docs/ARCHITECTURE.md` | The overall design and the permission model |
+| `docs/DATABASE.md` | Every table, constraint and migration |
+| `docs/DEPLOYMENT_MANUAL.md` | Running locally and on Render |
+| `docs/GITHUB_MANUAL.md` | Branches, pull requests and reviews |
+| `docs/DEMO_SCRIPT.md` | A 10-minute guided demo |
+| `docs/TESTING_CHECKLIST.md`, `docs/SUBMISSION_CHECKLIST.md` | Manual testing and final submission |
 
-## 16. Author
+## 14. Limitations and future scope
+
+**Limitations**
+- The offline AI mode is extractive: it quotes the best matching official sentences using keywords and synonyms and does not understand paraphrase. With an API key the model reads the same retrieved text, and its answer is still checked against it.
+- Scanned PDFs without a text layer cannot be read by the assistant (the upload page warns the Organizer).
+- Login, password-reset and AI-question limits are kept in memory, per server process.
+- On free hosting, uploaded files are lost when the server restarts. Extracted PDF text is stored in the database, so the assistant keeps working.
+- Verification relies on the Organizer's judgement of a student's profile; there is no link to a college registry (by design).
+
+**Future scope**: e-mail for important notifications, waitlists for full events, calendar export, semantic search for the assistant, AI summaries of feedback, object storage for uploads, and a shared store (Redis) for rate limits when running several servers.
+
+## 15. Author
 
 Designed and built by **Aarif Mushtaq**, B.Tech Artificial Intelligence and Data Science, University of Kashmir (North Campus), as a final college project.
 
-*Made with love by Aarif Mushtaq.* The credit appears in the site footer and at the bottom of every signed-in page (`app/templates/partials/_credit.html`).
-
-## 17. Known limitations and future scope
-
-**Limitations (honest list)**
-- The offline AI mode is *extractive*: it quotes the best matching official sentences using keyword and synonym matching. It does not understand paraphrase. With an API key the model reads the same retrieved text, and its answer is still checked against that text.
-- Scanned PDFs without a text layer cannot be read by the assistant (the upload page warns the organizer).
-- The login and password-reset throttles are in memory (per server process).
-- There are no database migrations; a schema change needs a re-seed (demo) or Alembic (real data).
-- Usernames are lower-cased before validation, so `Rahul.Sharma` is accepted as `rahul.sharma`.
-- Reset links are e-mailed only if SMTP is configured; otherwise they are written to the server log. The on-screen link is a development switch.
-- The Department account is created from the command line only; there is no Department self-service.
-- Staff passwords set or reset by a manager are temporary: the holder must change them at the next sign-in.
-- Verification rests on the Organizer's judgement of the profile; there is no automatic check against a college registry (by design).
-- Tailwind is loaded from its CDN for layout utilities; for a production site, replace it with a Tailwind CLI build.
-- On free hosting the uploaded PDFs and cover images are lost when the server restarts (see the deployment manual). Extracted PDF text is stored in the database, so the assistant keeps working.
-
-**Future scope**: email notifications, bulk certificate templates, event feedback forms, waitlists, calendar export, a Tailwind build step, semantic search for the assistant, and object storage for uploads.
+*Made with love by Aarif Mushtaq.* The credit appears in the site footer and at the bottom of every signed-in page.

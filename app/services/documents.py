@@ -1,4 +1,5 @@
 """Safe handling of uploaded event PDFs and cover images."""
+import contextlib
 import uuid
 from pathlib import Path
 
@@ -96,10 +97,8 @@ def save_document(file_storage, event, uploader) -> EventDocument:
 
 
 def delete_document(document: EventDocument) -> None:
-    try:
+    with contextlib.suppress(ServiceError):   # a path outside uploads is never deleted
         absolute_path(document.file_path).unlink(missing_ok=True)
-    except ServiceError:
-        pass
     db.session.delete(document)
     db.session.commit()
 

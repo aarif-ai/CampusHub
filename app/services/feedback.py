@@ -123,7 +123,7 @@ def summary(event) -> dict:
         values = [f.rating(key) for f in items if f.rating(key) is not None]
         averages[key] = round(sum(values) / len(values), 1) if values else None
     overall_values = [f.overall_exact for f in items]
-    distribution = {n: 0 for n in C.FEEDBACK_SCALE}
+    distribution = dict.fromkeys(C.FEEDBACK_SCALE, 0)
     for value in overall_values:
         distribution[max(1, min(5, int(value + 0.5)))] += 1
     return {

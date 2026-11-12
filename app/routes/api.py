@@ -5,11 +5,14 @@ from flask_login import current_user, login_required
 from app import constants as C
 from app.extensions import db
 from app.models import Event
-from app.services import achievements
+from app.services import achievements, throttle
 from app.services.ai.assistant import answer_question
 from app.services.errors import ServiceError
 
 bp = Blueprint("api", __name__, url_prefix="/api")
+
+ASK_LIMIT = 20
+ASK_WINDOW_SECONDS = 600
 
 
 @bp.route("/events/<int:event_id>/ask", methods=["POST"])
@@ -21,15 +24,21 @@ def ask(event_id):
     if not event.is_public and not (is_owner or current_user.role == C.FACULTY):
         return jsonify(error="This event is not available."), 404
 
+    # Each question may call a paid AI service: at most 20 per user per 10 minutes.
+    key = f"ask:{current_user.id}"
+    if throttle.is_limited(key, ASK_LIMIT, ASK_WINDOW_SECONDS):
+        return jsonify(error="You have asked a lot of questions in a short time. "
+                             "Please wait a few minutes and try again."), 429
+    throttle.hit(key, ASK_WINDOW_SECONDS)
+
     payload = request.get_json(silent=True) or {}
     try:
         result = answer_question(event, payload.get("question", ""))
     except ServiceError as exc:
         return jsonify(error=exc.message), 400
 
-    if current_user.role == C.STUDENT:
-        if achievements.award(current_user, "curious_mind"):
-            db.session.commit()
+    if current_user.role == C.STUDENT and achievements.award(current_user, "curious_mind"):
+        db.session.commit()
     return jsonify(
         answer=result.answer, found=result.found, sources=result.sources,
         mode=result.mode, note=result.note,

@@ -83,7 +83,7 @@ def validate_rows(rows: list[dict], event_start=None, event_end=None) -> tuple[l
                       "title": title, "start": start, "end": end,
                       "speaker": row["speaker"] or None, "location": row["location"] or None})
     clean.sort(key=lambda r: (r["start"], r["end"]))
-    for before, after in zip(clean, clean[1:]):
+    for before, after in zip(clean, clean[1:], strict=False):   # neighbouring pairs
         if after["start"] < before["end"]:
             errors.append(f"'{before['title']}' and '{after['title']}' overlap. "
                           "Sessions must not overlap.")

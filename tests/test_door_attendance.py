@@ -3,6 +3,7 @@ the certificate threshold."""
 from datetime import datetime, time, timedelta
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app import constants as C
 from app.extensions import db
@@ -72,7 +73,7 @@ def test_only_one_open_visit_in_the_database(users, live):
     _event, reg = live
     attendance = attend(reg, (0, None))
     db.session.add(AttendanceVisit(attendance=attendance, entry_at=datetime.now()))
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()
 

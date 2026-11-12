@@ -92,9 +92,7 @@ def test_registration_race_is_handled_by_the_database(app, monkeypatch):
     make_user(C.STUDENT, username="rahul.sharma")
     # Pretend two requests passed the friendly check at the same moment.
     monkeypatch.setattr(accounts, "student_username_problem", lambda _u: None)
-    user, errors = accounts.register_student(**{
-        "username": "rahul.sharma", "email": "other@test.example",
-        "password": "Abcdef12", "confirm": "Abcdef12"})
+    user, errors = accounts.register_student(username="rahul.sharma", email="other@test.example", password="Abcdef12", confirm="Abcdef12")
     assert user is None and "username" in errors
     assert User.query.filter_by(username="rahul.sharma").count() == 1
 

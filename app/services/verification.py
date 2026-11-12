@@ -133,7 +133,7 @@ def resubmit(student):
 
 
 def member_counts() -> dict:
-    counts = {s: 0 for s in C.VERIFICATION_STATUSES}
+    counts = dict.fromkeys(C.VERIFICATION_STATUSES, 0)
     rows = db.session.query(User.verification_status, db.func.count(User.id)) \
         .filter(User.role == C.STUDENT).group_by(User.verification_status).all()
     for status, number in rows:

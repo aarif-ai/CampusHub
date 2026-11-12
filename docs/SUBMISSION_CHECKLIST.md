@@ -3,7 +3,7 @@
 ## Code
 - [ ] All branches merged into `main` through reviewed pull requests
 - [ ] `python -m pytest -q` → all tests pass
-- [ ] `python -m pyflakes app tests` → no warnings
+- [ ] `ruff check app tests migrations` → All checks passed
 - [ ] Fresh clone works: install → `.env` → `flask --app wsgi seed` → `flask --app wsgi run`
 - [ ] No secrets in the repo: search for `AI_API_KEY=`, passwords, tokens; `.env` is not tracked
 - [ ] `.gitignore` excludes `.env`, `instance/`, `uploads/*`, `.venv/`
@@ -29,7 +29,6 @@
 - [ ] `docs/DEVELOPER_MANUAL.md`
 - [ ] `docs/DEPLOYMENT_MANUAL.md` (limits re-checked on the day you deploy)
 - [ ] `docs/GITHUB_MANUAL.md`
-- [ ] `docs/FIVE_DAY_PLAN.md` updated with what you really did
 - [ ] `docs/DEMO_SCRIPT.md` rehearsed twice with timing
 - [ ] `docs/TESTING_CHECKLIST.md` completed, with issues for anything found
 - [ ] `docs/DATABASE.md`

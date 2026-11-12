@@ -3,6 +3,7 @@ requests for live events, and venue/time clash detection."""
 from datetime import time, timedelta
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app import constants as C
 from app.extensions import db
@@ -104,7 +105,7 @@ def test_database_allows_only_one_pending_request(users, live):
     request_change(event, users["organizer"], venue="Main Auditorium")
     db.session.add(EventChangeRequest(event_id=event.id, requested_by_id=users["organizer"].id,
                                       proposed={}, changes={}))
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()
 

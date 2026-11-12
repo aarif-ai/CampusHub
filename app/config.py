@@ -15,9 +15,11 @@ def _database_uri() -> str:
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
         return "sqlite:///collegehub.db"  # stored in instance/
-    # Some hosts still hand out the legacy "postgres://" scheme.
-    if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
+    # Some hosts still hand out the legacy "postgres://" scheme. Either way,
+    # use the psycopg 3 driver explicitly (the only one in requirements.txt).
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
     return url
 
 

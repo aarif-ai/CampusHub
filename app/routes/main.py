@@ -122,6 +122,15 @@ def event_detail(event_id):
     )
 
 
+@bp.route("/verify")
+def verify_lookup():
+    """The footer's 'Verify a certificate' box: go to that certificate's page."""
+    code = "".join((request.args.get("code") or "").split()).upper()[:40]
+    if not code:
+        return render_template("public/verify.html", certificate=None, code="", lookup=True)
+    return redirect(url_for("main.verify_certificate", code=code))
+
+
 @bp.route("/verify/<code>")
 def verify_certificate(code):
     certificate = Certificate.query.filter_by(cert_code=code.strip().upper()).first()

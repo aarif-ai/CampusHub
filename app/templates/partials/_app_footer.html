@@ -1,0 +1,10 @@
+{# Slim footer for signed-in pages. #}
+<footer class="ch-app-footer">
+  <span class="ch-app-footer-meta">&copy; {{ now_year if now_year is defined else 2026 }} CollegeHub &middot; University of Kashmir</span>
+  {% with compact = true %}{% include "partials/_credit.html" %}{% endwith %}
+  <nav class="ch-app-footer-links" aria-label="Footer">
+    <a href="{{ url_for('main.events') }}">Events</a>
+    <a href="{{ url_for('main.verify_lookup') }}">Verify a certificate</a>
+    {% if current_user.is_authenticated and current_user.role == 'student' %}<a href="{{ url_for('student.queries') }}">Help</a>{% endif %}
+  </nav>
+</footer>

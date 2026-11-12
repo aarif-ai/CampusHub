@@ -116,9 +116,9 @@ def parse_event_form(form) -> tuple[dict, dict]:
     deadline = _parse(form.get("registration_deadline"), "%Y-%m-%dT%H:%M")
     if deadline is None:
         errors["registration_deadline"] = "Enter a valid registration deadline."
-    elif data["event_date"] and start:
-        if deadline > datetime.combine(data["event_date"], start.time()):
-            errors["registration_deadline"] = "The deadline must be before the event starts."
+    elif data["event_date"] and start and deadline > datetime.combine(data["event_date"],
+                                                                          start.time()):
+        errors["registration_deadline"] = "The deadline must be before the event starts."
     data["registration_deadline"] = deadline
 
     club_id = (form.get("club_id") or "").strip()

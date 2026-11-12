@@ -3,8 +3,8 @@
 Start from a clean database: `flask --app wsgi seed --reset`, then `flask --app wsgi run`. Tick each line as you verify it. Record problems as GitHub issues.
 
 ## Automated tests first
-- [ ] `python -m pytest -q` passes (244 tests at the time of writing)
-- [ ] `python -m pyflakes app tests` prints nothing
+- [ ] `python -m pytest -q -n auto` passes (450 tests at the time of writing; install `requirements-dev.txt` first)
+- [ ] `ruff check app tests migrations` prints "All checks passed!"
 
 ## Public pages
 - [ ] Landing page loads; *Explore events* and *Log in* buttons work

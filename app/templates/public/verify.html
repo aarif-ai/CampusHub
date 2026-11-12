@@ -2,7 +2,7 @@
 {% block title %}Verify certificate{% endblock %}
 {% block content %}
 <div class="container">
-  <div class="ch-card ch-card-body ch-verify {{ 'ch-verify-ok' if certificate and not certificate.is_revoked else 'ch-verify-bad' }}">
+  <div class="ch-card ch-card-body ch-verify {{ 'ch-verify-ok' if certificate and not certificate.is_revoked else ('' if lookup else 'ch-verify-bad') }}">
     {% if certificate %}
       <div class="d-flex align-items-center gap-3 mb-3">
         {% if certificate.is_revoked %}
@@ -24,11 +24,23 @@
         {% if certificate.is_revoked %}<dt>Status</dt><dd class="text-danger fw-semibold">Revoked {{ certificate.revoked_at|fmt_date }}</dd>{% endif %}
       </dl>
     {% else %}
+      {% if lookup %}
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="ch-cert-seal"><i class="bi bi-shield-check"></i></span>
+        <div><h1 class="mb-0 fs-3">Verify a certificate</h1><span class="ch-muted small">Every CollegeHub certificate has an ID and a QR code.</span></div>
+      </div>
+      {% else %}
       <div class="d-flex align-items-center gap-3 mb-3">
         <i class="bi bi-x-octagon-fill text-danger fs-1"></i>
         <div><h1 class="mb-0 fs-3">Certificate not found</h1><span class="ch-muted small">No certificate matches this ID.</span></div>
       </div>
-      <p class="mb-0 ch-muted">Check the ID printed on the certificate. Code entered: <span class="ch-code">{{ code[:40] }}</span></p>
+      <p class="ch-muted">Check the ID printed on the certificate. Code entered: <span class="ch-code">{{ code[:40] }}</span></p>
+      {% endif %}
+      <form method="get" action="{{ url_for('main.verify_lookup') }}" class="d-flex gap-2">
+        <label class="visually-hidden" for="verify-code">Certificate ID</label>
+        <input class="form-control" id="verify-code" name="code" placeholder="e.g. CERT-2026-AB12CD34" maxlength="40" required autocomplete="off">
+        <button class="btn btn-primary" type="submit">Verify</button>
+      </form>
     {% endif %}
   </div>
 </div>

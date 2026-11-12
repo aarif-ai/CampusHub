@@ -527,8 +527,9 @@ def seed_demo_data() -> str:
     ratings = [(5, 5, 4, 4), (4, 5, 2, 4), (5, 4, 4, 5), (4, 4, 3, 4), (3, 4, 3, 3)]
     attendees = [r for r in Registration.query.filter_by(event_id=past.id).all()
                  if r.attendance is not None and r.student_id != students[0].id]
+    # strict=False: fewer attendees than prepared answers is fine.
     for (content, speakers, venue, organisation), comment, registration in zip(
-            ratings, comments, attendees):
+            ratings, comments, attendees, strict=False):
         db.session.add(EventFeedback(
             event_id=past.id, student_id=registration.student_id, rating_content=content,
             rating_speakers=speakers, rating_venue=venue, rating_organisation=organisation,

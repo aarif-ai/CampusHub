@@ -56,7 +56,7 @@ def update_task(task: LogisticsTask, actor, status: str | None,
 
 def readiness_summary(event: Event) -> dict:
     total = len(event.tasks)
-    counts = {s: 0 for s in C.TASK_STATUSES}
+    counts = dict.fromkeys(C.TASK_STATUSES, 0)
     for task in event.tasks:
         counts[task.status] += 1
     return {

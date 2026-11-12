@@ -230,7 +230,7 @@ def attendance_summary(event, at: datetime | None = None) -> dict:
     registrations = (Registration.query.filter_by(event_id=event.id, status=C.REG_CONFIRMED)
                      .order_by(Registration.created_at).all())
     rows = [student_attendance(r, at) for r in registrations]
-    counts = {state: 0 for state in C.ATTENDANCE_STATE_LABELS}
+    counts = dict.fromkeys(C.ATTENDANCE_STATE_LABELS, 0)
     for row in rows:
         counts[row["state"]] += 1
     return {

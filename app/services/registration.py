@@ -33,6 +33,11 @@ def register_student(student, event: Event) -> Registration:
                            "Complete your profile and wait for verification.",
                            "verification_required")
 
+    # Lock the event row until this registration is committed, so two students
+    # cannot both take the last seat (PostgreSQL row lock; SQLite already
+    # serialises writes, so FOR UPDATE is simply left out there).
+    db.session.execute(db.select(Event.id).where(Event.id == event.id).with_for_update())
+
     existing = Registration.query.filter_by(student_id=student.id, event_id=event.id).first()
     if existing and existing.is_confirmed:
         raise ServiceError("You are already registered for this event.", "duplicate")

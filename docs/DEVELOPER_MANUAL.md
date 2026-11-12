@@ -149,4 +149,4 @@ See the table in `README.md` and the commented `.env.example`. Variables are rea
 
 ## 17. Coding conventions
 
-PEP 8, type hints on service functions, docstrings on modules and public functions, no business logic in templates, every POST protected by CSRF, every mutating route behind `role_required`, user-facing strings in services/routes (not scattered in templates). Run `python -m pyflakes app tests` before committing.
+PEP 8, type hints on service functions, docstrings on modules and public functions, no business logic in templates, every POST protected by CSRF, every mutating route behind `role_required`, user-facing strings in services/routes (not scattered in templates). Run `ruff check app tests migrations` (rules in `ruff.toml`) and the tests before committing; CI runs both.
