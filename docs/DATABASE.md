@@ -32,7 +32,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
 | `attendances` | That a student came at all (first check-in) | **`registration_id` unique**: one row per registration |
-| `attendance_visits` | Every stay inside: entry time and exit time | **partial unique index: one open visit (no exit) per attendance**, so a student cannot be "inside" twice; CHECK exit ≥ entry; `exit_method` = qr / manual / corrected (entered later by the organizer, with `exit_reason`) |
+| `attendance_visits` | Every stay inside: entry time and exit time | **partial unique index: one open visit (no exit) per attendance**, so a student cannot be "inside" twice; CHECK exit ≥ entry; `exit_method` = qr / manual / corrected (entered later by the organizer, with `exit_reason`) / edited (added by the organizer); `edited_at`, `edited_by_id`, `edit_reason` record the last organizer correction (full history in `audit_logs`) |
 | `logistics_tasks` | Event-day checklist | status: pending / in_progress / completed |
 | `volunteer_opportunities` / `volunteer_applications` | Volunteer roles and applications | unique (`opportunity_id`, `student_id`) |
 | `certificates` | Issued certificates | unique (`student_id`, `event_id`); `cert_code` unique; `template_snapshot` (JSON) freezes the approved design used, `NULL` = default design |

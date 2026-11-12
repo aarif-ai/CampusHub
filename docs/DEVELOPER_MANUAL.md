@@ -70,7 +70,7 @@ List them all: `flask --app wsgi routes`.
 | `event_changes.py` | change requests for approved/published events: submit, withdraw, Department approval (re-validates, applies changed fields in place, notifies students and Logistics) or rejection |
 | `registration.py` | register, cancel, registration ID generation |
 | `qr.py` | signed token create/verify, PNG rendering |
-| `attendance.py` | `record_attendance(raw, event_id, scanner, mode)`: the single place an entry or exit scan becomes attendance; `student_attendance` / `attendance_summary`: time inside per student (visits clipped to the event window, summed), percentage and state; `set_missing_exit` for exits entered later (audited) |
+| `attendance.py` | `record_attendance(raw, event_id, scanner, mode)`: the single place an entry or exit scan becomes attendance; `student_attendance` / `attendance_summary`: time inside per student (visits clipped to the event window, summed), percentage and state; `set_missing_exit` for exits entered later (audited); `edit_visit`, `add_visit`, `remove_visit` let the organizer correct any visit (reason required, same-day and no-overlap checks, locked once the student has a certificate; audit log, activity trail and a notice to the student) |
 | `logistics.py` | default checklist, task updates, readiness summary |
 | `documents.py` | validate/store PDFs and cover images, path-traversal guard |
 | `certificates.py` | issue certificates, render PDF |

@@ -5,23 +5,24 @@
 {% set fix = can_fix if can_fix is defined else false %}
 {% if attendance.rows %}
 <div class="ch-table-wrap"><table class="ch-table">
-  <thead><tr><th>Student</th><th>Entries and exits</th><th>Time inside</th><th>% of event</th><th>Status</th></tr></thead>
+  <thead><tr><th>Student</th><th>Entries and exits</th><th>Time inside</th><th>% of event</th><th>Status</th>{% if fix %}<th><span class="visually-hidden">Edit</span></th>{% endif %}</tr></thead>
   <tbody>{% for row in attendance.rows %}
     <tr>
       <td><div class="d-flex align-items-center gap-2">{{ avatar(row.student, 'sm') }}<div>{{ row.student.name }}<span class="ch-sub ch-code">{{ row.registration.reg_code }}</span></div></div></td>
       <td class="small">
         {% for v in row.visits %}
-          <div>{{ v.entry_at|fmt_time }} &rarr; {% if v.exit_at %}{{ v.exit_at|fmt_time }}{% if v.is_corrected %} {{ badge('Entered later', 'warning', 'bi-pencil') }}{% endif %}{% else %}<em class="ch-muted">no exit</em>{% endif %}</div>
+          <div>{{ v.entry_at|fmt_time }} &rarr; {% if v.exit_at %}{{ v.exit_at|fmt_time }}{% else %}<em class="ch-muted">no exit</em>{% endif %}{% if v.is_edited %} {{ badge('Edited', 'warning', 'bi-pencil') }}{% elif v.is_corrected %} {{ badge('Entered later', 'warning', 'bi-pencil') }}{% endif %}</div>
         {% else %}{% if row.state == 'legacy' %}{{ row.attendance.scanned_at|fmt_time }} (entry only){% else %}<span class="ch-muted">-</span>{% endif %}{% endfor %}
       </td>
       <td>{{ format_duration(row.seconds) if row.seconds is not none else '-' }}</td>
       <td>{% if row.percent is not none %}<strong>{{ row.percent }}%</strong>{% else %}-{% endif %}</td>
       <td>{{ badge(C.ATTENDANCE_STATE_LABELS[row.state], C.ATTENDANCE_STATE_TONES[row.state]) }}</td>
+      {% if fix %}<td class="text-end">{% if event.status in ('published', 'completed') %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('organizer.attendance_edit', event_id=event.id, reg_id=row.registration.id) }}"><i class="bi bi-pencil me-1"></i>{{ 'Edit' if row.attendance else 'Add visit' }}</a>{% endif %}</td>{% endif %}
     </tr>
     {% if fix and row.state == 'exit_missing' %}
     {% set v = row.open_visit %}
     {% set suggested = event.end_datetime if event.end_datetime > v.entry_at else v.entry_at %}
-    <tr class="ch-fix-row"><td colspan="5">
+    <tr class="ch-fix-row"><td colspan="6">
       <form method="post" action="{{ url_for('organizer.visit_exit', visit_id=v.id) }}" class="row g-2 align-items-end">
         {{ csrf() }}
         <div class="col-md-3"><label class="form-label small mb-1" for="exit-{{ v.id }}">Exit time for {{ row.student.name }}</label>

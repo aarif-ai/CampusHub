@@ -1,0 +1,78 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, badge, csrf, avatar %}
+{% block title %}Attendance: {{ registration.student.name }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('organizer.event_manage', event_id=event.id, tab='attendance') }}"><i class="bi bi-arrow-left"></i> Attendance of {{ event.title }}</a></nav>
+{% call page_header('Attendance: ' ~ registration.student.name, event.title ~ ' · ' ~ (event.event_date|fmt_date) ~ ', ' ~ (event.start_time|fmt_time) ~ ' to ' ~ (event.end_time|fmt_time)) %}
+  {{ badge(C.ATTENDANCE_STATE_LABELS[row.state], C.ATTENDANCE_STATE_TONES[row.state]) }}
+{% endcall %}
+
+{% if locked %}<div class="alert alert-secondary ch-alert" role="alert"><i class="bi bi-lock me-2"></i>{{ locked }}</div>
+{% elif not editable %}<div class="alert alert-secondary ch-alert" role="alert"><i class="bi bi-lock me-2"></i>Attendance can be corrected once the event is published, and only for confirmed registrations.</div>
+{% else %}<div class="alert alert-info ch-alert" role="alert"><i class="bi bi-info-circle me-2"></i>Every change needs a reason. It is kept in the audit log and the event's activity, which the Department can see, and the student is notified.</div>{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% set can_edit = editable and not locked %}
+    {% for v in row.visits %}
+    <div class="ch-card ch-card-body mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="mb-0">Visit {{ loop.index }}</h2>
+        {% if v.is_edited %}{{ badge('Edited by ' ~ v.edited_by.name ~ ', ' ~ (v.edited_at|fmt_datetime), 'warning', 'bi-pencil') }}{% endif %}
+      </div>
+      <dl class="ch-kv mb-3">
+        <dt>Check-in</dt><dd>{{ v.entry_at|fmt_datetime }}<span class="ch-sub">{{ C.VISIT_METHOD_LABELS.get(v.entry_method, v.entry_method) }}{% if v.entry_by %} by {{ v.entry_by.name }} ({{ v.entry_by.role_label }}){% endif %}</span></dd>
+        <dt>Check-out</dt><dd>{% if v.exit_at %}{{ v.exit_at|fmt_datetime }}<span class="ch-sub">{{ C.VISIT_METHOD_LABELS.get(v.exit_method, v.exit_method) }}{% if v.exit_by %} by {{ v.exit_by.name }} ({{ v.exit_by.role_label }}){% endif %}</span>{% else %}<em class="ch-muted">Not checked out</em>{% endif %}</dd>
+        {% if v.exit_reason %}<dt>Exit note</dt><dd>{{ v.exit_reason }}</dd>{% endif %}
+        {% if v.edit_reason %}<dt>Last change</dt><dd>{{ v.edit_reason }}</dd>{% endif %}
+      </dl>
+      {% if can_edit %}
+      <form method="post" class="row g-2 align-items-end">
+        {{ csrf() }}<input type="hidden" name="visit_id" value="{{ v.id }}">
+        <div class="col-sm-6"><label class="form-label small mb-1" for="in-{{ v.id }}">Check-in time</label>
+          <input class="form-control form-control-sm" type="datetime-local" id="in-{{ v.id }}" name="entry_at" value="{{ v.entry_at.strftime('%Y-%m-%dT%H:%M') }}" required></div>
+        <div class="col-sm-6"><label class="form-label small mb-1" for="out-{{ v.id }}">Check-out time</label>
+          <input class="form-control form-control-sm" type="datetime-local" id="out-{{ v.id }}" name="exit_at" value="{{ v.exit_at.strftime('%Y-%m-%dT%H:%M') if v.exit_at else '' }}"></div>
+        <div class="col-12"><label class="form-label small mb-1" for="why-{{ v.id }}">Reason for the change</label>
+          <input class="form-control form-control-sm" id="why-{{ v.id }}" name="reason" minlength="5" maxlength="500" required placeholder="e.g. Scanner clock was wrong; student arrived at 10:05"></div>
+        <div class="col-12 d-flex flex-wrap gap-2">
+          <button class="btn btn-primary btn-sm" type="submit" name="action" value="save"><i class="bi bi-check-lg me-1"></i>Save changes</button>
+          <button class="btn btn-outline-danger btn-sm" type="submit" name="action" value="remove" data-confirm="Remove this visit? If it is the only one, the student will be marked as not attended."><i class="bi bi-trash me-1"></i>Remove visit</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="ch-card ch-card-body mb-3"><p class="mb-0 ch-muted">{{ registration.student.name }} has no recorded visits{% if row.state == 'legacy' %} (checked in at {{ row.attendance.scanned_at|fmt_time }}, before entry and exit scans existed){% endif %}.</p></div>
+    {% endfor %}
+
+    {% if can_edit %}
+    <div class="ch-card ch-card-body">
+      <h2 class="mb-2">Add a visit</h2>
+      <p class="small ch-muted">For a student who was present but was not scanned, for example because they came in through another door.</p>
+      <form method="post" class="row g-2 align-items-end">
+        {{ csrf() }}
+        <div class="col-sm-6"><label class="form-label small mb-1" for="in-new">Check-in time</label>
+          <input class="form-control form-control-sm" type="datetime-local" id="in-new" name="entry_at" value="{{ event.start_datetime.strftime('%Y-%m-%dT%H:%M') }}" required></div>
+        <div class="col-sm-6"><label class="form-label small mb-1" for="out-new">Check-out time</label>
+          <input class="form-control form-control-sm" type="datetime-local" id="out-new" name="exit_at" value="{{ event.end_datetime.strftime('%Y-%m-%dT%H:%M') if event.end_datetime <= now_local else '' }}"></div>
+        <div class="col-12"><label class="form-label small mb-1" for="why-new">Reason</label>
+          <input class="form-control form-control-sm" id="why-new" name="reason" minlength="5" maxlength="500" required placeholder="e.g. Entered by the side door; seen by the session chair"></div>
+        <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit" name="action" value="add"><i class="bi bi-plus-lg me-1"></i>Add visit</button></div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-4">
+    <div class="ch-card ch-card-body">
+      <div class="d-flex align-items-center gap-2 mb-3">{{ avatar(registration.student) }}<div><strong>{{ registration.student.name }}</strong><span class="ch-sub ch-code">{{ registration.reg_code }}</span></div></div>
+      <dl class="ch-kv">
+        <dt>Time inside</dt><dd>{{ format_duration(row.seconds) if row.seconds is not none else '-' }}</dd>
+        <dt>% of event</dt><dd>{{ (row.percent ~ '%') if row.percent is not none else '-' }}</dd>
+        <dt>Needed</dt><dd>{{ event.min_attendance_percent }}% for a certificate</dd>
+        <dt>Counted</dt><dd>{{ event.start_time|fmt_time }} to {{ event.end_time|fmt_time }} only</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

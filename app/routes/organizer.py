@@ -603,6 +603,61 @@ def visit_exit(visit_id):
     return _back_to(event, "attendance")
 
 
+def _form_datetime(field: str):
+    raw = (request.form.get(field) or "").strip()
+    try:
+        return datetime.strptime(raw, "%Y-%m-%dT%H:%M") if raw else None
+    except ValueError:
+        return None
+
+
+@bp.route("/events/<int:event_id>/attendance/<int:reg_id>", methods=["GET", "POST"])
+@role_required(C.ORGANIZER)
+def attendance_edit(event_id, reg_id):
+    """Correct one student's door attendance: change, add or remove visits."""
+    event = _own_event(event_id)
+    registration = db.get_or_404(Registration, reg_id)
+    if registration.event_id != event.id:
+        abort(404)
+    if request.method == "POST":
+        action = request.form.get("action")
+        reason = request.form.get("reason", "")
+        visit = None
+        if action in ("save", "remove"):
+            visit = db.get_or_404(AttendanceVisit, request.form.get("visit_id", type=int) or 0)
+            if visit.attendance.registration_id != registration.id:
+                abort(404)
+        try:
+            if action == "save":
+                attendance_service.edit_visit(visit, current_user, _form_datetime("entry_at"),
+                                              _form_datetime("exit_at"), reason)
+                flash("Visit updated. The student has been notified.", "success")
+            elif action == "remove":
+                attendance_service.remove_visit(visit, current_user, reason)
+                flash("Visit removed. The student has been notified.", "info")
+            elif action == "add":
+                attendance_service.add_visit(registration, current_user,
+                                             _form_datetime("entry_at"),
+                                             _form_datetime("exit_at"), reason)
+                flash("Visit added. The student has been notified.", "success")
+            else:
+                flash("Choose what to do.", "danger")
+        except ServiceError as exc:
+            db.session.rollback()
+            flash(exc.message, "danger")
+        return redirect(url_for("organizer.attendance_edit", event_id=event.id,
+                                reg_id=registration.id))
+    db.session.refresh(registration)
+    return render_template(
+        "organizer/attendance_edit.html", event=event, registration=registration,
+        row=attendance_service.student_attendance(registration),
+        format_duration=attendance_service.format_duration,
+        locked=attendance_service.edit_locked_reason(registration),
+        editable=event.status in (C.PUBLISHED, C.COMPLETED) and registration.is_confirmed,
+        now_local=now(),
+    )
+
+
 @bp.route("/events/<int:event_id>/attendance.csv")
 @role_required(C.ORGANIZER)
 def attendance_export(event_id):

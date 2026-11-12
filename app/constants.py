@@ -197,6 +197,13 @@ SCAN_MODES = (SCAN_ENTRY, SCAN_EXIT)
 DEFAULT_MIN_ATTENDANCE_PERCENT = 75
 # An exit scan this soon after the entry is treated as an accidental re-scan.
 MIN_VISIT_MINUTES = 2
+# How an entry or exit was recorded, as shown beside each time.
+VISIT_METHOD_LABELS = {
+    "qr": "QR scan",
+    "manual": "ID typed at the door",
+    "corrected": "entered later by the organizer",
+    "edited": "added by the organizer",
+}
 # Per-student attendance state, as shown to the organizer and the Department.
 ATT_ABSENT = "absent"              # registered, never checked in
 ATT_INSIDE = "inside"              # checked in, event still running
@@ -359,6 +366,7 @@ ACT_TEMPLATE_REJECTED = "template.rejected"
 ACT_SCHEDULE_ADJUSTED = "schedule.adjusted"
 ACT_CERTIFICATES_ISSUED = "certificates.issued"
 ACT_REMARKS_SEEN = "remarks.seen"
+ACT_ATTENDANCE_EDITED = "attendance.edited"
 
 # code -> (label, Bootstrap icon, tone)
 ACTIVITY = {
@@ -382,6 +390,7 @@ ACTIVITY = {
     ACT_SCHEDULE_ADJUSTED: ("Schedule adjusted", "bi-clock-history", "neutral"),
     ACT_CERTIFICATES_ISSUED: ("Certificates issued", "bi-patch-check", "success"),
     ACT_REMARKS_SEEN: ("Remarks read by the organizer", "bi-check2-all", "neutral"),
+    ACT_ATTENDANCE_EDITED: ("Attendance corrected by the organizer", "bi-pencil-square", "warning"),
 }
 ACTIVITY_ACTIONS = tuple(ACTIVITY)
 

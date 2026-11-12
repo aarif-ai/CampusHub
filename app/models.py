@@ -774,14 +774,23 @@ class AttendanceVisit(db.Model):
     entry_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     exit_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     exit_reason = db.Column(db.Text)          # required when an exit is entered later
+    # Last correction by the organizer (the full history is in the audit log).
+    edited_at = db.Column(db.DateTime)
+    edited_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    edit_reason = db.Column(db.Text)
 
     attendance = db.relationship("Attendance", back_populates="visits")
     entry_by = db.relationship("User", foreign_keys=[entry_by_id])
     exit_by = db.relationship("User", foreign_keys=[exit_by_id])
+    edited_by = db.relationship("User", foreign_keys=[edited_by_id])
 
     @property
     def is_corrected(self) -> bool:
         return self.exit_method == "corrected"
+
+    @property
+    def is_edited(self) -> bool:
+        return self.edited_at is not None
 
 
 class LogisticsTask(db.Model):
