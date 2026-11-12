@@ -2,6 +2,14 @@
 (function () {
   'use strict';
 
+  /* Phones: tab rows scroll sideways, so bring the selected tab into view. */
+  document.querySelectorAll('.nav-tabs .nav-link.active').forEach(function (tab) {
+    var row = tab.closest('.nav-tabs');
+    if (row && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    }
+  });
+
   /* Confirm dialogs: <form data-confirm="Are you sure?">, or the same
      attribute on one submit button when a form has several actions. */
   document.addEventListener('submit', function (event) {
