@@ -1,0 +1,35 @@
+{# Feedback results for one event. Expects: feedback (feedback.summary), show_names (bool). #}
+{% from "components/macros.html" import empty_state, meter %}
+{% if feedback.count %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ch-card ch-card-body h-100">
+      <div class="d-flex align-items-baseline gap-2 mb-1"><span class="ch-rating-big">{{ feedback.overall }}</span><span class="ch-muted">out of 5</span></div>
+      <p class="small ch-muted">{{ feedback.count }} response{{ 's' if feedback.count != 1 }} from {{ feedback.attended }} attendee{{ 's' if feedback.attended != 1 }} ({{ feedback.response_rate }}%)</p>
+      {% for key, label in C.FEEDBACK_QUESTIONS %}
+      {% set avg = feedback.averages[key] %}
+      <div class="mb-3"><div class="d-flex justify-content-between small"><span>{{ label }}</span><strong>{{ avg if avg is not none else '–' }}</strong></div>
+        {{ meter(((avg or 0) * 20)|round|int) }}</div>
+      {% endfor %}
+      <h3 class="fs-6 mt-4 mb-2">Overall ratings</h3>
+      {% for value in [5, 4, 3, 2, 1] %}
+      {% set n = feedback.distribution[value] %}
+      <div class="d-flex align-items-center gap-2 small mb-1"><span class="ch-dist-label">{{ value }} &middot; {{ C.FEEDBACK_SCALE[value] }}</span>
+        <div class="flex-grow-1">{{ meter((n * 100 / feedback.count)|round|int) }}</div><span class="ch-dist-count">{{ n }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="ch-card h-100">
+      <div class="ch-card-head"><h2>Comments ({{ feedback.comments|length }})</h2><span class="small ch-muted">{{ 'With names: visible to the Department only' if show_names else 'Anonymous' }}</span></div>
+      {% if feedback.comments %}<ul class="ch-list">{% for f in feedback.comments %}
+        <li><div class="d-flex justify-content-between gap-2 small mb-1"><strong>{{ f.student.name if show_names else 'Attendee' }}</strong><span class="ch-muted">{{ f.overall }} / 5</span></div>
+          <p class="small mb-0 ch-pre">{{ f.comment }}</p></li>
+      {% endfor %}</ul>
+      {% else %}<div class="ch-card-body"><p class="small ch-muted mb-0">No written comments yet.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="ch-card">{{ empty_state('bi-chat-heart', 'No feedback yet', 'Attendees are asked for feedback when the event is marked completed. Results appear here as they come in.') }}</div>
+{% endif %}

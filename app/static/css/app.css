@@ -655,3 +655,13 @@ a.ch-stat:hover { border-color: var(--ch-border-strong); box-shadow: var(--ch-sh
 .ch-qmsg-file { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--ch-text-sm); font-weight: 600; overflow-wrap: anywhere; }
 @media (max-width: 575.98px) { .ch-qmsg { max-width: 100%; } }
 .ch-kv .ch-code-nowrap { white-space: nowrap; }
+
+/* Event feedback */
+.ch-rating { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ch-rating .btn { display: flex; flex-direction: column; align-items: center; min-width: 5.25rem; padding: var(--sp-2) var(--sp-3); line-height: 1.2; }
+.ch-rating .btn span { font-size: var(--ch-text-xs); font-weight: 400; }
+.ch-rating-big { font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.ch-dist-label { flex: 0 0 7.5rem; }
+.ch-dist-count { flex: 0 0 1.5rem; text-align: right; }
+.ch-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .ch-rating .btn { min-width: calc(33.333% - var(--sp-2)); } }

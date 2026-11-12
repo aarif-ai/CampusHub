@@ -459,3 +459,16 @@ ABOUT_ORGANIZER = "organizer"
 ABOUT_BOTH = "both"
 ABOUT_OPTIONS = ((ABOUT_STUDENT, "The student"), (ABOUT_ORGANIZER, "The Organizing Committee"),
                  (ABOUT_BOTH, "Both sides"))
+
+# --- Event feedback -----------------------------------------------------------
+# Students who attended rate the event once it is over. Each question is 1-5;
+# "speakers" may be skipped for events without speakers.
+FEEDBACK_QUESTIONS = (
+    ("content", "Content and topics"),
+    ("speakers", "Speakers and presenters"),
+    ("venue", "Venue and arrangements"),
+    ("organisation", "Organisation and timing"),
+)
+FEEDBACK_OPTIONAL = ("speakers",)
+FEEDBACK_SCALE = {1: "Poor", 2: "Fair", 3: "Good", 4: "Very good", 5: "Excellent"}
+FEEDBACK_MAX_COMMENT = 1000

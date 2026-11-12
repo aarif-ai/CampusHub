@@ -45,6 +45,8 @@
     </div>
   </div>
 </div>
+<h2 class="mt-4 mb-3">Feedback</h2>
+{% with show_names = true %}{% include 'partials/_feedback_summary.html' %}{% endwith %}
 <div class="ch-card mt-4 no-print">
   <div class="ch-card-head"><h2>Activity</h2><span class="small ch-muted">What has happened to this event, newest first. The Organizer sees the same list.</span></div>
   {% include 'partials/_activity.html' %}

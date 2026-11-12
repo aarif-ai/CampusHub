@@ -15,7 +15,11 @@
         <span class="ch-sub ch-code">{{ c.cert_code }}</span>
       </div>
       <div class="d-grid gap-2">
+        {% if c.id in blocked %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('student.feedback', event_id=c.event_id) }}"><i class="bi bi-chat-heart me-1"></i>Give feedback to download</a>
+        {% else %}
         <a class="btn btn-primary btn-sm" href="{{ url_for('student.certificate_download', cert_id=c.id) }}"><i class="bi bi-download me-1"></i>PDF</a>
+        {% endif %}
         <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.verify_certificate', code=c.cert_code) }}" target="_blank" rel="noopener">Verify</a>
       </div>
     </div>

@@ -339,6 +339,8 @@ def change_status(event: Event, target: str, actor, remarks: str | None = None) 
     elif target == C.COMPLETED:
         event.completed_at = now()
         activity.log(event, actor, C.ACT_COMPLETED)
+        from app.services.feedback import invite_attendees   # avoids an import cycle
+        invite_attendees(event)
         notify(event.organizer, f"'{event.title}' is completed. You can now issue certificates.",
                f"/organizer/events/{event.id}?tab=certificates")
     elif target == C.SUBMITTED:

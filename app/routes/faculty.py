@@ -16,6 +16,7 @@ from app.services import certificate_templates as template_service
 from app.services import certificates as cert_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import feedback as feedback_service
 from app.services import queries as query_service
 from app.services import sessions as session_service
 from app.services.announcements import announcements_for, create_announcement
@@ -252,6 +253,7 @@ def report(event_id):
         readiness=logistics_service.readiness_summary(event),
         registrations=registrations, now_local=now(),
         timeline=activity.timeline(event),
+        feedback=feedback_service.summary(event),
     )
 
 

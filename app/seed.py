@@ -16,7 +16,7 @@ from app import constants as C
 from app.extensions import db
 from app.models import (
     Announcement, Attendance, AttendanceVisit, Certificate, Club, Event, EventActivity,
-    EventDocument, EventSession, QueryMessage, StudentQuery,
+    EventDocument, EventFeedback, EventSession, QueryMessage, StudentQuery,
     Registration, StudentProfile, User, VolunteerApplication,
     VolunteerOpportunity,
 )
@@ -502,6 +502,27 @@ def seed_demo_data() -> str:
                    (students[1], "I registered for the hackathon alone. A friend wants to join "
                                  "my team. How do we register as a team?"),
                ])
+
+    # --- Feedback for the finished workshop -----------------------------------------------
+    # Aisha (the main demo student) has not given hers yet, so the demo shows
+    # "Give feedback to download" on her certificate.
+    db.session.flush()
+    comments = [
+        "The hands-on notebooks were the best part. More time for questions next time.",
+        "Great speaker, but the lab got very warm after lunch.",
+        None,
+        "Clear explanations. Please share the slides before the session.",
+        "Too fast in the second half for beginners.",
+    ]
+    ratings = [(5, 5, 4, 4), (4, 5, 2, 4), (5, 4, 4, 5), (4, 4, 3, 4), (3, 4, 3, 3)]
+    attendees = [r for r in Registration.query.filter_by(event_id=past.id).all()
+                 if r.attendance is not None and r.student_id != students[0].id]
+    for (content, speakers, venue, organisation), comment, registration in zip(
+            ratings, comments, attendees):
+        db.session.add(EventFeedback(
+            event_id=past.id, student_id=registration.student_id, rating_content=content,
+            rating_speakers=speakers, rating_venue=venue, rating_organisation=organisation,
+            comment=comment, created_at=past.completed_at + timedelta(hours=6)))
 
     # --- Activity trail (so the demo timelines are not empty) -----------------------------
     for event in Event.query.order_by(Event.id).all():

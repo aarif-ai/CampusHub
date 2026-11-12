@@ -12,7 +12,7 @@
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
-  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','announcements':'Announcements','activity':'Activity'} %}
+  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','feedback':'Feedback','announcements':'Announcements','activity':'Activity'} %}
   {% for t in tabs %}
   <li class="nav-item"><a class="nav-link {{ 'active' if t == tab }}" href="{{ url_for('organizer.event_manage', event_id=event.id, tab=t) }}">{{ labels[t] }}</a></li>
   {% endfor %}
@@ -304,6 +304,17 @@
     </div>
   </div>
 </div>
+
+{# ===== FEEDBACK ===== #}
+{% elif tab == 'feedback' %}
+<div class="ch-card ch-card-body mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div><h2 class="mb-1">Feedback before certificates</h2>
+    <p class="small ch-muted mb-0">{% if event.feedback_required %}<strong>On.</strong> Students must give feedback before they can download their certificate.{% else %}<strong>Off.</strong> Students can download their certificate without giving feedback; they are still asked for it.{% endif %}</p></div>
+  <form method="post" action="{{ url_for('organizer.feedback_setting', event_id=event.id) }}">{{ csrf() }}
+    <input type="hidden" name="required" value="{{ '0' if event.feedback_required else '1' }}">
+    <button class="btn btn-outline-secondary btn-sm" type="submit">{{ 'Turn off' if event.feedback_required else 'Require feedback' }}</button></form>
+</div>
+{% with show_names = false %}{% include 'partials/_feedback_summary.html' %}{% endwith %}
 
 {# ===== ACTIVITY ===== #}
 {% elif tab == 'activity' %}

@@ -29,6 +29,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | `student_queries` | One conversation a student raised with the Organizing Committee | `code` unique (`Q-2026-0042`); `status` open / answered / resolved (CHECK); `awaiting_since` and `first_response_at` drive the response-time figures; `reported_at` and `suspended_at` are the moderation flags; `event_id` optional |
 | `query_messages` | The messages of a conversation, with at most one private attachment each | deleted only with the conversation |
 | `query_moderation` | Reports, warnings, suspensions, restores and blocks, with the person each one is about | `target_id` gives the per-person record |
+| `event_feedback` | One attendee's ratings of an event (content, speakers, venue, organisation, 1-5) and an optional comment | unique (`student_id`, `event_id`); CHECK 1-5 on each rating, `rating_speakers` may be NULL (no speakers); deleted with the event. `events.feedback_required` (default on for new events, off for events that existed before) gates the certificate download |
 | `event_documents` | Uploaded official PDFs | `stored_filename` unique; `extracted_text` holds the PDF text with `[[Page N]]` markers |
 | `registrations` | A student's registration | **unique (`student_id`, `event_id`)**; `reg_code` unique |
 | `attendances` | That a student came at all (first check-in) | **`registration_id` unique**: one row per registration |

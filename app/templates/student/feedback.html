@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import page_header, csrf, empty_state %}
+{% block title %}Feedback: {{ event.title }}{% endblock %}
+{% block content %}
+<nav class="small mb-3"><a class="ch-link" href="{{ url_for('student.registrations') }}"><i class="bi bi-arrow-left"></i> My registrations</a></nav>
+{% call page_header('How was ' ~ event.title ~ '?', event.event_date|fmt_date ~ ' · ' ~ event.venue) %}{% endcall %}
+
+{% if given %}
+<div class="ch-card ch-mw-md">{{ empty_state('bi-heart', 'Thank you for your feedback', 'You rated this event ' ~ given.overall ~ ' out of 5. The organizers read every response.', 'My certificates', url_for('student.certificates')) }}</div>
+{% elif reason %}
+<div class="alert alert-info ch-alert ch-mw-md" role="alert"><i class="bi bi-info-circle me-2"></i>{{ reason }}</div>
+{% else %}
+<form method="post" class="ch-card ch-card-body ch-mw-md" novalidate>
+  {{ csrf() }}
+  <p class="small ch-muted mb-4">Your answers are anonymous to the organizers. Feedback is final once sent.{% if event.feedback_required %} It is needed to download your certificate.{% endif %}</p>
+  {% for key, label in C.FEEDBACK_QUESTIONS %}
+  <fieldset class="mb-4">
+    <legend class="form-label fw-semibold fs-6 mb-2">{{ label }}</legend>
+    <div class="ch-rating" role="radiogroup">
+      {% for value, word in C.FEEDBACK_SCALE.items() %}
+      <input class="btn-check" type="radio" name="{{ key }}" id="{{ key }}-{{ value }}" value="{{ value }}" {{ 'checked' if form.get(key) == value }} required>
+      <label class="btn btn-outline-primary" for="{{ key }}-{{ value }}"><strong>{{ value }}</strong><span>{{ word }}</span></label>
+      {% endfor %}
+      {% if key in C.FEEDBACK_OPTIONAL %}
+      <input class="btn-check" type="radio" name="{{ key }}" id="{{ key }}-na" value="na" {{ 'checked' if key in form and form.get(key) is none }}>
+      <label class="btn btn-outline-secondary" for="{{ key }}-na"><strong>&ndash;</strong><span>No speakers</span></label>
+      {% endif %}
+    </div>
+    {% if errors.get(key) %}<div class="text-danger small mt-1">{{ errors[key] }}</div>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <div class="mb-4"><label class="form-label fw-semibold" for="comment">Anything else? <span class="ch-muted fw-normal">(optional)</span></label>
+    <textarea class="form-control" id="comment" name="comment" rows="4" maxlength="{{ C.FEEDBACK_MAX_COMMENT }}" placeholder="What worked well, and what should change next time?">{{ form.get('comment') or '' }}</textarea>
+    {% if errors.get('comment') %}<div class="text-danger small mt-1">{{ errors.comment }}</div>{% endif %}</div>
+  <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Send feedback</button>
+</form>
+{% endif %}
+{% endblock %}

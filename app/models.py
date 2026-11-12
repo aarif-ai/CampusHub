@@ -300,6 +300,11 @@ class Event(db.Model):
     min_attendance_percent = db.Column(
         db.Integer, nullable=False, default=C.DEFAULT_MIN_ATTENDANCE_PERCENT,
         server_default=str(C.DEFAULT_MIN_ATTENDANCE_PERCENT))
+    # Students must give feedback before they can download the certificate.
+    # New events start with it on; events created before feedback existed
+    # (server default) keep their certificates downloadable.
+    feedback_required = db.Column(db.Boolean, nullable=False, default=True,
+                                  server_default=db.false())
 
     organizer_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     club_id = db.Column(db.Integer, db.ForeignKey("clubs.id"))
@@ -347,6 +352,10 @@ class Event(db.Model):
     sessions = db.relationship(
         "EventSession", back_populates="event", cascade="all, delete-orphan",
         order_by="[EventSession.start_time, EventSession.id]",
+    )
+    feedback = db.relationship(
+        "EventFeedback", back_populates="event", cascade="all, delete-orphan",
+        order_by="EventFeedback.id.desc()",
     )
     activities = db.relationship(
         "EventActivity", back_populates="event", cascade="all, delete-orphan",
@@ -1147,3 +1156,48 @@ class QueryModeration(db.Model):
     @property
     def label(self) -> str:
         return C.MODERATION_LABELS[self.action]
+
+
+class EventFeedback(db.Model):
+    """One student's ratings of an event they attended (one per student and
+    event, final once submitted). Anonymous to the Organizer; the Department
+    can see who wrote it."""
+    __tablename__ = "event_feedback"
+    __table_args__ = (
+        UniqueConstraint("student_id", "event_id", name="uq_feedback_student_event"),
+        CheckConstraint("rating_content BETWEEN 1 AND 5", name="ck_feedback_content"),
+        CheckConstraint("rating_speakers IS NULL OR rating_speakers BETWEEN 1 AND 5",
+                        name="ck_feedback_speakers"),
+        CheckConstraint("rating_venue BETWEEN 1 AND 5", name="ck_feedback_venue"),
+        CheckConstraint("rating_organisation BETWEEN 1 AND 5", name="ck_feedback_organisation"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    student_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    rating_content = db.Column(db.Integer, nullable=False)
+    rating_speakers = db.Column(db.Integer)          # None: no speakers / not applicable
+    rating_venue = db.Column(db.Integer, nullable=False)
+    rating_organisation = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, nullable=False, default=now)
+
+    event = db.relationship("Event", back_populates="feedback")
+    student = db.relationship("User")
+
+    def rating(self, key: str):
+        return getattr(self, f"rating_{key}")
+
+    @property
+    def overall_exact(self) -> float:
+        """Average of the questions this student answered (unrounded, for
+        averaging across responses without rounding twice)."""
+        values = [self.rating(k) for k, _label in C.FEEDBACK_QUESTIONS
+                  if self.rating(k) is not None]
+        return sum(values) / len(values)
+
+    @property
+    def overall(self) -> float:
+        return round(self.overall_exact, 1)

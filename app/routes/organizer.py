@@ -25,6 +25,7 @@ from app.services import event_changes
 from app.services import documents as doc_service
 from app.services import events as event_service
 from app.services import logistics as logistics_service
+from app.services import feedback as feedback_service
 from app.services import queries as query_service
 from app.services import sessions as session_service
 from app.services.announcements import create_announcement
@@ -35,7 +36,7 @@ from app.utils import is_safe_redirect, now
 bp = Blueprint("organizer", __name__, url_prefix="/organizer")
 
 TABS = ("overview", "schedule", "registrations", "attendance", "documents", "logistics",
-        "volunteers", "certificates", "announcements", "activity")
+        "volunteers", "certificates", "feedback", "announcements", "activity")
 
 
 def _own_event(event_id: int) -> Event:
@@ -283,6 +284,7 @@ def event_manage(event_id):
     return render_template(
         "organizer/event_manage.html", event=event, tab=tab, tabs=TABS,
         timeline=activity.timeline(event) if tab == "activity" else [],
+        feedback=feedback_service.summary(event) if tab == "feedback" else None,
         review_opened=(activity.under_review(event, C.REVIEW_PROPOSAL)
                        if event.status == C.SUBMITTED else None),
         change_opened=(activity.under_review(event, C.REVIEW_CHANGE)
@@ -865,3 +867,14 @@ def query_resolve(query_id):
 def query_report(query_id):
     query = db.get_or_404(StudentQuery, query_id)
     return query_helpers.report(query, url_for("organizer.query_detail", query_id=query.id))
+
+
+@bp.route("/events/<int:event_id>/feedback-setting", methods=["POST"])
+@role_required(C.ORGANIZER)
+def feedback_setting(event_id):
+    event = _own_event(event_id)
+    required = request.form.get("required") == "1"
+    feedback_service.set_required(event, current_user, required)
+    flash("Students must now give feedback before downloading their certificate." if required
+          else "Certificates can now be downloaded without giving feedback.", "success")
+    return _back_to(event, "feedback")
