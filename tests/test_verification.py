@@ -11,7 +11,7 @@ from app.services.registration import register_student
 from app.services.volunteering import apply_for_opportunity
 from tests.conftest import PASSWORD, login, make_event, make_user
 
-BADGE = "Verified CollegeHub Member"
+BADGE = "Verified CampusHub Member"
 
 
 def complete_profile(student):
@@ -39,7 +39,7 @@ def test_pending_student_sees_pending_message_and_no_badge(client, pending):
     login(client, pending)
     page = client.get("/student/profile").get_data(as_text=True)
     assert "Verification Pending" in page
-    assert "waiting for review by the CollegeHub Organizing Committee" in page
+    assert "waiting for review by the CampusHub Organizing Committee" in page
     assert BADGE not in page and "ch-verified" not in page
 
 
@@ -71,11 +71,11 @@ def test_badge_is_rendered_only_for_verified_status(client, app, users):
         assert not pia.is_verified
     login(client, users["organizer"])
     listing = client.get(f"/organizer/members/{pia.id}").get_data(as_text=True)
-    assert 'aria-label="Verified CollegeHub Member"' not in listing
+    assert 'aria-label="Verified CampusHub Member"' not in listing
     pia.verification_status = C.VERIFY_VERIFIED
     db.session.commit()
     listing = client.get(f"/organizer/members/{pia.id}").get_data(as_text=True)
-    assert 'aria-label="Verified CollegeHub Member"' in listing
+    assert 'aria-label="Verified CampusHub Member"' in listing
 
 
 def test_rejection_needs_a_reason_and_stores_it(client, users, pending):

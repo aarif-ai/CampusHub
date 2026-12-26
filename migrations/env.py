@@ -16,7 +16,7 @@ logger = logging.getLogger('alembic.env')
 
 
 def get_engine():
-    # CollegeHub uses Flask-SQLAlchemy 3.x, where ``db.engine`` is the API
+    # CampusHub uses Flask-SQLAlchemy 3.x, where ``db.engine`` is the API
     # (``get_engine()`` is deprecated and removed in 3.2).
     return current_app.extensions['migrate'].db.engine
 

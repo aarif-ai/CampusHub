@@ -22,7 +22,7 @@
         {% elif o.slots_left <= 0 %}
           {{ badge('Full', 'danger') }}
         {% elif not current_user.is_verified %}
-          <div class="small ch-muted"><i class="bi bi-lock me-1"></i>Only Verified CollegeHub Members can volunteer. <a href="{{ url_for('student.profile') }}#verification">See verification status</a></div>
+          <div class="small ch-muted"><i class="bi bi-lock me-1"></i>Only Verified CampusHub Members can volunteer. <a href="{{ url_for('student.profile') }}#verification">See verification status</a></div>
         {% else %}
         <form method="post" action="{{ url_for('student.volunteer_apply', opp_id=o.id) }}" class="d-flex flex-wrap gap-2">
           {{ csrf() }}

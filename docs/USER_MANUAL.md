@@ -1,8 +1,8 @@
-# CollegeHub user manual
+# CampusHub user manual
 
 For students, organizers, the logistics team and the Department. No technical knowledge needed.
 
-**Signing in**: open the CollegeHub address, choose **Log in**, enter your username (or email) and password. Students create their own account with **Create account** (username, email, password, confirm). The Organizer and Logistics accounts are not self-registered: the Department creates the Organizer account, and the Organizer creates the Logistics account. Use **Sign out** (bottom of the left menu) when you finish on a shared computer.
+**Signing in**: open the CampusHub address, choose **Log in**, enter your username (or email) and password. Students create their own account with **Create account** (username, email, password, confirm). The Organizer and Logistics accounts are not self-registered: the Department creates the Organizer account, and the Organizer creates the Logistics account. Use **Sign out** (bottom of the left menu) when you finish on a shared computer.
 
 ---
 
@@ -20,7 +20,7 @@ Complete your profile (photo, phone, department, branch, semester, section, opti
 | Status | Meaning |
 |--------|---------|
 | Pending | Waiting for the Organizer. |
-| Verified | You are a **Verified CollegeHub Member** and get a blue badge. |
+| Verified | You are a **Verified CampusHub Member** and get a blue badge. |
 | Rejected | The Organizer gave a reason. Fix your profile and press **Resubmit**. |
 | Suspended | Access is limited; contact the Organizer. |
 
@@ -100,7 +100,7 @@ A student can hold one certificate of each type for an event (one per name for c
 **Issued certificates** lists every certificate. **Revoke** one issued by mistake (a reason is required): the student is told, it can no longer be downloaded, and its verification page says **Certificate revoked**. You can then issue a correct one; it gets a new ID. Revoking a student's participation certificate also unlocks their attendance for correction.
 
 ### Design the certificate (optional)
-The default CollegeHub certificate needs no approval. To customise it, open **Certificates → Customise design**:
+The default CampusHub certificate needs no approval. To customise it, open **Certificates → Customise design**:
 1. **Wording**: the title of the participation certificate (Participation, Achievement, Volunteering or a custom title). Under **Wording for awards** you can also change the title and text of Appreciation, Merit and custom awards; each has a **preview** link, the opening line and the text after the student's name. Only these placeholders work: `{student_name}`, `{event_title}`, `{event_date}`, `{venue}`, `{club}`.
 2. **Look**: colour theme, a left and right logo, and optionally a background image instead of the border.
 3. **Signatures** (up to 3): *Me*, *a Department member*, or *someone else* (for example the HOD or Principal: type the name and upload their signature image). Your own and Department members' signatures come from **My e-signature** in the menu.
@@ -151,7 +151,7 @@ Open **My events → Manage**. The **Overview** tab shows the status:
 Rules: capacity cannot go below the number of students already registered, the date cannot be in the past, and the registration deadline must be before the event starts. Only one pending request per event.
 
 ### Venue clashes
-If another submitted, approved or published event is booked at the same venue at an overlapping time on the same day, CollegeHub shows a **Venue clash** warning when you save, on the event's Overview, and to the Department during review. It is a warning, not a block: choose another venue or time, or explain in your note. Venue names are compared ignoring capitals and extra spaces, so spell the venue the same way each time.
+If another submitted, approved or published event is booked at the same venue at an overlapping time on the same day, CampusHub shows a **Venue clash** warning when you save, on the event's Overview, and to the Department during review. It is a warning, not a block: choose another venue or time, or explain in your note. Venue names are compared ignoring capitals and extra spaces, so spell the venue the same way each time.
 
 ### Upload the official document (powers the AI)
 **Documents & AI** tab → choose a PDF → **Upload**. Use a PDF with real text (not a photo of a page). The AI assistant answers student questions from it. The page tells you if no readable text was found.
@@ -187,7 +187,7 @@ The Department reads every conversation. It can send a warning, or suspend a con
 3. **Add a task** for anything extra. Readiness = completed tasks ÷ all tasks.
 
 ### Tick off sessions on the event day
-Open the event: **Session progress** lists the schedule. From the day of the event (published events only), press **Start** when a session begins, **Done** when it ends, or **Skip** if it is cancelled. **Undo** puts a session back if you pressed the wrong button. CollegeHub records the actual start and end times, so the organizer and the Department see planned versus actual, and sessions starting late or running over are flagged.
+Open the event: **Session progress** lists the schedule. From the day of the event (published events only), press **Start** when a session begins, **Done** when it ends, or **Skip** if it is cancelled. **Undo** puts a session back if you pressed the wrong button. CampusHub records the actual start and end times, so the organizer and the Department see planned versus actual, and sessions starting late or running over are flagged.
 
 ### Scan QR codes at the door (entry and exit)
 1. Open the event and press **Open QR scanner** (only published events).
@@ -217,7 +217,7 @@ Open the event: **Session progress** lists the schedule. From the day of the eve
    - **Reject with remarks**: remarks are required, so the organizer knows what to fix.
    - A **Venue clash** warning appears if another event is booked at the same venue and time.
 3a. **Changes to live events** (also under **Event proposals**): when the organizer edits an approved or published event, review the before/after table and the organizer's reason, then **Approve and apply** or **Reject with remarks**. Approval updates only those details; registrations and QR tickets are kept and registered students are notified.
-3b. **Certificate designs** (also under **Event proposals**): open the design, check the preview PDF and every signature. Signatures marked *uploaded by organizer* belong to people outside CollegeHub (HOD, Principal): approve only if they agreed to sign. **Approve design** or **Request changes** with remarks.
+3b. **Certificate designs** (also under **Event proposals**): open the design, check the preview PDF and every signature. Signatures marked *uploaded by organizer* belong to people outside CampusHub (HOD, Principal): approve only if they agreed to sign. **Approve design** or **Request changes** with remarks.
 4. **Monitor events**: every event with registered, attended and readiness. Open **Report** for the live **schedule and progress** (planned versus actual times, late or overrunning sessions), participants and the checklist; **Print report** makes a paper copy. **Edit schedule** lets the Department adjusts, add or remove sessions of a live event directly; the organizer is notified.
 4a. **Activity**: the review page of a proposal, change request or certificate design and the event **Report** all end with the event's activity list. Opening something that is waiting for your decision records "opened for review" under your name and notifies the Organizer, once per submission however often you open it. Your decisions and remarks are recorded and sent to the Organizer, and the list shows when the Organizer has read your remarks.
 4a1. **Certificates**: the event **Report** lists every certificate issued, with its type. You can revoke one too, with a reason.

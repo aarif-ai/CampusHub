@@ -1,7 +1,7 @@
 """QR token creation, verification and image rendering.
 
 The QR code holds a *signed* token containing the registration ID. Signing
-means a printed or edited code that was not issued by CollegeHub fails
+means a printed or edited code that was not issued by CampusHub fails
 verification. The server still looks the registration up in the database
 for every scan, so the token alone never grants attendance.
 """

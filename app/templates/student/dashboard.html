@@ -9,7 +9,7 @@
 {% if not current_user.is_verified %}
 <div class="ch-notice ch-notice-warning mb-4"><i class="bi bi-hourglass-split"></i><div>
   <h3>{{ 'Changes requested on your profile' if current_user.verification_status == 'REJECTED' else 'Verification Pending' }}</h3>
-  <p>{% if current_user.verification_status == 'REJECTED' %}{{ current_user.verification_reason }}{% else %}Your profile is waiting for review by the CollegeHub Organizing Committee.{% endif %}
+  <p>{% if current_user.verification_status == 'REJECTED' %}{{ current_user.verification_reason }}{% else %}Your profile is waiting for review by the CampusHub Organizing Committee.{% endif %}
     Event registration, volunteering and certificates unlock once you are verified.</p>
   <a class="small" href="{{ url_for('student.profile') }}#verification">View status{% if not current_user.profile or not current_user.profile.is_complete %} and complete your profile{% endif %}</a></div></div>
 {% endif %}

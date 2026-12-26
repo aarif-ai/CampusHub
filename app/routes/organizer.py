@@ -754,7 +754,7 @@ def member_decide(student_id, action):
     try:
         if action == "approve":
             verification.approve(student, current_user)
-            flash(f"{student.name} is now a Verified CollegeHub Member.", "success")
+            flash(f"{student.name} is now a Verified CampusHub Member.", "success")
         elif action == "reject":
             verification.reject(student, current_user, reason)
             flash(f"{student.name}'s verification was rejected. They can correct and resubmit.", "info")

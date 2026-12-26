@@ -13,8 +13,8 @@
     <section id="verification" class="mb-4" aria-label="Verification status">
       {% if current_user.verification_status == 'VERIFIED' %}
       <div class="ch-notice ch-notice-success"><i class="bi bi-patch-check-fill"></i><div>
-        <h3>Verified CollegeHub Member</h3>
-        <p>Verified{% if current_user.verified_at %} on {{ current_user.verified_at|fmt_date }}{% endif %} by the CollegeHub Organizing Committee. You can register for events, volunteer and receive certificates.</p></div></div>
+        <h3>Verified CampusHub Member</h3>
+        <p>Verified{% if current_user.verified_at %} on {{ current_user.verified_at|fmt_date }}{% endif %} by the CampusHub Organizing Committee. You can register for events, volunteer and receive certificates.</p></div></div>
       {% elif current_user.verification_status == 'REJECTED' %}
       <div class="ch-notice ch-notice-danger"><i class="bi bi-exclamation-octagon"></i><div>
         <h3>{{ 'Changes requested' if current_user.correction_requested else 'Verification not approved' }}</h3>
@@ -27,7 +27,7 @@
       {% else %}
       <div class="ch-notice ch-notice-warning"><i class="bi bi-hourglass-split"></i><div>
         <h3>Verification Pending</h3>
-        <p>Your profile is waiting for review by the CollegeHub Organizing Committee.
+        <p>Your profile is waiting for review by the CampusHub Organizing Committee.
         {% if not profile.is_complete %}<br>Tip: complete your department, branch, semester, phone and bio so the review is quick.{% endif %}</p>
         <p class="mt-2">Until you are verified you can browse events and announcements, but registration, volunteering and certificates are locked.</p></div></div>
       {% endif %}

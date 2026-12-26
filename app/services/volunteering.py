@@ -38,7 +38,7 @@ def apply_for_opportunity(student, opportunity: VolunteerOpportunity, message: s
     if student.role != C.STUDENT:
         raise ServiceError("Only students can apply to volunteer.", "forbidden")
     if not student.is_verified:
-        raise ServiceError("Only verified CollegeHub members can volunteer. "
+        raise ServiceError("Only verified CampusHub members can volunteer. "
                            "Complete your profile and wait for verification.",
                            "verification_required")
     if not opportunity.is_open:

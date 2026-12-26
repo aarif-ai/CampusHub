@@ -33,8 +33,8 @@ STAFF_USERNAME_RE = re.compile(C.STAFF_USERNAME_PATTERN)
 MANAGER_OF = {C.ORGANIZER: C.FACULTY, C.LOGISTICS: C.ORGANIZER}
 _ROLE_NAMES = {C.ORGANIZER: "Organizer", C.LOGISTICS: "Logistics"}
 _DEFAULT_NAMES = {
-    C.ORGANIZER: "CollegeHub Organizing Committee",
-    C.LOGISTICS: "CollegeHub Logistics Team",
+    C.ORGANIZER: "CampusHub Organizing Committee",
+    C.LOGISTICS: "CampusHub Logistics Team",
 }
 
 
@@ -81,7 +81,7 @@ def suggest_username(username: str) -> str | None:
 
 
 def student_username_problem(username: str) -> str | None:
-    """Validate a student username against the CollegeHub pattern."""
+    """Validate a student username against the CampusHub pattern."""
     if not username:
         return "Choose a username."
     if not USERNAME_RE.match(username):

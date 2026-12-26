@@ -7,7 +7,7 @@ flask --app wsgi seed --reset
 flask --app wsgi run
 ```
 
-Open two browser windows: a normal one (student) and a private one (staff). Keep a phone ready with the student's QR page. If using a hosted site, open it once to wake it. Password for all demo accounts: your `DEMO_PASSWORD` (default `CollegeHub@2026`). Accounts: faculty `collegehub_department`, organizer `collegehub_org`, logistics `collegehub_logistics`, students `aisha.khan` (verified), `naveed.rashid` (pending), `sumaira.hamid` (rejected), `irfan.peer` (suspended).
+Open two browser windows: a normal one (student) and a private one (staff). Keep a phone ready with the student's QR page. If using a hosted site, open it once to wake it. Password for all demo accounts: your `DEMO_PASSWORD` (default `CampusHub@2026`). Accounts: faculty `collegehub_department`, organizer `collegehub_org`, logistics `collegehub_logistics`, students `aisha.khan` (verified), `naveed.rashid` (pending), `sumaira.hamid` (rejected), `irfan.peer` (suspended).
 
 Seed highlights: **"AI for Everyone: Campus Tech Summit"** (published, 120 seats, official PDF), **"CodeSprint Hackathon"** and **"Debate Championship"** (published), **"Startup Pitch Night"** (approved), **"Kashmir Cultural Evening"** (waiting for faculty), a draft and a rejected event, and a past workshop with attendance and certificates.
 
@@ -15,11 +15,11 @@ Seed highlights: **"AI for Everyone: Campus Tech Summit"** (published, 120 seats
 
 | # | Show | Say / do | Role |
 |---|------|----------|------|
-| 1 | **Landing page** | "CollegeHub is one platform from proposal to certificate, with a verified member community." Scroll quickly. | – |
+| 1 | **Landing page** | "CampusHub is one platform from proposal to certificate, with a verified member community." Scroll quickly. | – |
 | 2 | **Registration rules** | *Create account*: show the `firstname.lastname` format and example. Type `Rahul_Sharma` → clear error. Type `aisha.khan` → "already taken, try aisha.khan01". Register `demo.student` with a password. | Student |
 | 3 | **Unverified experience** | New student lands on the dashboard with a "verification pending" banner. Browse events; press **Register** → professional explanation, not an error page. Open *Profile*: Edit Profile, Change Password, Verification Status buttons. Fill and save the profile. | Student |
 | 4 | **Organizer verifies** | Private window: log in as `collegehub_org` → *Member verification* → Pending → open the new student → **Approve** (confirm dialog). Show **Reject** needing a reason and **Request correction**. | Organizer |
-| 5 | **Blue badge** | Student window: refresh. Blue **Verified CollegeHub Member** badge appears on the profile and header. | Student |
+| 5 | **Blue badge** | Student window: refresh. Blue **Verified CampusHub Member** badge appears on the profile and header. | Student |
 | 6 | **Hierarchy** | Log in as `collegehub_department` → *Organizer account*: show status, change password, reset (one-time temporary password), deactivate/activate. Then as the Organizer → *Logistics account*: same controls. Point out Logistics has no member-verification menu. | Department, Organizer |
 | 7 | **Student registers** | As `aisha.khan` (verified): open the Summit, **Register**; show Registration ID + QR. | Student |
 | 8 | **AI answerable / refuses** | *AI Event Assistant* → "When does the keynote start?" (cited) then "Who is the chief guest?" ("I couldn't find that… I won't guess"). | Student |

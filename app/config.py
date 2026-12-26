@@ -54,7 +54,7 @@ class BaseConfig:
     AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "20"))
 
     # Demo accounts (seed data only). Every value can be overridden in .env.
-    DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "CollegeHub@2026")
+    DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "CampusHub@2026")
     DEMO_FACULTY_USERNAME = os.environ.get("DEMO_FACULTY_USERNAME", "collegehub_department")
     DEMO_FACULTY_EMAIL = os.environ.get("DEMO_FACULTY_EMAIL", "department@demo.collegehub.test")
     DEMO_ORGANIZER_USERNAME = os.environ.get("DEMO_ORGANIZER_USERNAME", "collegehub_org")
@@ -74,7 +74,7 @@ class BaseConfig:
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") == "1"
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "").strip()
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
-    MAIL_FROM = os.environ.get("MAIL_FROM", "CollegeHub <no-reply@collegehub.example>")
+    MAIL_FROM = os.environ.get("MAIL_FROM", "CampusHub <no-reply@collegehub.example>")
     RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 
     # Profile photos

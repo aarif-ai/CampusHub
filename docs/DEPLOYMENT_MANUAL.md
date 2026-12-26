@@ -1,6 +1,6 @@
 # Deployment manual
 
-Author: Aarif Mushtaq. A step-by-step PDF version, including the GitHub push for a solo developer, is `CollegeHub_Deployment_Guide.pdf` (delivered with the project).
+Author: Aarif Mushtaq. A step-by-step PDF version, including the GitHub push for a solo developer, is `CampusHub_Deployment_Guide.pdf` (delivered with the project).
 
 Pick the route that matches your goal:
 
@@ -37,7 +37,7 @@ flask --app wsgi run --host 0.0.0.0 --port 5000
 - Spins down after **15 minutes** without traffic; the next request takes about **1 minute** to wake it.
 - **750 free instance hours** per month per workspace; if they run out, free services are suspended until next month.
 - **Ephemeral filesystem**: local files are lost on every redeploy, restart *and spin-down*. No persistent disks.
-- No SSH shell and no one-off jobs. **Outbound SMTP ports 25, 465 and 587 are blocked**, so CollegeHub sends e-mail through the Resend HTTP API instead (see consequence 6).
+- No SSH shell and no one-off jobs. **Outbound SMTP ports 25, 465 and 587 are blocked**, so CampusHub sends e-mail through the Resend HTTP API instead (see consequence 6).
 - Rollbacks are limited to the two most recent previous deploys; Render may restart the service at any time.
 - Render's own docs say not to use free services for production applications.
 
@@ -45,7 +45,7 @@ flask --app wsgi run --host 0.0.0.0 --port 5000
 
 **Neon free plan** (neon.com/pricing): 1 GB storage per project (up to 100 projects), 100 compute-unit-hours per project, compute suspends after 5 minutes idle and this cannot be turned off (first query after idle is slower), no credit card, and the plan is described as permanent, not a trial.
 
-### Consequences for CollegeHub
+### Consequences for CampusHub
 
 1. **Use an external PostgreSQL** (Neon). Do not use SQLite on Render: the database file would be wiped at every spin-down.
 2. **Uploaded PDFs, cover images, certificate logos and e-signatures will disappear** when Render restarts or spins down. Certificates are still generated, but without the missing logos or signature images (the PDF skips files it cannot find), so re-upload signatures before issuing certificates on a demo deployment. The text extracted from PDFs is stored in the database, so the **AI assistant keeps answering**, but the "Download" link for a PDF and uploaded cover images will break. For a demo: upload the documents shortly before presenting, or deploy locally. Long term: move uploads to object storage.

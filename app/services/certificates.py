@@ -244,7 +244,7 @@ def render_certificate(config: dict | None, *, student_name: str, event: Event, 
                        cert_type: str = C.CERT_PARTICIPATION, award_name: str = "",
                        achievement: str | None = None) -> bytes:
     """Draw a landscape A4 certificate from a template ``config``
-    (``None`` = the default CollegeHub design) and return PDF bytes."""
+    (``None`` = the default CampusHub design) and return PDF bytes."""
     from app.services.certificate_templates import fill
     from app.utils import certificate_wording
     title, body_text = certificate_wording(config, cert_type, award_name=award_name)
@@ -257,7 +257,7 @@ def render_certificate(config: dict | None, *, student_name: str, event: Event, 
     buffer = io.BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=(width, height))
     pdf.setTitle(f"{config['title']} - {event.title}")
-    pdf.setAuthor("CollegeHub")
+    pdf.setAuthor("CampusHub")
 
     # Background image, or the default double border
     if not _draw_image(pdf, config.get("background"), width / 2, 0, width, height):
@@ -274,7 +274,7 @@ def render_certificate(config: dict | None, *, student_name: str, event: Event, 
     centre = width / 2
     pdf.setFillColor(primary)
     pdf.setFont("Helvetica-Bold", 20)
-    pdf.drawCentredString(centre, height - 88, "CollegeHub")
+    pdf.drawCentredString(centre, height - 88, "CampusHub")
     pdf.setFillColor(GREY)
     pdf.setFont("Helvetica", 10)
     pdf.drawCentredString(centre, height - 104, "COLLEGE EVENT, ENGAGEMENT AND OPERATIONS PLATFORM")
@@ -305,7 +305,7 @@ def render_certificate(config: dict | None, *, student_name: str, event: Event, 
     values = {
         "student_name": student_name, "event_title": event.title,
         "event_date": event.event_date.strftime("%d %B %Y"), "venue": event.venue,
-        "club": event.club.name if event.club else "CollegeHub",
+        "club": event.club.name if event.club else "CampusHub",
         "award_name": award_name or "",
         "achievement": achievement or (C.CERT_DEFAULT_ACHIEVEMENT
                                       if cert_type == C.CERT_APPRECIATION else ""),
@@ -336,7 +336,7 @@ def render_certificate(config: dict | None, *, student_name: str, event: Event, 
         signer = issuer or event.organizer
         role = C.ROLE_LABELS.get(signer.role, "Organizer") if signer else "Organizer"
         signatories = [{"name": signer.name if signer else "", "image": None,
-                        "designation": f"Authorized by {role}, CollegeHub"}]
+                        "designation": f"Authorized by {role}, CampusHub"}]
     left_edge, right_edge = 330, width - 60
     slot_w = (right_edge - left_edge) / len(signatories)
     for index, slot in enumerate(signatories):

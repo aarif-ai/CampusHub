@@ -99,7 +99,7 @@ def test_certificate_pdf_contents(app, users, attended):
     pdf = certs.certificate_pdf(cert, "http://localhost/verify/" + cert.cert_code)
     assert pdf.startswith(b"%PDF")
     text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
-    for expected in ("CollegeHub", "Certificate of Participation", users["student"].name,
+    for expected in ("CampusHub", "Certificate of Participation", users["student"].name,
                      attended.title, cert.cert_code):
         assert expected in text
 

@@ -2,11 +2,11 @@
 {% from "components/macros.html" import page_header %}
 {% block title %}Verification required{% endblock %}
 {% block content %}
-{% call page_header('Verification required', 'This feature is for Verified CollegeHub Members.') %}{% endcall %}
+{% call page_header('Verification required', 'This feature is for Verified CampusHub Members.') %}{% endcall %}
 <div class="row"><div class="col-lg-8">
   <div class="ch-notice ch-notice-warning mb-3"><i class="bi bi-patch-question"></i><div>
     <h3>{{ 'Changes requested on your profile' if current_user.verification_status == 'REJECTED' else 'Verification Pending' }}</h3>
-    <p>Official participation (event registration, volunteering and certificates) is available once the CollegeHub Organizing Committee has verified your profile.</p>
+    <p>Official participation (event registration, volunteering and certificates) is available once the CampusHub Organizing Committee has verified your profile.</p>
     {% if current_user.verification_status == 'REJECTED' %}
       <p class="mt-2"><strong>Reason:</strong> {{ current_user.verification_reason }}</p>
     {% else %}

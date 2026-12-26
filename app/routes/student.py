@@ -319,7 +319,7 @@ def certificate_download(cert_id):
     return Response(
         pdf, mimetype="application/pdf",
         headers={"Content-Disposition":
-                 f'attachment; filename="CollegeHub-{certificate.cert_type}-{certificate.cert_code}.pdf"'})
+                 f'attachment; filename="CampusHub-{certificate.cert_type}-{certificate.cert_code}.pdf"'})
 
 
 @bp.route("/announcements")

@@ -1,4 +1,4 @@
-"""CollegeHub application factory."""
+"""CampusHub application factory."""
 import logging
 import os
 

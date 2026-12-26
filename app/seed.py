@@ -1,4 +1,4 @@
-"""Realistic demo data for CollegeHub.
+"""Realistic demo data for CampusHub.
 
 Run with ``flask seed`` (add ``--reset`` to wipe the database first).
 All accounts use the ``demo.collegehub.test`` domain and the password from
@@ -33,8 +33,8 @@ DOMAIN = "demo.collegehub.test"
 # Usernames/emails come from configuration (see .env.example); the password is
 # DEMO_PASSWORD. Nothing here is a real credential.
 FACULTY_NAME = ("Dr. Farhana Qureshi", "Computer Science & Engineering")
-ORGANIZER_NAME = ("CollegeHub Organizing Committee", "Artificial Intelligence & Data Science")
-LOGISTICS_NAME = ("CollegeHub Logistics Team", "Mechanical Engineering")
+ORGANIZER_NAME = ("CampusHub Organizing Committee", "Artificial Intelligence & Data Science")
+LOGISTICS_NAME = ("CampusHub Logistics Team", "Mechanical Engineering")
 
 # (full name, username, department, branch, semester, skills, interests, state)
 # state: V verified, P pending, R rejected (with reason), S suspended
@@ -130,7 +130,7 @@ def seed_demo_data() -> str:
 
     students = []
     rejected_reason = ("Your profile has no phone number and the bio is empty. Please complete "
-                       "both so we can confirm you are a CollegeHub member, then resubmit.")
+                       "both so we can confirm you are a CampusHub member, then resubmit.")
     suspended_reason = "Repeated no-shows after registering for seats at capacity-limited events."
     for index, (name, username, dept, branch, sem, skills, interests, state) in enumerate(STUDENTS, 1):
         student = User(name=name, username=username, email=f"{username.replace('.', '_')}@{DOMAIN}",
@@ -142,7 +142,7 @@ def seed_demo_data() -> str:
             phone=f"+91 98000 {10000 + index}" if complete else None,
             section="A" if complete else None,
             enrollment_no=f"2024-DEMO-{index:03d}" if index % 3 else None,
-            bio=("Demo student account for the CollegeHub showcase." if complete else None),
+            bio=("Demo student account for the CampusHub showcase." if complete else None),
             github_url=f"https://github.com/demo-{username.replace('.', '-')}" if index == 1 else None)
         verified_at = now() - timedelta(days=30 - index)
         if state in ("V", "S"):
@@ -193,7 +193,7 @@ def seed_demo_data() -> str:
     def make_event(**kw):
         kw.setdefault("faculty_coordinator", coordinator)
         kw.setdefault("contact_info", contact)
-        kw.setdefault("eligibility", "Open to all verified CollegeHub members.")
+        kw.setdefault("eligibility", "Open to all verified CampusHub members.")
         event = Event(**kw)
         db.session.add(event)
         db.session.flush()
@@ -317,7 +317,7 @@ def seed_demo_data() -> str:
                      "12:00 PM to 1:00 PM. The student project showcase begins at 2:30 PM. The closing "
                      "ceremony is at 4:00 PM and the event ends at 4:30 PM."),
         ("Venue and entry", "The summit is held in the Main Auditorium, North Campus. Students must show "
-                            "their CollegeHub QR code at the registration desk. Entry closes at 10:15 AM."),
+                            "their CampusHub QR code at the registration desk. Entry closes at 10:15 AM."),
         ("Lunch and refreshments", "Lunch is provided free of charge to all registered attendees from "
                                    "1:00 PM to 2:00 PM in the auditorium foyer. Tea and snacks are available "
                                    "during the morning break."),
@@ -327,7 +327,7 @@ def seed_demo_data() -> str:
                          "participation within one week of the event."),
         ("Rules", "Photography is allowed in the auditorium but recording of the keynote is not permitted. "
                   "Students should carry their college identity card. Laptops are optional."),
-        ("Contact", "For questions contact the CollegeHub Organizing Committee through CollegeHub."),
+        ("Contact", "For questions contact the CampusHub Organizing Committee through CampusHub."),
     ])
     _attach_pdf(hackathon, org, "CodeSprint-Rules-and-Prizes.pdf",
                 "CodeSprint 24-Hour Hackathon - Rules and Prizes", [
@@ -469,8 +469,8 @@ def seed_demo_data() -> str:
 
     # --- Announcements ----------------------------------------------------------------
     db.session.add_all([
-        Announcement(title="Welcome to CollegeHub",
-            message="CollegeHub is now the single place for events, registration, QR attendance and certificates. Update your profile to unlock achievements.",
+        Announcement(title="Welcome to CampusHub",
+            message="CampusHub is now the single place for events, registration, QR attendance and certificates. Update your profile to unlock achievements.",
             audience="all", author_id=farhana.id, created_at=now() - timedelta(days=10)),
         Announcement(title="Summit seating plan",
             message="Seating for the AI Summit is first come, first served. Please arrive before 10:15 AM with your QR code ready.",

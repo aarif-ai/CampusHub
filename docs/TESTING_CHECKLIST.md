@@ -37,7 +37,7 @@ Start from a clean database: `flask --app wsgi seed --reset`, then `flask --app 
 - [ ] Approve, reject (reason required), request correction, suspend (reason required), reinstate; confirmation dialogs appear
 - [ ] Rejected student sees the reason and can resubmit; resubmitting returns them to Pending
 - [ ] History shows actor, action, reason and time
-- [ ] Blue **Verified CollegeHub Member** badge only for verified students; not on pending, rejected or suspended
+- [ ] Blue **Verified CampusHub Member** badge only for verified students; not on pending, rejected or suspended
 - [ ] Unverified student can log in, edit profile, browse events and announcements, but registration, volunteering and certificates show the verification explanation
 - [ ] A student cannot change role, verification or account status by posting extra fields to the profile form
 

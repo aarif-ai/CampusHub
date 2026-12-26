@@ -82,7 +82,7 @@ def _resolve(raw_value: str, event_id):
     else:
         reg_code = raw_value.upper()
     if not reg_code:
-        return None, _result(INVALID, "Invalid QR code. It was not issued by CollegeHub.")
+        return None, _result(INVALID, "Invalid QR code. It was not issued by CampusHub.")
 
     registration = Registration.query.filter_by(reg_code=reg_code).first()
     if registration is None:

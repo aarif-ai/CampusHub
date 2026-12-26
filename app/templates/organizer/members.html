@@ -2,7 +2,7 @@
 {% from "components/macros.html" import page_header, empty_state, pager, verified_badge, verification_badge, avatar, badge %}
 {% block title %}Member verification{% endblock %}
 {% block content %}
-{% call page_header('Member verification', 'Review student profiles and decide who becomes a Verified CollegeHub Member.') %}{% endcall %}
+{% call page_header('Member verification', 'Review student profiles and decide who becomes a Verified CampusHub Member.') %}{% endcall %}
 
 <ul class="nav nav-pills ch-tabs-wrap flex-wrap gap-1" aria-label="Verification status">
   {% for key, label in [('PENDING','Pending verification'),('VERIFIED','Verified members'),('REJECTED','Rejected'),('SUSPENDED','Suspended')] %}

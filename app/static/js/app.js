@@ -1,4 +1,4 @@
-/* CollegeHub shared behaviour (vanilla JS, no dependencies). */
+/* CampusHub shared behaviour (vanilla JS, no dependencies). */
 (function () {
   'use strict';
 

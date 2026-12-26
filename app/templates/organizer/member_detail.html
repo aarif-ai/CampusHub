@@ -33,7 +33,7 @@
       {% endif %}
       <div class="d-flex flex-wrap gap-2">
         {% if student.verification_status in ('PENDING', 'REJECTED') and student.account_status == 'ACTIVE' %}
-          {{ post_button(url_for('organizer.member_decide', student_id=student.id, action='approve'), 'Approve', 'success', 'bi-check-lg', 'Verify ' ~ student.name ~ ' as a CollegeHub member?', size='md') }}
+          {{ post_button(url_for('organizer.member_decide', student_id=student.id, action='approve'), 'Approve', 'success', 'bi-check-lg', 'Verify ' ~ student.name ~ ' as a CampusHub member?', size='md') }}
         {% endif %}
         {% if student.verification_status == 'PENDING' %}
           <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#correctionModal"><i class="bi bi-pencil-square me-1"></i>Request correction</button>

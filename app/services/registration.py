@@ -29,7 +29,7 @@ def register_student(student, event: Event) -> Registration:
     if student.role != C.STUDENT:
         raise ServiceError("Only students can register for events.", "forbidden")
     if not student.is_verified:
-        raise ServiceError("Only verified CollegeHub members can register for events. "
+        raise ServiceError("Only verified CampusHub members can register for events. "
                            "Complete your profile and wait for verification.",
                            "verification_required")
 

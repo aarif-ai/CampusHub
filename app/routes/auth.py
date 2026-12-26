@@ -46,7 +46,7 @@ def login():
             return _login_page(identifier, next_url, 401)
         if not user.is_active:
             # Only said after the password is right, so it does not reveal accounts.
-            flash("This account is not active. Please contact the CollegeHub "
+            flash("This account is not active. Please contact the CampusHub "
                   "Organizing Committee or the Department.", "danger")
             return _login_page(identifier, next_url, 403)
 
@@ -78,7 +78,7 @@ def register():
             request.form.get("password") or "", request.form.get("confirm_password") or "")
         if user is not None:
             login_user(user)
-            flash("Your CollegeHub account is ready. Complete your profile so the "
+            flash("Your CampusHub account is ready. Complete your profile so the "
                   "Organizing Committee can verify you.", "success")
             return redirect(url_for("student.profile"))
         flash("Please fix the highlighted fields.", "danger")
@@ -107,7 +107,7 @@ def forgot_password():
             link = url_for("auth.reset_password", token=accounts.make_reset_token(user),
                            _external=True)
             minutes = current_app.config["RESET_TOKEN_MAX_AGE"] // 60
-            send_mail(user.email, "Reset your CollegeHub password",
+            send_mail(user.email, "Reset your CampusHub password",
                       f"Hello {user.short_name},\n\nUse this link to choose a new password "
                       f"(valid for {minutes} minutes):\n{link}\n\n"
                       "If you did not ask for this, you can ignore this message.")

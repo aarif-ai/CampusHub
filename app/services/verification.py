@@ -54,7 +54,7 @@ def approve(student, actor):
     student.correction_requested = False
     _stamp(student)
     audit.record(actor, "student.verified", student)
-    notify(student, "You are now a Verified CollegeHub Member. "
+    notify(student, "You are now a Verified CampusHub Member. "
                     "Event registration and volunteering are unlocked.", "/student/profile")
     db.session.commit()
     return student

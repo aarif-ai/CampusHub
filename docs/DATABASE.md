@@ -47,7 +47,7 @@ Club ─< Event                                      └─< Certificate >─ Us
 | Column | Values | Meaning |
 |--------|--------|---------|
 | `account_status` | `ACTIVE`, `INACTIVE`, `SUSPENDED` | May this account sign in? Inactive/suspended users are signed out immediately |
-| `verification_status` | `PENDING`, `VERIFIED`, `REJECTED`, `SUSPENDED` (students only) | Is this student a Verified CollegeHub Member? |
+| `verification_status` | `PENDING`, `VERIFIED`, `REJECTED`, `SUSPENDED` (students only) | Is this student a Verified CampusHub Member? |
 
 Other user columns: `password_hash` (scrypt, never shown or logged), `must_change_password`, `verification_reason`, `verification_correction`, `verified_at`, `verified_by_id`, `is_demo`.
 

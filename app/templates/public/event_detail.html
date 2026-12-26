@@ -128,7 +128,7 @@
           {% elif not current_user.is_verified %}
             <div class="ch-notice ch-notice-warning"><i class="bi bi-patch-question"></i><div>
               <h3>Verification required</h3>
-              <p>Only Verified CollegeHub Members can register. {{ 'Your profile is waiting for review.' if current_user.verification_status == 'PENDING' else 'Please update your profile and resubmit.' }}</p>
+              <p>Only Verified CampusHub Members can register. {{ 'Your profile is waiting for review.' if current_user.verification_status == 'PENDING' else 'Please update your profile and resubmit.' }}</p>
               <a class="small" href="{{ url_for('student.profile') }}#verification">See verification status</a></div></div>
           {% else %}
             <form method="post" action="{{ url_for('student.register_event', event_id=event.id) }}">

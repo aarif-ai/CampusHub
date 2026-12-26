@@ -27,7 +27,7 @@ def test_profile_page_shows_all_sections_and_buttons(client, users):
     login(client, users["student"])
     page = client.get("/student/profile").get_data(as_text=True)
     for text in ("Edit profile", "Change password", "Verification status", users["student"].username,
-                 "Verified CollegeHub Member", "Achievements"):
+                 "Verified CampusHub Member", "Achievements"):
         assert text in page
 
 

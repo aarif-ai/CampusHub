@@ -116,7 +116,7 @@ Organizer uploads â†’ `documents.save_document`: extension must be `pdf`, size â
 
 ## 12. Templates and static files
 
-- `base.html` loads everything from CollegeHub itself, never a third-party CDN: `static/vendor/` holds Bootstrap 5.3.3, Bootstrap Icons 1.11.3, html5-qrcode 2.3.8 (scanner page) and the Inter and Bricolage Grotesque variable fonts, each with its licence file. `tests/test_ui_assets.py` fails if a page links an external CDN again.
+- `base.html` loads everything from CampusHub itself, never a third-party CDN: `static/vendor/` holds Bootstrap 5.3.3, Bootstrap Icons 1.11.3, html5-qrcode 2.3.8 (scanner page) and the Inter and Bricolage Grotesque variable fonts, each with its licence file. `tests/test_ui_assets.py` fails if a page links an external CDN again.
 - Look ("Vibrant Campus"): light surfaces, indigo accent (`--ch-accent`), Bricolage Grotesque headings over Inter, rounded cards. Event categories have one strong colour each (`.ch-cover-<category>`), used on event covers, the student's next-event card and the boarding-pass ticket. The Logistics door scanner deliberately uses a dark panel (`.ch-scan-dark`) with full-colour results that read at a glance at a crowded door.
 - Event card helpers on `Event`: `countdown_label` ("In 9 days", "Happening now"), `seats_label` and `fill_percent`. Students get a phone bottom navigation bar (`partials/_bottom_nav.html`).
 - `layouts/public.html` (top navbar + footer), `layouts/app.html` (sidebar + top bar).

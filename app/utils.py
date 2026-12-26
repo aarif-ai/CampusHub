@@ -26,7 +26,7 @@ def _college_tz():
 def now() -> datetime:
     """Current college-local time as a *naive* datetime.
 
-    All timestamps and deadlines in CollegeHub are naive college time, so
+    All timestamps and deadlines in CampusHub are naive college time, so
     comparisons never mix aware and naive values.
     """
     return datetime.now(_college_tz()).replace(tzinfo=None)

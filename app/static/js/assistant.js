@@ -99,7 +99,7 @@
       })
       .catch(function () {
         typing.remove();
-        addMessage('ai', 'Could not reach CollegeHub. Check your connection and try again.')
+        addMessage('ai', 'Could not reach CampusHub. Check your connection and try again.')
           .classList.add('not-found');
       })
       .finally(function () { setBusy(false); });

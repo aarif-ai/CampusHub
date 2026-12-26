@@ -26,7 +26,7 @@ def role_required(*roles):
 
 
 def verified_required(view):
-    """Student-only routes that need a Verified CollegeHub Member.
+    """Student-only routes that need a Verified CampusHub Member.
 
     Unverified students are not blocked from the site; they get a clear page
     explaining what verification is and how to get it.

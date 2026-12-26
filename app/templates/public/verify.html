@@ -10,7 +10,7 @@
         <div><h1 class="mb-0 fs-3">Certificate revoked</h1><span class="ch-muted small">This certificate was withdrawn on {{ certificate.revoked_at|fmt_date }} and is no longer valid.</span></div>
         {% else %}
         <span class="ch-cert-seal"><i class="bi bi-patch-check-fill"></i></span>
-        <div><h1 class="mb-0 fs-3">Certificate verified</h1><span class="ch-muted small">Issued by CollegeHub</span></div>
+        <div><h1 class="mb-0 fs-3">Certificate verified</h1><span class="ch-muted small">Issued by CampusHub</span></div>
         {% endif %}
       </div>
       <dl class="ch-kv">
@@ -27,7 +27,7 @@
       {% if lookup %}
       <div class="d-flex align-items-center gap-3 mb-3">
         <span class="ch-cert-seal"><i class="bi bi-shield-check"></i></span>
-        <div><h1 class="mb-0 fs-3">Verify a certificate</h1><span class="ch-muted small">Every CollegeHub certificate has an ID and a QR code.</span></div>
+        <div><h1 class="mb-0 fs-3">Verify a certificate</h1><span class="ch-muted small">Every CampusHub certificate has an ID and a QR code.</span></div>
       </div>
       {% else %}
       <div class="d-flex align-items-center gap-3 mb-3">

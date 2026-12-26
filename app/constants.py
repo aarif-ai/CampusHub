@@ -166,7 +166,7 @@ CERTIFICATE_PLACEHOLDERS = {
     "event_title": "the event title",
     "event_date": "the event date, e.g. 14 November 2026",
     "venue": "the venue",
-    "club": "the hosting club (or CollegeHub)",
+    "club": "the hosting club (or CampusHub)",
     "achievement": "what the student is recognised for, e.g. securing First Prize",
     "award_name": "the name of a custom award, e.g. Best Speaker Award",
 }

@@ -17,7 +17,7 @@ STOPWORDS = {
     "and", "or", "but", "not", "no", "so", "if", "as", "there", "any", "have",
     "has", "had", "what", "which", "how", "many", "much", "please", "tell", "about",
     "get", "give", "know", "let", "also", "just", "than", "then", "them", "they",
-    "who", "whom", "whose", "event", "events", "college", "collegehub", "hub", "happening", "going",
+    "who", "whom", "whose", "event", "events", "college", "collegehub", "campushub", "hub", "happening", "going",
     "whats", "s", "t", "ll", "re", "ve",
 }
 
