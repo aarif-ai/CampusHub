@@ -2,7 +2,7 @@
 
 A web app that runs a campus event from the first proposal to the certificate. I built it for the University of Kashmir, North Campus, where events are mostly run on WhatsApp groups, paper forms and spreadsheets.
 
-The app was first called CollegeHub, and the screens still show that name. I'm changing it.
+The app was first called CollegeHub. The demo usernames and a few internal names still use it.
 
 ## Who uses it
 
