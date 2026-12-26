@@ -39,7 +39,7 @@ LOGISTICS_NAME = ("CampusHub Logistics Team", "Mechanical Engineering")
 # (full name, username, department, branch, semester, skills, interests, state)
 # state: V verified, P pending, R rejected (with reason), S suspended
 STUDENTS = [
-    ("Aisha Khan", "aisha.khan", "Artificial Intelligence & Data Science", "B.Tech", 5, "Python, statistics", "AI, writing", "V"),
+    ("Aarif Mushtaq", "aarif.mushtaq", "Artificial Intelligence & Data Science", "B.Tech", 3, "Python, statistics", "AI, writing", "V"),
     ("Rayyan Dar", "rayyan.dar", "Computer Science & Engineering", "B.Tech", 3, "Flask, robotics", "Hackathons, robotics", "V"),
     ("Mehak Lone", "mehak.lone", "Electronics & Communication", "B.Tech", 5, "Arduino, C", "IoT, photography", "V"),
     ("Umar Sheikh", "umar.sheikh", "Mechanical Engineering", "B.Tech", 7, "CAD, thermodynamics", "Cricket, CAD", "V"),
@@ -143,7 +143,7 @@ def seed_demo_data() -> str:
             section="A" if complete else None,
             enrollment_no=f"2024-DEMO-{index:03d}" if index % 3 else None,
             bio=("Demo student account for the CampusHub showcase." if complete else None),
-            github_url=f"https://github.com/demo-{username.replace('.', '-')}" if index == 1 else None)
+            github_url="https://github.com/aarif-ai" if index == 1 else None)
         verified_at = now() - timedelta(days=30 - index)
         if state in ("V", "S"):
             student.verified_at, student.verified_by_id = verified_at, org.id
@@ -514,8 +514,8 @@ def seed_demo_data() -> str:
                ])
 
     # --- Feedback for the finished workshop -----------------------------------------------
-    # Aisha (the main demo student) has not given hers yet, so the demo shows
-    # "Give feedback to download" on her certificate.
+    # Aarif (the main demo student) has not given his yet, so the demo shows
+    # "Give feedback to download" on his certificate.
     db.session.flush()
     comments = [
         "The hands-on notebooks were the best part. More time for questions next time.",

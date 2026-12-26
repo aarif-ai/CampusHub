@@ -62,7 +62,7 @@ Open http://127.0.0.1:5000. The seeded accounts are made up, and they all use th
 | Department | `collegehub_department` |
 | Organizer | `collegehub_org` |
 | Logistics | `collegehub_logistics` |
-| Student | `aisha.khan` |
+| Student | `aarif.mushtaq` |
 
 The QR camera only works on localhost or HTTPS, because browsers block it elsewhere. You can always type the registration ID instead.
 
