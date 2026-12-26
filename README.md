@@ -23,7 +23,7 @@ In the code, the Department role is still stored as `faculty`.
 - **Certificates.** Verified students who stayed for at least 75% of the event (the default) get a PDF. Its QR code opens a public page that shows whether the certificate is real.
 - **Feedback and questions.** Students rate events and send questions to the organizer. The Department can read the conversations and step in.
 
-There is also an AI Event Assistant that is meant to answer questions from an event's PDFs. It isn't working properly yet, so treat it as unfinished.
+There is also an AI Event Assistant that is meant to answer questions from an event's PDFs. It isn't finished, so it's switched off by default. Set `AI_ASSISTANT_ENABLED=1` in `.env` to try it.
 
 ## How it's built
 
@@ -75,7 +75,7 @@ python -m pytest -q -n auto
 ruff check app tests migrations
 ```
 
-There are 351 test functions, which pytest runs as 450 cases because some repeat with different inputs. GitHub Actions runs the tests and the linter on every push and pull request.
+There are more than 350 test functions, which pytest runs as over 450 cases because some repeat with different inputs. GitHub Actions runs the tests and the linter on every push and pull request.
 
 ## Known limits
 

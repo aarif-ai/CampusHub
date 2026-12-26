@@ -44,6 +44,9 @@ You cannot register twice, after the deadline, when the event is full, or for an
 Show your QR code on your phone (or printed) to the logistics team at the entrance. They scan it and you are checked in. If your screen is damaged, read out your Registration ID. Do not share your QR code with anyone.
 
 ### Ask the AI Event Assistant
+
+> The assistant is unfinished and switched off by default. Set `AI_ASSISTANT_ENABLED=1` in `.env` to use it.
+
 1. Open **AI Event Assistant** (or the "Ask the Event Assistant" box on an event page).
 2. Choose the event and type a question, such as "When does the keynote start?"
 3. The answer comes with its **source** (for example *AI-Summit-Official-Information.pdf, page 1*).

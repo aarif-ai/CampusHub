@@ -16,7 +16,7 @@
 - [ ] Student registers, is verified by the Organizer, sees the blue badge
 - [ ] The Department manages the Organizer account; Organizer manages the Logistics account
 - [ ] Organizer lifecycle: draft → submit → Department approval → publish → complete → certificates
-- [ ] PDF upload → AI answers from it → AI refuses unsupported question
+- [ ] (Only with `AI_ASSISTANT_ENABLED=1`) PDF upload → AI answers from it → AI refuses unsupported question
 - [ ] Logistics checklist and readiness percentage
 - [ ] Certificates: issue, download, verify
 - [ ] Volunteering, announcements, achievements, notifications

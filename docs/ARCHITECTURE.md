@@ -66,4 +66,6 @@ Unique username and email; CHECK constraints for roles and statuses; partial uni
 
 ## AI assistant
 
+> The assistant is unfinished and switched off by default. Set `AI_ASSISTANT_ENABLED=1` in `.env` to use it.
+
 Retrieval over the official event listing and uploaded PDFs; answers cite file and page; replies "I couldn't find that" instead of guessing; offline extractive mode without an API key. See `docs/DEVELOPER_MANUAL.md`.

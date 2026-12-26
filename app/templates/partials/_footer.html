@@ -12,7 +12,7 @@
         <ul class="ch-footer-pills list-unstyled" aria-label="Highlights">
           <li><i class="bi bi-qr-code" aria-hidden="true"></i>QR tickets</li>
           <li><i class="bi bi-patch-check" aria-hidden="true"></i>Verifiable certificates</li>
-          <li><i class="bi bi-stars" aria-hidden="true"></i>AI event assistant</li>
+          {% if ai_enabled %}<li><i class="bi bi-stars" aria-hidden="true"></i>AI event assistant</li>{% endif %}
         </ul>
         <form class="ch-footer-verify" method="get" action="{{ url_for('main.verify_lookup') }}" role="search" aria-label="Verify a certificate">
           <label class="ch-footer-title d-block" for="footer-cert-code">Verify a certificate</label>

@@ -95,6 +95,8 @@ The browser never decides anything. Rotating `SECRET_KEY` invalidates all issued
 
 ## 9. AI workflow (`app/services/ai/`)
 
+> The assistant is unfinished and switched off by default. Set `AI_ASSISTANT_ENABLED=1` in `.env` to use it.
+
 | Step | Module | What happens |
 |------|--------|--------------|
 | 1 Extraction | `extraction.py` | at upload, `pypdf` reads text page by page into `[[Page N]]` blocks stored in `event_documents.extracted_text` |

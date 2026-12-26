@@ -9,7 +9,7 @@
     <span class="d-lg-none fw-semibold">CampusHub</span>
   </div>
   <div class="ch-topbar-actions">
-    {% if ai_demo_mode and current_user.role in ('student', 'organizer', 'faculty') %}
+    {% if ai_enabled and ai_demo_mode and current_user.role in ('student', 'organizer', 'faculty') %}
       <span class="ch-badge ch-badge-info d-none d-md-inline-flex" title="No AI API key configured: the assistant answers from official text only.">
         <i class="bi bi-cpu" aria-hidden="true"></i>AI demo mode</span>
     {% endif %}

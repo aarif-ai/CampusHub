@@ -47,6 +47,8 @@ class BaseConfig:
     SESSION_COOKIE_SECURE = False
     REMEMBER_COOKIE_HTTPONLY = True
 
+    # The AI Event Assistant is unfinished, so it is off unless this is "1".
+    AI_ASSISTANT_ENABLED = os.environ.get("AI_ASSISTANT_ENABLED", "0") == "1"
     AI_PROVIDER = os.environ.get("AI_PROVIDER", "anthropic").lower()
     AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
     AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5")
@@ -94,6 +96,7 @@ class TestingConfig(BaseConfig):
     # In-memory SQLite by default; set TEST_DATABASE_URL to run tests on PostgreSQL.
     SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL") or "sqlite://"
     WTF_CSRF_ENABLED = False
+    AI_ASSISTANT_ENABLED = True  # keep the assistant covered by the tests
     AI_API_KEY = ""  # tests always run in offline demo mode
     MAIL_SERVER = ""
     DEMO_SHOW_RESET_LINK = False

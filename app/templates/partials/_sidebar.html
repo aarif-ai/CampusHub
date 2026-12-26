@@ -28,7 +28,7 @@
         {{ nav_item('student.dashboard', 'bi-grid-1x2', 'Dashboard') }}
         {{ nav_item('main.events', 'bi-compass', 'Explore events', ['main.event_detail']) }}
         {{ nav_item('student.registrations', 'bi-ticket-perforated', 'My registrations', ['student.registration_detail']) }}
-        {{ nav_item('student.assistant', 'bi-chat-square-text', 'AI Event Assistant') }}
+        {% if ai_enabled %}{{ nav_item('student.assistant', 'bi-chat-square-text', 'AI Event Assistant') }}{% endif %}
         {{ nav_item('student.certificates', 'bi-patch-check', 'Certificates') }}
         {{ nav_item('student.announcements', 'bi-megaphone', 'Announcements') }}
         {{ nav_item('student.volunteering_page', 'bi-hand-thumbs-up', 'Volunteering') }}

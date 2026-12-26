@@ -12,7 +12,7 @@
 {% endcall %}
 
 <ul class="nav nav-tabs ch-tabs-wrap" role="tablist" aria-label="Event sections">
-  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','feedback':'Feedback','announcements':'Announcements','activity':'Activity'} %}
+  {% set labels = {'overview':'Overview','schedule':'Schedule','registrations':'Registrations','attendance':'Attendance','documents':'Documents & AI' if ai_enabled else 'Documents','logistics':'Logistics','volunteers':'Volunteers','certificates':'Certificates','feedback':'Feedback','announcements':'Announcements','activity':'Activity'} %}
   {% for t in tabs %}
   <li class="nav-item"><a class="nav-link {{ 'active' if t == tab }}" href="{{ url_for('organizer.event_manage', event_id=event.id, tab=t) }}">{{ labels[t] }}</a></li>
   {% endfor %}
@@ -135,7 +135,7 @@
   <div class="col-lg-5">
     <div class="ch-card ch-card-body">
       <h2 class="mb-2">Upload official document</h2>
-      <p class="small ch-muted">The AI Event Assistant answers student questions from these PDFs and the event details. Upload schedules, rules, FAQs or brochures with selectable text.</p>
+      <p class="small ch-muted">{% if ai_enabled %}The AI Event Assistant answers student questions from these PDFs and the event details. Upload schedules, rules, FAQs or brochures with selectable text.{% else %}Upload schedules, rules, FAQs or brochures for this event.{% endif %}</p>
       <form method="post" action="{{ url_for('organizer.document_upload', event_id=event.id) }}" enctype="multipart/form-data">
         {{ csrf() }}
         <div class="mb-3"><label class="form-label" for="document">PDF file</label>
@@ -152,13 +152,13 @@
       <ul class="ch-list">{% for d in event.documents %}
         <li class="ch-row"><div><i class="bi bi-file-earmark-pdf text-danger me-1"></i><strong>{{ d.original_filename }}</strong>
           <span class="ch-sub">{{ d.page_count }} page{{ '' if d.page_count == 1 else 's' }} &middot; {{ (d.size_bytes / 1024)|round|int }} KB &middot; {{ d.uploaded_at|fmt_datetime }}</span>
-          {% if d.has_text %}{{ badge('Readable by AI','success','bi-check2') }}{% else %}{{ badge('No text found','warning') }}{% endif %}</div>
+          {% if not ai_enabled %}{% elif d.has_text %}{{ badge('Readable by AI','success','bi-check2') }}{% else %}{{ badge('No text found','warning') }}{% endif %}</div>
           <div>
             <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.document_download', document_id=d.id) }}">Download</a>
-            {{ post_button(url_for('organizer.document_delete', document_id=d.id), 'Remove', 'outline-danger', confirm='Remove this document? The AI assistant will stop using it.') }}
+            {{ post_button(url_for('organizer.document_delete', document_id=d.id), 'Remove', 'outline-danger', confirm='Remove this document?' ~ (' The AI assistant will stop using it.' if ai_enabled else '')) }}
           </div></li>
       {% endfor %}</ul>
-      {% else %}{{ empty_state('bi-file-earmark-pdf', 'No documents uploaded', 'Without documents the assistant can only use the event details.') }}{% endif %}
+      {% else %}{{ empty_state('bi-file-earmark-pdf', 'No documents uploaded', 'Without documents the assistant can only use the event details.' if ai_enabled else 'Upload a PDF to add the first one.') }}{% endif %}
     </div>
   </div>
 </div>

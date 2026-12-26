@@ -22,7 +22,7 @@ Seed highlights: **"AI for Everyone: Campus Tech Summit"** (published, 120 seats
 | 5 | **Blue badge** | Student window: refresh. Blue **Verified CampusHub Member** badge appears on the profile and header. | Student |
 | 6 | **Hierarchy** | Log in as `collegehub_department` → *Organizer account*: show status, change password, reset (one-time temporary password), deactivate/activate. Then as the Organizer → *Logistics account*: same controls. Point out Logistics has no member-verification menu. | Department, Organizer |
 | 7 | **Student registers** | As `aisha.khan` (verified): open the Summit, **Register**; show Registration ID + QR. | Student |
-| 8 | **AI answerable / refuses** | *AI Event Assistant* → "When does the keynote start?" (cited) then "Who is the chief guest?" ("I couldn't find that… I won't guess"). | Student |
+| 8 | (Only with `AI_ASSISTANT_ENABLED=1`) **AI answerable / refuses** | *AI Event Assistant* → "When does the keynote start?" (cited) then "Who is the chief guest?" ("I couldn't find that… I won't guess"). | Student |
 | 9 | **Logistics scanning** | `collegehub_logistics` → Summit → **Open QR scanner** → green **Checked in**; scan again → amber duplicate; `garbage` → red invalid. | Logistics |
 | 10 | **Department approval** | `collegehub_department` → *Event proposals* → *Kashmir Cultural Evening* → **Approve** (reject needs remarks). | Department |
 | 11 | **Volunteers** | Student applies to a volunteer role; Organizer approves/assigns; student sees *Approved*. | Student, Organizer |

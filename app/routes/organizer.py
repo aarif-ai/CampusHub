@@ -365,7 +365,9 @@ def document_upload(event_id):
     event = _own_event(event_id)
     try:
         document = doc_service.save_document(request.files.get("document"), event, current_user)
-        if document.has_text:
+        if not current_app.config["AI_ASSISTANT_ENABLED"]:
+            flash(f"'{document.original_filename}' uploaded.", "success")
+        elif document.has_text:
             flash(f"'{document.original_filename}' uploaded. The AI assistant can now "
                   "answer questions from it.", "success")
         else:

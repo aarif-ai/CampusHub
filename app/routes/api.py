@@ -1,5 +1,5 @@
 """JSON endpoints used by the page JavaScript."""
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user, login_required
 
 from app import constants as C
@@ -19,6 +19,8 @@ ASK_WINDOW_SECONDS = 600
 @login_required
 def ask(event_id):
     """AI Event Assistant. Answers only from official event information."""
+    if not current_app.config["AI_ASSISTANT_ENABLED"]:
+        return jsonify(error="The AI Event Assistant is switched off."), 404
     event = db.get_or_404(Event, event_id)
     is_owner = current_user.role == C.ORGANIZER and event.organizer_id == current_user.id
     if not event.is_public and not (is_owner or current_user.role == C.FACULTY):

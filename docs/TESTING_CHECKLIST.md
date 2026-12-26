@@ -53,6 +53,9 @@ Start from a clean database: `flask --app wsgi seed --reset`, then `flask --app 
 - [ ] History shows registrations, attendance, certificates
 
 ## AI Event Assistant
+
+> The assistant is unfinished and switched off by default. Set `AI_ASSISTANT_ENABLED=1` in `.env` to use it.
+
 - [ ] "When does the keynote start?" → answer with source file and page
 - [ ] "Where is the venue?" → answer from *Official event listing*
 - [ ] "Who is the chief guest?" and "Is there parking?" → "couldn't find… won't guess"

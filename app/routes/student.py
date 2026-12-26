@@ -2,7 +2,7 @@
 import re
 
 from flask import (
-    Blueprint, Response, abort, flash, redirect, render_template, request, url_for,
+    Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for,
 )
 from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
@@ -101,6 +101,10 @@ def profile():
     """Profile page: photo, badge, verification status, details and achievements."""
     all_achievements = Achievement.query.order_by(Achievement.id).all()
     earned = {ua.achievement_id: ua for ua in current_user.achievements}
+    if not current_app.config["AI_ASSISTANT_ENABLED"]:
+        # Nobody can earn this one while the assistant is off; keep it if already earned.
+        all_achievements = [a for a in all_achievements
+                            if a.code != "curious_mind" or a.id in earned]
     return render_template(
         "student/profile.html", profile=_profile(current_user),
         stats=analytics.student_stats(current_user),
@@ -394,6 +398,8 @@ def history():
 @bp.route("/assistant")
 @role_required(C.STUDENT)
 def assistant():
+    if not current_app.config["AI_ASSISTANT_ENABLED"]:
+        abort(404)
     today = now().date()
     events = Event.query.filter(Event.status.in_(C.PUBLIC_STATUSES)) \
         .order_by(Event.event_date.desc()).all()
